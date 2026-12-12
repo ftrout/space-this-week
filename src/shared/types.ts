@@ -322,6 +322,54 @@ export const ApodDataSchema = z.object({
 export type ApodData = z.infer<typeof ApodDataSchema>;
 export const ApodEnvelopeSchema = envelopeSchema(ApodDataSchema);
 
+// --- International Space Station (CelesTrak) --------------------------------
+
+const degrees360 = z.number().min(0).max(360);
+
+/**
+ * The station's orbit as CelesTrak publishes it: the standard OMM field
+ * names, kept as they are because the SGP4 model is defined on exactly these
+ * numbers. The ranges are the station's own, so another satellite's orbit,
+ * or a garbled one, cannot pass for it. NASA gives its height as 370 to
+ * 460 km, which is 15.35 to 15.66 laps a day.
+ */
+export const IssElementsSchema = z.object({
+  OBJECT_NAME: z.string().min(1).max(60),
+  /** International designator: launch year, launch number, piece. */
+  OBJECT_ID: z.string().regex(/^\d{4}-\d{3}[A-Z]{1,3}$/),
+  /** When the orbit was measured: UTC, written without a zone. */
+  EPOCH: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?$/),
+  /** Laps of the Earth per day. */
+  MEAN_MOTION: z.number().min(15.2).max(15.9),
+  ECCENTRICITY: z.number().min(0).max(0.01),
+  /** Tilt of the orbit to the equator, degrees. */
+  INCLINATION: z.number().min(51).max(52.5),
+  RA_OF_ASC_NODE: degrees360,
+  ARG_OF_PERICENTER: degrees360,
+  MEAN_ANOMALY: degrees360,
+  EPHEMERIS_TYPE: z.literal(0),
+  CLASSIFICATION_TYPE: z.literal('U'),
+  NORAD_CAT_ID: z.literal(25544),
+  ELEMENT_SET_NO: z.number().int().min(0).max(9999),
+  /** Lap count at the epoch. Five digits upstream, so it has wrapped; not shown. */
+  REV_AT_EPOCH: z.number().int().min(0).max(99_999),
+  /** Drag term. */
+  BSTAR: z.number().min(-0.1).max(0.1),
+  MEAN_MOTION_DOT: z.number().min(-0.1).max(0.1),
+  MEAN_MOTION_DDOT: z.number().min(-0.1).max(0.1),
+});
+export type IssElements = z.infer<typeof IssElementsSchema>;
+
+export const IssDataSchema = z.object({
+  /** The catalogue's name for it: "ISS (ZARYA)". */
+  catalogName: z.string().min(1).max(60),
+  /** When the orbit was measured (UTC). Positions drift as this ages. */
+  epoch: isoUtc,
+  elements: IssElementsSchema,
+});
+export type IssData = z.infer<typeof IssDataSchema>;
+export const IssEnvelopeSchema = envelopeSchema(IssDataSchema);
+
 // --- Home page summary -----------------------------------------------------
 
 export const FeatureSummarySchema = z.object({
@@ -338,6 +386,7 @@ export const SummaryDataSchema = z.object({
   earth: FeatureSummarySchema.optional(),
   spaceWeather: FeatureSummarySchema.optional(),
   apod: FeatureSummarySchema.optional(),
+  iss: FeatureSummarySchema.optional(),
 });
 export type SummaryData = z.infer<typeof SummaryDataSchema>;
 
@@ -354,5 +403,6 @@ export const KV_KEYS = {
   spaceWeatherKp: 'v1:space-weather:kp',
   spaceWeatherCme: 'v1:space-weather:cme',
   apod: 'v1:apod',
+  iss: 'v1:iss',
   summary: 'v1:summary',
 } as const;

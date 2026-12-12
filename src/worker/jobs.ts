@@ -9,11 +9,13 @@ import {
   WINDOW_DAYS,
 } from '../shared/constants.ts';
 import { apodHeadline } from '../shared/apod.ts';
+import { ISS_CATALOG_NUMBER, issSummaryHeadline } from '../shared/iss.ts';
 import { earthHeadline } from '../shared/earth.ts';
 import { asteroidHeadline } from '../shared/headline.ts';
 import { spaceWeatherHeadline } from '../shared/space-weather.ts';
 import {
   ApodEnvelopeSchema,
+  IssEnvelopeSchema,
   AsteroidsEnvelopeSchema,
   CmeEnvelopeSchema,
   EarthEventsEnvelopeSchema,
@@ -42,6 +44,7 @@ import {
 } from './schedule.ts';
 import { APOD_SOURCE, normalizeApodFeed } from './sources/apod-feed.ts';
 import { CAD_SOURCE, normalizeCad } from './sources/cad.ts';
+import { CELESTRAK_SOURCE, normalizeIssElements } from './sources/celestrak.ts';
 import { DONKI_SOURCE, normalizeDonkiCme } from './sources/donki.ts';
 import { EONET_SOURCE, normalizeEonet } from './sources/eonet.ts';
 import { EPIC_SOURCE, looksLikeJpeg, normalizeEpicList } from './sources/epic.ts';
@@ -315,6 +318,35 @@ export async function refreshApod(env: Env, deps: Deps): Promise<string> {
   return `${data.entries.length} days, newest ${data.entries[0]!.date}`;
 }
 
+/**
+ * The space station's orbit, from CelesTrak. One small request. A refusal
+ * (CelesTrak answers HTTP 403 to a repeat inside one of its 2-hour updates)
+ * is an ordinary failed refresh: the last good orbit stays, and is still
+ * good for days.
+ */
+export async function refreshIss(env: Env, deps: Deps): Promise<string> {
+  const now = deps.now();
+  const raw = await fetchJson(
+    deps,
+    `${env.CELESTRAK_BASE}/NORAD/elements/gp.php?CATNR=${ISS_CATALOG_NUMBER}&FORMAT=JSON`,
+  );
+  const data = normalizeIssElements(raw, now);
+  const envelope = IssEnvelopeSchema.parse({
+    schemaVersion: 1,
+    fetchedAt: now.toISOString(),
+    staleAfter: staleAfter('iss', now),
+    source: [CELESTRAK_SOURCE],
+    data,
+  });
+  await writeJson(env, KV_KEYS.iss, envelope);
+  await writeSummary(env, now, 'iss', {
+    headline: issSummaryHeadline(data),
+    fetchedAt: envelope.fetchedAt,
+    staleAfter: envelope.staleAfter,
+  });
+  return `orbit measured ${data.epoch}`;
+}
+
 const RUNNERS: Record<JobName, (env: Env, deps: Deps) => Promise<string>> = {
   asteroids: refreshAsteroids,
   sentry: refreshSentry,
@@ -323,6 +355,7 @@ const RUNNERS: Record<JobName, (env: Env, deps: Deps) => Promise<string>> = {
   kp: refreshKp,
   cme: refreshCme,
   apod: refreshApod,
+  iss: refreshIss,
 };
 const isJobName = (s: string): s is JobName => Object.hasOwn(RUNNERS, s);
 
@@ -335,8 +368,14 @@ const KEY_OF: Record<JobName, string> = {
   kp: KV_KEYS.spaceWeatherKp,
   cme: KV_KEYS.spaceWeatherCme,
   apod: KV_KEYS.apod,
+  iss: KV_KEYS.iss,
 };
-/** Order in which an empty cache is filled, one job per idle slot. */
+/**
+ * Order in which an empty cache is filled, one job per idle slot. The space
+ * station's orbit is left out on purpose: a job that keeps failing is tried
+ * again on every idle slot, and CelesTrak blocks clients that repeat refused
+ * requests. It arrives with its own slot, within three hours.
+ */
 const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', 'apod'];
 
 export interface RunResult {

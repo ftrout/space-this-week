@@ -51,6 +51,7 @@ const env: Env = {
   SWPC_BASE: 'https://swpc.fixtures.invalid',
   NASA_API_BASE: 'https://nasa-api.fixtures.invalid',
   NASA_SCIENCE_BASE: 'https://nasa-science.fixtures.invalid',
+  CELESTRAK_BASE: 'https://celestrak.fixtures.invalid',
   STW_CACHE: kv,
 };
 const deps: Deps = {
@@ -79,7 +80,9 @@ const deps: Deps = {
                     ? fixture('donki/cme-7d.json')
                     : url.includes('/feed/apod-basic/')
                       ? fixture('apod/feed.xml')
-                      : null;
+                      : url.includes('gp.php')
+                        ? fixture('celestrak/iss.json')
+                        : null;
     if (body === null) throw new Error(`no fixture for ${url}`);
     return new Response(body);
   },
@@ -91,7 +94,7 @@ for (const job of ['sentry', 'asteroids', 'eonet', 'epic', 'epic', 'epic']) {
   if (!result.ok) throw new Error(`${job} failed: ${result.detail}`);
 }
 clock = spaceNow;
-for (const job of ['kp', 'cme', 'apod']) {
+for (const job of ['kp', 'cme', 'apod', 'iss']) {
   const result = await runScheduled(env, deps, Date.parse(spaceNow), `job:${job}`);
   if (!result.ok) throw new Error(`${job} failed: ${result.detail}`);
 }

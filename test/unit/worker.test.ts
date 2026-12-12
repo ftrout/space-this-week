@@ -143,7 +143,7 @@ describe('scheduling', () => {
     const { env, store } = fakeEnv();
     const { deps, calls } = fakeDeps(good, SPACE_NOW);
     // Slots no job owns.
-    const idle = ['00:40', '01:00', '01:30', '01:40', '01:50', '02:00', '02:40', '02:50'].map((t) =>
+    const idle = ['00:40', '01:00', '01:30', '01:40', '01:50', '02:00', '02:50', '03:30'].map((t) =>
       Date.parse(`2026-12-12T${t}:00Z`),
     );
     const ran: (string | null)[] = [];

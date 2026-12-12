@@ -43,6 +43,12 @@ const FEATURES: Feature[] = [
     jobs: ['apod'],
     note: "1 request to NASA's picture-of-the-day feed",
   },
+  {
+    name: 'space station orbit',
+    api: '/api/iss',
+    jobs: ['iss'],
+    note: '1 request to CelesTrak (which refuses a repeat within 2 hours)',
+  },
 ];
 
 /** `undefined` when the Worker is not up, `null` when up but empty. */

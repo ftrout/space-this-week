@@ -25,8 +25,9 @@ describe('schedule', () => {
     }, 0);
     // 8 asteroid runs x 2 calls + 1 Sentry run + 12 EONET runs
     // + 8 EPIC runs x (1 list + at most 6 photos) + 24 Kp runs x 2 calls
-    // + 12 eruption runs + 12 picture-feed runs. Update when a job is added.
-    expect(perDay).toBe(16 + 1 + 12 + 56 + 48 + 12 + 12);
+    // + 12 eruption runs + 12 picture-feed runs + 8 space station runs.
+    // Update when a job is added.
+    expect(perDay).toBe(16 + 1 + 12 + 56 + 48 + 12 + 12 + 8);
   });
 
   it('maps UTC time to slots', () => {
@@ -43,6 +44,8 @@ describe('schedule', () => {
     expect(jobForSlot(7)).toBe('kp');
     expect(jobForSlot(8)).toBe('cme');
     expect(jobForSlot(3)).toBe('apod');
+    expect(jobForSlot(16)).toBe('iss');
+    expect(jobForSlot(34)).toBe('iss');
     expect(jobForSlot(4)).toBeNull();
   });
 });

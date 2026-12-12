@@ -31,6 +31,7 @@
     "SWPC_BASE": "https://services.swpc.noaa.gov",
     "NASA_API_BASE": "https://api.nasa.gov",
     "NASA_SCIENCE_BASE": "https://science.nasa.gov",
+    "CELESTRAK_BASE": "https://celestrak.org",
   },
 
   "observability": { "enabled": true },

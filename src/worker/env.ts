@@ -21,6 +21,8 @@ export interface Env {
   NASA_API_BASE: string;
   /** Base URL of NASA's science site, which serves the picture-of-the-day feed. */
   NASA_SCIENCE_BASE: string;
+  /** Base URL of CelesTrak, which serves the space station's orbit. */
+  CELESTRAK_BASE: string;
   /**
    * api.nasa.gov key, a secret. Only the eruption list (DONKI) needs it.
    * Without one the job uses DEMO_KEY, which allows about 10 calls an hour.

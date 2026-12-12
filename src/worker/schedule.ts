@@ -20,7 +20,7 @@ export const SLOTS_PER_DAY = (24 * 60) / SLOT_MINUTES;
  */
 export const EPIC_PHOTOS_PER_RUN = 6;
 
-export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic' | 'kp' | 'cme' | 'apod';
+export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic' | 'kp' | 'cme' | 'apod' | 'iss';
 
 export interface JobSpec {
   name: JobName;
@@ -49,6 +49,10 @@ export const JOBS: readonly JobSpec[] = [
   // 00:30, 02:30 ... UTC. The picture-of-the-day feed. A new picture appears once a
   // day (05:05 UTC in the recording), so the 06:30 run is normally the one that finds it.
   { name: 'apod', every: 12, offset: 3, upstreamCalls: 1 },
+  // 02:40, 05:40 ... UTC. The space station's orbit from CelesTrak, which looks for new
+  // data every 2 hours, asks clients to fetch once per update at most, and answers a
+  // repeat with HTTP 403. Every 3 hours never asks twice inside one of its updates.
+  { name: 'iss', every: 18, offset: 16, upstreamCalls: 1 },
 ];
 
 /** Minutes between runs of a job. */

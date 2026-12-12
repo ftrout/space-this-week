@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { normalizeApodFeed } from '../../src/worker/sources/apod-feed.ts';
 import { normalizeCad } from '../../src/worker/sources/cad.ts';
+import { normalizeIssElements } from '../../src/worker/sources/celestrak.ts';
 import { normalizeDonkiCme } from '../../src/worker/sources/donki.ts';
 import { normalizeEonet } from '../../src/worker/sources/eonet.ts';
 import { normalizeSentry } from '../../src/worker/sources/sentry.ts';
@@ -10,6 +11,7 @@ import type {
   AsteroidsData,
   CmeData,
   EarthEventsData,
+  IssData,
   KpData,
 } from '../../src/shared/types.ts';
 
@@ -76,4 +78,9 @@ export function fixtureEruptions(): CmeData {
 /** The recorded 30 days of the picture of the day, normalized exactly as the Worker would. */
 export function fixtureApod(): ApodData {
   return normalizeApodFeed(fixtureText('apod/feed.xml'));
+}
+
+/** The recorded orbit of the space station, normalized exactly as the Worker would. */
+export function fixtureIss(): IssData {
+  return normalizeIssElements(fixtureJson('celestrak/iss.json'), new Date(SPACE_NOW));
 }
