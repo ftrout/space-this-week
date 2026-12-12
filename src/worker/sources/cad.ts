@@ -16,6 +16,7 @@ import {
   type Flyby,
   type Source,
 } from '../../shared/types.ts';
+import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
 
 export const CAD_SOURCE: Source = {
   name: 'JPL Small-Body Database, Close Approach Data',
@@ -57,12 +58,7 @@ const CadRowSchema = z.object({
 });
 type CadRow = z.infer<typeof CadRowSchema>;
 
-/** Share of unparseable rows above which we reject the whole response. */
-const MAX_BAD_ROW_SHARE = 0.1;
-
-export class UpstreamShapeError extends Error {
-  override name = 'UpstreamShapeError';
-}
+export { UpstreamShapeError };
 
 /** Pair each positional row with the column names from `fields`. */
 function rowsByName(raw: unknown, what: string): Record<string, string | null>[] {

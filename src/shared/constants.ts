@@ -33,6 +33,15 @@ export const JD_UNIX_EPOCH = 2_440_587.5;
 
 export const MS_PER_DAY = 86_400_000;
 
+/** Kilometres in one nautical mile (exact, by international definition). */
+export const KM_PER_NAUTICAL_MILE = 1.852;
+
+/** Square kilometres in one acre (exact: 4,046.8564224 m²). */
+export const KM2_PER_ACRE = 0.0040468564224;
+
+/** How far back the Earth page looks for open natural events, in days. */
+export const EVENT_WINDOW_DAYS = 30;
+
 /**
  * Albedo range used to turn brightness (absolute magnitude H) into a size
  * range when no diameter has been measured. 0.25 gives the smaller size and

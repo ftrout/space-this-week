@@ -26,7 +26,10 @@ const today = day(0);
 interface Target {
   id: string;
   file: string;
-  url: string;
+  /** A function is evaluated at record time, so it can read an earlier fixture. */
+  url: string | (() => string);
+  /** Saved byte for byte, not parsed as JSON (an image). */
+  binary?: boolean;
   /** Optional shrink step for very large responses. Must keep the real shape. */
   trim?: (body: string) => string;
 }
@@ -74,6 +77,21 @@ const targets: Target[] = [
   },
   { id: 'epic', file: 'epic/natural.json', url: 'https://epic.gsfc.nasa.gov/api/natural' },
   {
+    // One real photo, thumbnail size (about 7 KB), for the image-copy tests.
+    id: 'epic-image',
+    file: 'epic/sample-thumb.jpg',
+    binary: true,
+    url: () => {
+      const list = JSON.parse(readFileSync(fixturesDir + 'epic/natural.json', 'utf8')) as {
+        image: string;
+        date: string;
+      }[];
+      const { image, date } = list[0]!;
+      const day = date.slice(0, 10).replaceAll('-', '/');
+      return `https://epic.gsfc.nasa.gov/archive/natural/${day}/thumbs/${image}.jpg`;
+    },
+  },
+  {
     id: 'donki-cme',
     file: 'donki/cme-7d.json',
     url: `https://api.nasa.gov/DONKI/CME?startDate=${day(-7)}&endDate=${today}&api_key=${key}`,
@@ -108,20 +126,25 @@ let failed = 0;
 
 for (const t of selected) {
   try {
-    const res = await fetch(t.url, { signal: AbortSignal.timeout(30_000) });
-    const body = await res.text();
+    const url = typeof t.url === 'function' ? t.url() : t.url;
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const body = t.binary ? '' : bytes.toString('utf8');
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${body.slice(0, 120)}`);
-    JSON.parse(body); // must be JSON, whatever the Content-Type claims
     const out = fixturesDir + t.file;
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, scrub(t.trim ? t.trim(body) : body));
+    if (t.binary) writeFileSync(out, bytes);
+    else {
+      JSON.parse(body); // must be JSON, whatever the Content-Type claims
+      writeFileSync(out, scrub(t.trim ? t.trim(body) : body));
+    }
     manifest[t.file] = {
-      url: scrub(t.url),
+      url: scrub(url),
       recordedAt: new Date().toISOString(),
       status: res.status,
     };
     recorded++;
-    console.log(`ok    ${t.id.padEnd(10)} ${(body.length / 1024).toFixed(1)} KB -> ${t.file}`);
+    console.log(`ok    ${t.id.padEnd(10)} ${(bytes.length / 1024).toFixed(1)} KB -> ${t.file}`);
   } catch (err) {
     failed++;
     console.error(`FAIL  ${t.id.padEnd(10)} ${(err as Error).message}`);

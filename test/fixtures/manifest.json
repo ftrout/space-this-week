@@ -19,11 +19,6 @@
     "recordedAt": "2026-12-12T08:06:32.528Z",
     "status": 200
   },
-  "epic/natural.json": {
-    "url": "https://epic.gsfc.nasa.gov/api/natural",
-    "recordedAt": "2026-12-12T08:06:32.880Z",
-    "status": 200
-  },
   "donki/cme-7d.json": {
     "url": "https://api.nasa.gov/DONKI/CME?startDate=2026-12-05&endDate=2026-12-12&api_key=SCRUBBED",
     "recordedAt": "2026-12-12T08:06:33.351Z",
@@ -37,6 +32,21 @@
   "sentry/summary-trimmed.json": {
     "url": "https://ssd-api.jpl.nasa.gov/sentry.api",
     "recordedAt": "2026-12-12T08:10:32.824Z",
+    "status": 200
+  },
+  "epic/natural-partial-day.json": {
+    "url": "https://epic.gsfc.nasa.gov/api/natural",
+    "recordedAt": "2026-12-12T08:06:32.880Z",
+    "status": 200
+  },
+  "epic/natural.json": {
+    "url": "https://epic.gsfc.nasa.gov/api/natural",
+    "recordedAt": "2026-12-12T15:58:08.001Z",
+    "status": 200
+  },
+  "epic/sample-thumb.jpg": {
+    "url": "https://epic.gsfc.nasa.gov/archive/natural/2026/12/10/thumbs/epic_1b_20261210000831.jpg",
+    "recordedAt": "2026-12-12T15:58:08.119Z",
     "status": 200
   }
 }

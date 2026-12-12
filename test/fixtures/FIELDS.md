@@ -69,27 +69,79 @@ distances, including the closest (2026 XT4 at 0.59 LD). Its Sentry flag is
 stale too (2010 VQ is flagged but is no longer on JPL's list). The fixture is
 kept as evidence and so the comparison can be re-run; nothing depends on it.
 
-## NASA EONET v3 (`eonet/events-open-30d.json`) — feature 2
+## NASA EONET v3 (`eonet/events-open-30d.json`) — Earth right now
 
 `GET https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=200` (no key).
+Normalizer: `src/worker/sources/eonet.ts`.
 
 Always pass `days` and `limit`: the unfiltered open list was 5 MB (7,276
 events, 7,203 of them wildfires). The `Content-Type` is `application/rss+xml`
 although the body is JSON, so parse the text and ignore the header.
 
-Expected to depend on: `events[].id`, `.title`, `.link`, `.closed`,
-`.categories[].id` (`wildfires`, `severeStorms`, `volcanoes`, `seaLakeIce`),
-`.sources[].url`, `.geometry[].date`, `.geometry[].type` (all `Point` so far),
-`.geometry[].coordinates` (`[lon, lat]`), `.geometry[].magnitudeValue/Unit`.
+| Field | Type in the fixture | Used for |
+| --- | --- | --- |
+| `title` (top level) | string containing "EONET" | proof we got the right document |
+| `events[].id` | `"EONET_18012"` | our id |
+| `events[].title` | string | shown as is; name and place are cut out of it (below) |
+| `events[].closed` | `null` for open events | closed events are skipped |
+| `events[].categories[0].id` | `wildfires`, `severeStorms`, `volcanoes`, `seaLakeIce` | our four categories; any other id is skipped |
+| `events[].sources[0].id` | `IRWIN`, `JTWC`, `SIVolcano`, `NATICE` | "Reported by" name |
+| `events[].sources[0].url` | URL | "Reported by" link |
+| `events[].geometry[].type` | always `Point` | anything else is ignored |
+| `events[].geometry[].date` | ISO UTC | first = started, last = latest report |
+| `events[].geometry[].coordinates` | `[lon, lat]` | position and track |
+| `events[].geometry[].magnitudeValue` | number or `null` | size or wind, by unit |
+| `events[].geometry[].magnitudeUnit` | `acres`, `kts`, `NM^2` or `null` | see conversions |
 
-## NASA EPIC (`epic/natural.json`) — feature 2
+What the recording shows, and what the normalizer assumes because of it:
 
-`GET https://epic.gsfc.nasa.gov/api/natural` (no key). Latest day only, about
-3 days behind real time.
+- Every event has exactly one category and one source. We read the first of each.
+- **All 25 fires are in the US** (source IRWIN), 500 to 2,700 acres, one point
+  each. 18 are titled `Prescribed Fire <name>, <county>, <state>` and 7
+  `Wildfire <name>, <county>, <state>`. The page calls the first kind planned
+  burns and says the fire list covers the US only.
+- Storms (source JTWC) carry a track: one point every 6 hours with sustained
+  wind in knots. Titles look like `Tropical Cyclone <name>`.
+- Volcanoes (Smithsonian) have one point, no magnitude, and titles like
+  `<name> Volcano, <country>`.
+- Icebergs (US National Ice Center) carry weekly positions going back years
+  and an area in square nautical miles. Titles look like `Iceberg <name>`.
+- `description` is `null` on every event; nothing depends on it.
 
-Expected to depend on: `[].image`, `[].date` (`YYYY-MM-DD HH:MM:SS`, UTC),
-`[].caption`, `[].centroid_coordinates.lat/lon`. Image URL pattern:
-`https://epic.gsfc.nasa.gov/archive/natural/YYYY/MM/DD/{png|jpg|thumbs}/<image>.{png|jpg}`.
+Conversions: knots x 1.852 = km/h; acres x 0.0040468564224 = km²; square
+nautical miles x 1.852² = km². A magnitude in a unit not listed here is
+stored as "not reported", never guessed.
+
+A refresh is rejected (the last good data stays) when the body is not this
+shape, more than 10% of events are unreadable, or no event survives.
+
+## NASA EPIC (`epic/natural.json`, `epic/natural-partial-day.json`, `epic/sample-thumb.jpg`) — Earth right now
+
+`GET https://epic.gsfc.nasa.gov/api/natural` (no key). Normalizer:
+`src/worker/sources/epic.ts`.
+
+Returns the photos of the **latest published day only**, about 2 to 3 days
+behind real time, and the list grows through the day: on 2026-12-12 it held 5
+photos of 12-09 at 08:00 UTC and 13 photos of 12-10 at 16:00 UTC. Both
+recordings are kept.
+
+| Field | Type in the fixture | Used for |
+| --- | --- | --- |
+| `[].image` | `"epic_1b_20261210000831"` | our id, the KV key and the image address; must match `epic_<version>_<14 digits>` |
+| `[].date` | `"2026-12-10 00:03:42"`, UTC | when the photo was taken |
+| `[].centroid_coordinates.lat/.lon` | degrees | the point under the camera |
+| `[].dscovr_j2000_position.x/.y/.z` | km from Earth's centre | camera distance (length of the vector) |
+
+Image address: `https://epic.gsfc.nasa.gov/archive/natural/YYYY/MM/DD/jpg/<image>.jpg`
+(1080 px JPEG, about 255 KB, `Content-Type: image/jpeg`). `/png/` holds the
+2048 px original at 3.4 MB and `/thumbs/` a 7 KB thumbnail; the recorded
+sample is a thumbnail so the repository stays small.
+
+The archive sends **no `Access-Control-Allow-Origin` header**, and the browser
+must not call upstream anyway, so the Worker copies each JPEG into KV
+(`v1:earth:epic:img:<image>`) and serves it from `/api/earth/photo/<image>.jpg`.
+A file is stored only if the download succeeded, is under 3 MB and starts
+with the JPEG magic bytes.
 
 ## NASA DONKI CME (`donki/cme-7d.json`) — feature 3
 

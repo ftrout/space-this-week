@@ -97,6 +97,91 @@ export const SentryDataSchema = z.object({
 export type SentryData = z.infer<typeof SentryDataSchema>;
 export const SentryEnvelopeSchema = envelopeSchema(SentryDataSchema);
 
+// --- Earth right now -------------------------------------------------------
+
+const latitude = z.number().min(-90).max(90);
+const longitude = z.number().min(-180).max(180);
+
+/** The four kinds of EONET event the site shows. */
+export const EventCategorySchema = z.enum(['storm', 'volcano', 'iceberg', 'wildfire']);
+export type EventCategory = z.infer<typeof EventCategorySchema>;
+
+export const TrackPointSchema = z.object({
+  at: isoUtc,
+  lat: latitude,
+  lon: longitude,
+  /** Wind in km/h for a storm, area in km² for an iceberg, at that moment. */
+  value: z.number().nonnegative().nullable(),
+});
+export type TrackPoint = z.infer<typeof TrackPointSchema>;
+
+export const EarthEventSchema = z.object({
+  /** EONET id, e.g. "EONET_27005". */
+  id: z.string().min(1),
+  category: EventCategorySchema,
+  /** EONET's own title, unchanged. */
+  title: z.string().min(1),
+  /** The short name inside the title: "Bertrand", "Krakatau", "A76C". */
+  name: z.string().min(1),
+  /** "Pend Oreille, Washington" or "Indonesia", when the title gives one. */
+  place: z.string().min(1).nullable(),
+  /** A prescribed burn: a fire lit on purpose and managed. Wildfires only. */
+  planned: z.boolean(),
+  /** First and latest report (UTC). */
+  startedAt: isoUtc,
+  updatedAt: isoUtc,
+  /** Latest reported position. */
+  lat: latitude,
+  lon: longitude,
+  /** Latest reported area in km² (fires, icebergs). */
+  areaKm2: z.number().positive().nullable(),
+  /** Latest and highest reported sustained wind in km/h (storms). */
+  windKmh: z.number().nonnegative().nullable(),
+  peakWindKmh: z.number().nonnegative().nullable(),
+  /** Length of the whole reported path in km (storms, icebergs). */
+  travelledKm: z.number().nonnegative().nullable(),
+  /** Recent positions, oldest first. Empty for things that do not move. */
+  track: z.array(TrackPointSchema),
+  /** The organisation EONET took the report from. */
+  reportedBy: z.object({ name: z.string().min(1), url: z.url() }),
+});
+export type EarthEvent = z.infer<typeof EarthEventSchema>;
+
+export const EarthEventsDataSchema = z.object({
+  /** The 30 days up to the refresh (UTC): the span of the timeline. */
+  windowStart: isoUtc,
+  windowEnd: isoUtc,
+  /** Sorted by `updatedAt`, newest first. */
+  events: z.array(EarthEventSchema).min(1),
+});
+export type EarthEventsData = z.infer<typeof EarthEventsDataSchema>;
+export const EarthEventsEnvelopeSchema = envelopeSchema(EarthEventsDataSchema);
+
+/** One full-disc photo from the EPIC camera, copied into our own cache. */
+export const EarthPhotoSchema = z.object({
+  /** EPIC image name, e.g. "epic_1b_20261210000831". Also the file name we serve. */
+  id: z.string().regex(/^epic_[A-Za-z0-9]{1,8}_\d{14}$/),
+  takenAt: isoUtc,
+  /** The point on Earth directly under the camera. */
+  centerLat: latitude,
+  centerLon: longitude,
+  /** Distance of the DSCOVR spacecraft from Earth's centre, km. */
+  distanceKm: z.number().positive(),
+  /** Size of the stored JPEG. */
+  bytes: z.number().int().positive(),
+});
+export type EarthPhoto = z.infer<typeof EarthPhotoSchema>;
+
+export const EarthPhotosDataSchema = z.object({
+  /** The most recent photos we hold, oldest first. */
+  photos: z.array(EarthPhotoSchema).min(1),
+});
+export type EarthPhotosData = z.infer<typeof EarthPhotosDataSchema>;
+export const EarthPhotosEnvelopeSchema = envelopeSchema(EarthPhotosDataSchema);
+
+/** Where the browser loads a stored photo from. */
+export const earthPhotoPath = (id: string): string => `/api/earth/photo/${id}.jpg`;
+
 // --- Home page summary -----------------------------------------------------
 
 export const FeatureSummarySchema = z.object({
@@ -110,6 +195,7 @@ export type FeatureSummary = z.infer<typeof FeatureSummarySchema>;
 /** One entry per shipped feature. Features are added as they ship. */
 export const SummaryDataSchema = z.object({
   asteroids: FeatureSummarySchema.optional(),
+  earth: FeatureSummarySchema.optional(),
 });
 export type SummaryData = z.infer<typeof SummaryDataSchema>;
 
@@ -119,5 +205,9 @@ export type SummaryData = z.infer<typeof SummaryDataSchema>;
 export const KV_KEYS = {
   asteroids: 'v1:asteroids',
   sentry: 'v1:asteroids:sentry',
+  earthEvents: 'v1:earth:events',
+  earthPhotos: 'v1:earth:epic',
+  /** Prefix: one key per stored JPEG, `v1:earth:epic:img:<photo id>`. */
+  earthPhotoImage: 'v1:earth:epic:img:',
   summary: 'v1:summary',
 } as const;
