@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "space-this-week",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  // The built frontend. Requests for static files are free and never run the
+  // Worker; only /api/* does.
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Normalized upstream data. Local dev uses a simulated namespace, so the id
+  // only matters for deploy: `npx wrangler kv namespace create STW_CACHE`
+  // prints the id to paste here.
+  "kv_namespaces": [{ "binding": "STW_CACHE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+
+  // ONE trigger on purpose: the free plan allows 5 per account. Which source
+  // refreshes in which 10-minute slot is decided in src/worker/schedule.ts.
+  "triggers": { "crons": ["*/10 * * * *"] },
+
+  // Upstream base URLs are vars so a dead address can be swapped in locally
+  // (see .dev.vars.example) to exercise the stale-data fallback.
+  "vars": {
+    "NEOWS_BASE": "https://api.nasa.gov/neo/rest/v1",
+    "CAD_BASE": "https://ssd-api.jpl.nasa.gov"
+  },
+
+  "observability": { "enabled": true }
+}

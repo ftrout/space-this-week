@@ -1,0 +1,8 @@
+dist
+.wrangler
+node_modules
+reference
+test/fixtures
+playwright-report
+test-results
+package-lock.json

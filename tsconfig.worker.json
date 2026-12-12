@@ -1,0 +1,9 @@
+{
+  // Worker code runs in workerd: no DOM, Cloudflare's runtime types instead.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["src/worker", "src/shared"]
+}
