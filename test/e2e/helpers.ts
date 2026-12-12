@@ -24,6 +24,7 @@ export async function open(
     await page.addInitScript(() => {
       localStorage.setItem('stw.tour.asteroids', 'seen');
       localStorage.setItem('stw.tour.earth', 'seen');
+      localStorage.setItem('stw.tour.space-weather', 'seen');
     });
   }
   await page.goto(path);
@@ -44,6 +45,12 @@ export const HEADLINE =
 
 export const EARTH_HEADLINE =
   'NASA is tracking 42 natural events on Earth right now: 2 severe storms, 4 active volcanoes, 11 large icebergs and 25 fires in the US.';
+
+/** Twenty minutes after the space weather fixtures were recorded: Saturday afternoon in New York. */
+export const SPACE_NOW = '2026-12-12T20:00:00Z';
+
+export const SPACE_HEADLINE =
+  'The Sun launched 15 eruptions in 7 days. NASA’s model has 2 brushing past Earth, the first around Sunday. Earth’s magnetic field is calm: Kp 1 out of 9.';
 
 /** Every request a page makes must go to our own Worker, never to NASA or anyone else. */
 export function trackOutsideRequests(page: Page): string[] {
