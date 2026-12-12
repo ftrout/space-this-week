@@ -50,6 +50,36 @@ export function interpolate(a: LatLon, b: LatLon, t: number): LatLon {
   return { lat: Math.asin(Math.min(1, Math.max(-1, y))) / DEG, lon: Math.atan2(x, z) / DEG };
 }
 
+/** The point reached by going an angle (at Earth's centre) from a place on a compass bearing. */
+export function destination(from: LatLon, bearingDeg: number, angleDeg: number): LatLon {
+  const lat1 = from.lat * DEG;
+  const a = angleDeg * DEG;
+  const b = bearingDeg * DEG;
+  const sinLat = Math.sin(lat1) * Math.cos(a) + Math.cos(lat1) * Math.sin(a) * Math.cos(b);
+  const lat2 = Math.asin(Math.min(1, Math.max(-1, sinLat)));
+  const lon2 =
+    from.lon * DEG +
+    Math.atan2(Math.sin(b) * Math.sin(a) * Math.cos(lat1), Math.cos(a) - Math.sin(lat1) * sinLat);
+  return { lat: lat2 / DEG, lon: ((((lon2 / DEG) % 360) + 540) % 360) - 180 };
+}
+
+/** A circle on the globe: every point an angle from the centre, starting north, clockwise. */
+export function circleAround(centre: LatLon, angleDeg: number, points = 72): LatLon[] {
+  return Array.from({ length: points }, (_, i) =>
+    destination(centre, (i / points) * 360, angleDeg),
+  );
+}
+
+/**
+ * The latitude of the edge of night along a meridian, for the place where the
+ * Sun is overhead. Night lies on the side of it away from the Sun's latitude.
+ */
+export function terminatorLatitudeDeg(lonDeg: number, sun: LatLon): number {
+  // A Sun exactly over the equator would make the edge two straight meridians.
+  const decl = (Math.abs(sun.lat) < 0.1 ? (sun.lat < 0 ? -0.1 : 0.1) : sun.lat) * DEG;
+  return Math.atan(-Math.cos((lonDeg - sun.lon) * DEG) / Math.tan(decl)) / DEG;
+}
+
 /** "26.0\u00b0S, 171.6\u00b0E" */
 export function formatLatLon({ lat, lon }: LatLon): string {
   const part = (v: number, pos: string, neg: string): string =>

@@ -65,6 +65,14 @@ export function formatSpeed(kms: number, system: UnitSystem): Quantity {
   return { value: group(sig((kms * 3600) / KM_PER_MILE, 3)), unit: 'mph' };
 }
 
+/** A speed people know from the road: "27,600 km/h" or "17,200 mph". */
+export function formatSpeedPerHour(kms: number, system: UnitSystem): Quantity {
+  const kmh = kms * 3600;
+  return system === 'metric'
+    ? { value: group(sig(kmh, 3)), unit: 'km/h' }
+    : { value: group(sig(kmh / KM_PER_MILE, 3)), unit: 'mph' };
+}
+
 /** A distance on Earth: "2,340 km", "1,450 mi". */
 export function formatKm(km: number, system: UnitSystem): Quantity {
   return system === 'metric'

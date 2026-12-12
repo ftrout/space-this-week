@@ -139,6 +139,26 @@ export const GLOSSARY = {
     body: 'The pictures, their dates and their order are real: the newest hangs in front and each one behind it is a day older. Where they hang means nothing: this is a gallery, not a map of the sky, and the stars behind are decoration. Pictures are shown smaller than NASA\u2019s originals so they load quickly on a phone; each one links to the full-size file.',
     source: 'https://science.nasa.gov/apod/archive/',
   },
+  issOrbitData: {
+    term: 'Where do these positions come from?',
+    body: 'The US Space Force tracks the station and publishes the size, shape and tilt of its orbit; CelesTrak passes that on. From those few numbers a standard model called SGP4 works out where the station is at any moment, and this page runs that model on your device, so nothing here is a live signal from the station. The answer drifts as the orbit data gets older, and can be off after the station fires its engines, until a new measurement arrives.',
+    source: 'https://celestrak.org/NORAD/documentation/gp-data-formats.php',
+  },
+  visiblePass: {
+    term: 'Why can it only be seen near dawn and dusk?',
+    body: 'The station has no bright lights of its own: you see sunlight bouncing off it. So it has to be in sunlight, 400 km up, while the sky where you stand is already dark, and that only happens for a few hours after sunset and before sunrise. In the middle of the night it is usually in Earth\u2019s shadow, and by day the sky is too bright.',
+    source: 'https://www.nasa.gov/spot-the-station',
+  },
+  degreesUp: {
+    term: 'Degrees above the horizon',
+    body: 'How high something is in the sky: the horizon is 0\u00b0 and straight overhead is 90\u00b0. A pass that reaches 45\u00b0 climbs halfway up the sky. Higher passes are brighter and last longer.',
+    source: 'https://www.nasa.gov/spot-the-station',
+  },
+  issViewReal: {
+    term: 'What is real in this view',
+    body: 'The station\u2019s position, its height above the ground (drawn to scale), its path and the edge of day and night are worked out for the time on the timeline. The ring is the edge of what the crew could see over a smooth Earth with no clouds. The station itself is drawn as a dot far larger than life: at this scale it would be much too small to see.',
+    source: 'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/',
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

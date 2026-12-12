@@ -212,6 +212,28 @@ export const REFERENCE = {
     value: '1995-06-16',
     source: 'https://science.nasa.gov/image-article/apod-1995-june-16-neutron-star-earth',
   },
+  /**
+   * The Sun's centre 6 degrees below the horizon: the end of civil twilight,
+   * after which the US Naval Observatory says artificial light is normally
+   * needed outdoors. The sky is then dark enough to show the space station.
+   * (Opened and read 2026-12-12.)
+   */
+  civilTwilightSunAltitudeDeg: { value: -6, source: 'https://aa.usno.navy.mil/faq/RST_defs' },
+  /** NASA: "356 feet (109 meters) end-to-end". (Opened and read 2026-12-12.) */
+  issLengthM: {
+    value: 109,
+    source: 'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/',
+  },
+  /** NASA: "continuously occupied since November 2000". (Opened and read 2026-12-12.) */
+  issOccupiedSince: {
+    value: '2000-11',
+    source: 'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/',
+  },
+  /** NASA: "An international crew of seven people live and work" aboard. */
+  issCrew: {
+    value: 7,
+    source: 'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/',
+  },
   /** NASA's model notices give arrival times "plus minus 7 hours". */
   cmeArrivalErrorHours: { value: 7, source: 'https://ccmc.gsfc.nasa.gov/scoreboards/cme/earth/' },
 } as const;
@@ -711,5 +733,61 @@ export function apodSeries(date: string): ApodSeries {
     years,
     viewing,
     text: `One a day for ${span}. At one picture a minute, looking through them all would take about ${viewing}`,
+  };
+}
+
+// --- The space station ---------------------------------------------------------
+
+/**
+ * How far over the ground you can see from a height: the distance along the
+ * surface from the point below you to your horizon, km. A smooth sphere.
+ */
+export function horizonKm(altKm: number): number {
+  return EARTH_RADIUS_KM * Math.acos(EARTH_RADIUS_KM / (EARTH_RADIUS_KM + Math.max(0, altKm)));
+}
+
+/** Share of the whole Earth's surface inside that horizon, 0..1. */
+export function shareOfEarthInView(altKm: number): number {
+  return (1 - EARTH_RADIUS_KM / (EARTH_RADIUS_KM + Math.max(0, altKm))) / 2;
+}
+
+export interface ViewFromOrbit {
+  /** Ground distance to the horizon, km. */
+  reachKm: number;
+  /** Of the whole Earth, 0..1. */
+  share: number;
+  /** "3" for 3%: one decimal under 10, none above. */
+  percent: string;
+  /** The reach as a journey: "about half the distance from New York to Los Angeles". */
+  reachText: string;
+}
+
+/** What the crew can see of the Earth from a height. */
+export function viewFromOrbit(altKm: number): ViewFromOrbit {
+  const share = shareOfEarthInView(altKm);
+  const percent = share * 100;
+  const reachKm = horizonKm(altKm);
+  return {
+    reachKm,
+    share,
+    percent: percent < 10 ? percent.toFixed(1).replace(/\.0$/, '') : String(Math.round(percent)),
+    reachText: journeyComparison(reachKm).text,
+  };
+}
+
+/** The station's height as a journey: "about the distance from London to Paris, straight up". */
+export function heightAsJourney(altKm: number): string {
+  return `${journeyComparison(altKm).text}, straight up`;
+}
+
+/** How long people have lived aboard without a break, at a moment. */
+export function issOccupied(nowMs: number): { years: number; text: string } {
+  const [year, month] = REFERENCE.issOccupiedSince.value.split('-').map(Number) as [number, number];
+  const now = new Date(nowMs);
+  const months = (now.getUTCFullYear() - year) * 12 + (now.getUTCMonth() + 1 - month);
+  const years = Math.floor(months / 12);
+  return {
+    years,
+    text: `People have lived aboard without a break since November 2000: ${plural(String(years), 'year')}`,
   };
 }
