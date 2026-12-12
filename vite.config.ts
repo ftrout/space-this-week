@@ -45,6 +45,7 @@ export default defineConfig({
         asteroids: resolve(root, 'asteroids/index.html'),
         earth: resolve(root, 'earth/index.html'),
         spaceWeather: resolve(root, 'space-weather/index.html'),
+        apod: resolve(root, 'apod/index.html'),
         notFound: resolve(root, '404.html'),
       },
       output: {

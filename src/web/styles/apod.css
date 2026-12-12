@@ -1,0 +1,218 @@
+/* Picture of the day: the gallery's labels, a picture or video with its
+   credit and explanation, the list of days, the 2D row and the full-size view. */
+
+/* --- Gallery ------------------------------------------------------------- */
+/* A frame's label sits on its top left corner, flush with its edge. */
+.scene-label--frame {
+  /* A black plate, so the words can be read over any picture behind them. */
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  background: var(--color-bg);
+  text-shadow: none;
+}
+
+/* --- A picture or a video ------------------------------------------------ */
+.apod-media {
+  display: grid;
+  gap: var(--space-2);
+}
+.apod-media img,
+.apod-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--media-max);
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
+/* In the panel every picture gets the same box, so nothing jumps when it
+   arrives. The full-size view shows its true shape. */
+.detail .apod-media img,
+.detail .apod-media video {
+  aspect-ratio: 3 / 2;
+  background: var(--scene-ocean);
+}
+.apod-media__open {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-md);
+  cursor: zoom-in;
+}
+.apod-media__stage {
+  position: relative;
+  display: grid;
+}
+.apod-media__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.apod-media__play:hover {
+  /* Stays solid over the picture. */
+  opacity: 1;
+}
+.apod-media__play svg {
+  width: var(--space-3);
+  height: var(--space-3);
+  fill: currentColor;
+}
+.apod-media__note {
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.apod-media[data-state='playing'] .apod-media__note {
+  display: none;
+}
+.apod-media__note a {
+  color: var(--color-ink);
+}
+.apod-media__missing {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+.apod-credit {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.apod-credit a {
+  color: var(--color-ink);
+}
+.apod-credit .eyebrow {
+  margin-right: var(--space-1);
+}
+.apod-text {
+  display: grid;
+  gap: var(--space-2);
+}
+.apod-text__body {
+  font-weight: var(--weight-light);
+  overflow-wrap: anywhere;
+}
+
+/* --- The list of days: a small picture beside each title ------------------ */
+.entry--thumb {
+  grid-template-columns: var(--thumb-size) minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: start;
+}
+.entry__thumb {
+  grid-row: 1 / span 2;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--scene-ocean);
+}
+.entry--thumb .entry__name::before {
+  display: none;
+}
+.entry--thumb .entry__meta {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-apod .listing__list li {
+  contain-intrinsic-size: auto var(--entry-thumb-row-size);
+}
+
+/* --- No-WebGL view: the week as a row to slide through --------------------- */
+.page-apod .scene__fallback {
+  grid-template-columns: minmax(0, 1fr);
+}
+.strip {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding: var(--space-1) var(--space-1) var(--space-3);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+}
+.strip li {
+  flex: none;
+  width: var(--strip-item);
+  scroll-snap-align: center;
+}
+.strip__item {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.strip__item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--scene-ocean);
+}
+.strip__item[aria-pressed='true'] img {
+  border-color: var(--color-select);
+  box-shadow: 0 0 0 var(--hairline-width) var(--color-select);
+}
+.strip__caption {
+  display: grid;
+  gap: var(--space-0);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.strip__item[aria-pressed='true'] .mono {
+  color: var(--color-select);
+}
+.strip__title {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+
+/* --- Full-size view ----------------------------------------------------------- */
+.viewer {
+  width: min(100%, var(--viewer-max));
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overscroll-behavior: contain;
+}
+.viewer::backdrop {
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+.viewer__sheet {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--glass-fill-opaque);
+}
+.viewer__close {
+  position: sticky;
+  top: var(--space-2);
+  z-index: var(--z-scene-note);
+  justify-self: end;
+  background: var(--glass-fill-opaque);
+}
+.viewer__body {
+  display: grid;
+  gap: var(--space-4);
+}
+.viewer__title {
+  font-size: var(--text-xl);
+}
+
+@media (min-width: 960px) {
+  .viewer__sheet {
+    padding: var(--space-6);
+  }
+}

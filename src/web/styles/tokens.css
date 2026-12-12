@@ -56,6 +56,7 @@
   --scene-aurora-opacity: 0.8; /* the aurora zone on the night side of the globe */
   --scene-aurora-day: 0.3; /* share of that left where it is daytime */
   --scene-aurora-line-opacity: 0.8; /* the line showing how far away it may be seen */
+  --scene-frame-opacity: 0.5; /* the outline of a picture in the gallery */
 
   /* Type */
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -108,6 +109,11 @@
   --flat-max: 34rem; /* the 2D Sun to Earth diagram */
   --table-max: 22rem; /* the Kp table scrolls inside this height */
   --place-input-min: 10rem;
+  --thumb-size: 3.5rem; /* a picture beside its title in the list of days */
+  --entry-thumb-row-size: 5rem; /* estimated height of such a row before it is drawn */
+  --strip-item: 15rem; /* one picture in the 2D row */
+  --media-max: 72svh; /* tallest a picture or video is shown */
+  --viewer-max: 56rem; /* the full-size view */
   --tap: 44px;
   --hairline-width: 1px;
   --stroke-select: 1.5px; /* ring around the selected asteroid */

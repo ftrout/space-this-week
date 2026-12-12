@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" class="page-apod">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Picture of the day · Space This Week</title>
+    <meta
+      name="description"
+      content="NASA’s Astronomy Picture of the Day and the week before it as a 3D gallery, each with the explanation written by a professional astronomer, plus the last 30 days."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/api/apod" as="fetch" crossorigin="anonymous" />
+    <link rel="preconnect" href="https://assets.science.nasa.gov" crossorigin="anonymous" />
+    <script type="module" src="/apod/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#detail">Skip to the picture and its explanation</a>
+
+    <div class="app">
+      <header class="masthead">
+        <a class="masthead__brand" href="/" aria-label="Space This Week, home"
+          ><svg class="masthead__mark only-narrow" viewBox="0 0 32 32" aria-hidden="true">
+            <circle class="masthead__mark-orbit" cx="16" cy="16" r="11" />
+            <circle class="masthead__mark-planet" cx="16" cy="16" r="5" />
+            <circle class="masthead__mark-moon" cx="25.5" cy="10.5" r="2" /></svg
+          ><span class="only-wide">Space This Week</span></a
+        >
+        <nav class="masthead__nav" aria-label="Sections">
+          <a href="/asteroids">Asteroids</a>
+          <a href="/earth">Earth</a>
+          <a href="/space-weather" aria-label="Space weather"
+            ><span class="only-wide">Space weather</span><span class="only-narrow">Weather</span></a
+          >
+          <a href="/apod" aria-label="Picture of the day" aria-current="page">Picture</a>
+        </nav>
+      </header>
+
+      <main class="hero">
+        <p class="eyebrow">Picture of the day · NASA</p>
+        <h1 class="hero__headline" id="headline" aria-live="polite">
+          Fetching NASA’s picture of the day…
+        </h1>
+        <p class="freshness" id="freshness">&nbsp;</p>
+        <p class="hero__note" id="posted-note">&nbsp;</p>
+      </main>
+
+      <section
+        class="scene"
+        id="scene"
+        tabindex="0"
+        role="group"
+        aria-label="3D gallery of the most recent astronomy pictures of the day, the newest in front"
+        aria-describedby="scene-description"
+      >
+        <div class="scene__labels" id="scene-labels" aria-hidden="true"></div>
+        <p class="scene__note" id="legend" aria-hidden="true"></p>
+        <p class="sr-only" id="scene-description"></p>
+        <div class="scene__fallback" id="scene-fallback"></div>
+
+        <aside class="tour glass" id="tour" hidden aria-label="Guided tour">
+          <p class="eyebrow" id="tour-label"></p>
+          <p class="tour__caption" id="tour-caption" aria-live="polite"></p>
+          <div class="tour__controls">
+            <div class="tour__dots" id="tour-dots" aria-hidden="true"></div>
+            <button class="btn tour__skip" id="tour-skip" type="button">Skip</button>
+            <button class="btn" id="tour-back" type="button">Back</button>
+            <button class="btn btn--primary" id="tour-next" type="button">Next</button>
+          </div>
+        </aside>
+      </section>
+
+      <div class="timeline glass" role="group" aria-label="Timeline">
+        <button
+          class="timeline__play"
+          id="play"
+          type="button"
+          aria-pressed="false"
+          aria-label="Play"
+        >
+          <svg data-icon="play" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 2.5v11l9-5.5z" />
+          </svg>
+          <svg data-icon="pause" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+          </svg>
+        </button>
+        <div class="timeline__track">
+          <input id="scrub" type="range" min="0" max="1" step="1" value="1" aria-label="Day" />
+          <div class="timeline__days" id="timeline-days" aria-hidden="true">&nbsp;</div>
+        </div>
+        <div class="timeline__readout">
+          <output class="timeline__clock" id="clock" for="scrub"></output>
+          <button class="timeline__now" id="now" type="button">Latest</button>
+        </div>
+      </div>
+
+      <aside class="panel glass" aria-label="The picture, its explanation and the last 30 days">
+        <div class="panel__toolbar">
+          <button class="btn" id="tour-start" type="button" hidden>Take the tour</button>
+          <button class="btn" id="whole-week" type="button" hidden>See the whole week</button>
+        </div>
+
+        <p class="sr-only" id="status" role="status"></p>
+
+        <div id="detail" tabindex="-1"></div>
+
+        <section class="listing" id="archive" tabindex="-1" aria-labelledby="archive-title">
+          <div class="listing__head">
+            <h2 class="listing__title" id="archive-title">The last 30 days</h2>
+          </div>
+          <p class="listing__note" id="list-note"></p>
+          <ul class="listing__list" id="archive-list"></ul>
+          <p class="listing__note">
+            Older ones, back to 1995, are in
+            <a href="https://science.nasa.gov/apod/archive/" rel="noopener">NASA’s archive</a>.
+          </p>
+        </section>
+
+        <footer class="panel__footer">
+          <div id="glossary"></div>
+          <p class="credits" id="credits"></p>
+          <p class="credits">
+            The pictures and videos are not stored here: your browser loads them from NASA’s server,
+            which sees the request as any website would. Each belongs to the author credited beside
+            it.
+          </p>
+          <p class="credits">
+            Open source on <a href="https://github.com/" id="repo-link">GitHub</a>. Not affiliated
+            with NASA.
+          </p>
+        </footer>
+      </aside>
+    </div>
+
+    <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+      <div class="viewer__sheet glass">
+        <button class="btn viewer__close" id="viewer-close" type="button">Close</button>
+        <div class="viewer__body" id="viewer-body"></div>
+      </div>
+    </dialog>
+
+    <noscript>
+      <p style="padding: 16px">
+        This page needs JavaScript to load the picture of the day.
+        <a href="https://science.nasa.gov/apod/">See it on NASA’s site</a>.
+      </p>
+    </noscript>
+  </body>
+</html>

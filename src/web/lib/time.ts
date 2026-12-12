@@ -70,3 +70,36 @@ export function formatUncertainty(minutes: number): string {
   const days = Math.round(minutes / 1440);
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
+
+// --- Calendar days ------------------------------------------------------------
+// Some dates are not moments: "the picture for December 12" is the same day
+// for everyone. They are formatted in UTC so no time zone can shift them.
+
+const utc = (options: Intl.DateTimeFormatOptions) => fmt({ ...options, timeZone: 'UTC' });
+const calendarDay = utc({ weekday: 'short', day: 'numeric', month: 'short' });
+const calendarMonthDay = utc({ day: 'numeric', month: 'short' });
+const calendarWeekday = utc({ weekday: 'long' });
+const calendarWeekdayShort = utc({ weekday: 'short' });
+const calendarDayNumber = utc({ day: 'numeric' });
+const calendarLong = utc({ day: 'numeric', month: 'long', year: 'numeric' });
+const calendarFull = utc({ day: 'numeric', month: 'short', year: 'numeric' });
+const noonUtc = (date: string): Date => new Date(`${date}T12:00:00Z`);
+
+/** "Sat, Dec 12" for the calendar day "2026-12-12". */
+export const formatCalendarDay = (date: string): string => calendarDay.format(noonUtc(date));
+/** "Dec 12" */
+export const formatCalendarMonthDay = (date: string): string =>
+  calendarMonthDay.format(noonUtc(date));
+/** "Saturday" */
+export const formatCalendarWeekday = (date: string): string =>
+  calendarWeekday.format(noonUtc(date));
+/** "Sat" */
+export const formatCalendarWeekdayShort = (date: string): string =>
+  calendarWeekdayShort.format(noonUtc(date));
+/** "12" */
+export const formatCalendarDayNumber = (date: string): string =>
+  calendarDayNumber.format(noonUtc(date));
+/** "June 16, 1995" */
+export const formatCalendarLong = (date: string): string => calendarLong.format(noonUtc(date));
+/** "Dec 12, 2026" */
+export const formatCalendarDate = (date: string): string => calendarFull.format(noonUtc(date));
