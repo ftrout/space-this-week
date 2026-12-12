@@ -76,6 +76,8 @@ export interface SceneApi {
 const DEG = Math.PI / 180;
 const FOV = 45;
 const MAX_PIXEL_RATIO = 2;
+/** Scenes narrower than this get the smaller Earth map. */
+const EARTH_MAP_WIDE_PX = 960;
 /** Everything we draw fits inside this radius (the farthest flyby, plus air). */
 const WORLD_RADIUS = logRadius(FLYBY_MAX_DISTANCE_AU * AU_KM) + 0.4;
 const MOON_SCENE_RADIUS = 0.2;
@@ -149,8 +151,11 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   const select = new Color(token('--color-select'));
   const hazard = new Color(token('--color-hazard'));
 
-  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new WebGLRenderer({ antialias: true });
   renderer.setClearColor(new Color(token('--color-bg')));
+  // Asking the GPU "did that shader compile?" makes the page wait for the
+  // answer. Worth it while developing, not on a visitor's phone.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
   container.prepend(canvas);
@@ -169,22 +174,28 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   scene.add(sun, new AmbientLight(ink, 1.1));
 
   // --- Earth --------------------------------------------------------------
-  const earthMap = track(
-    new CanvasTexture(
-      drawEarthTexture({
-        ocean: token('--scene-ocean'),
-        land: token('--scene-land'),
-        coast: token('--scene-coast'),
-      }),
-    ),
-  );
-  earthMap.colorSpace = SRGBColorSpace;
-  earthMap.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  // The map is drawn in its own step during start-up (see "First frame").
+  const earthMaterial = track(new MeshStandardMaterial({ roughness: 1, metalness: 0 }));
+  const drawEarthMap = (): void => {
+    const map = track(
+      new CanvasTexture(
+        drawEarthTexture(
+          {
+            ocean: token('--scene-ocean'),
+            land: token('--scene-land'),
+            coast: token('--scene-coast'),
+          },
+          // Earth is a small disc on a phone; a wide screen can zoom in closer.
+          container.clientWidth < EARTH_MAP_WIDE_PX ? 1024 : 2048,
+        ),
+      ),
+    );
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    earthMaterial.map = map;
+  };
   const earthTilt = new Group();
-  const earth = new Mesh(
-    track(new SphereGeometry(EARTH_SCENE_RADIUS, 64, 48)),
-    track(new MeshStandardMaterial({ map: earthMap, roughness: 1, metalness: 0 })),
-  );
+  const earth = new Mesh(track(new SphereGeometry(EARTH_SCENE_RADIUS, 64, 48)), earthMaterial);
   earthTilt.add(earth);
   const glow = new Mesh(
     track(new SphereGeometry(EARTH_SCENE_RADIUS * 1.09, 48, 32)),
@@ -366,6 +377,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   let onScreen = true;
   let disposed = false;
   let firstFrame = true;
+  let prepared = false;
   let flight: {
     start: number;
     fromPos: Vector3;
@@ -461,7 +473,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
 
   function frame(now: number): void {
     raf = 0;
-    if (disposed) return;
+    if (disposed || !prepared) return;
     if (flight) {
       const k = Math.min(1, (now - flight.start) / FLIGHT_MS);
       const e = ease(k);
@@ -639,8 +651,22 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   canvas.addEventListener('webglcontextrestored', schedule);
 
   // --- First frame ------------------------------------------------------------
+  // Start-up runs as a few short steps with a pause between them, so the page
+  // keeps responding to taps and scrolls while the map is drawn and the
+  // shaders compile (off the main thread where the browser supports it).
   applyTime();
   resize();
+  const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
+  void (async () => {
+    await pause();
+    if (disposed) return;
+    drawEarthMap();
+    await pause();
+    if (disposed) return;
+    await renderer.compileAsync(scene, camera).catch(() => undefined);
+    prepared = true;
+    schedule();
+  })();
 
   return {
     setTime(ms) {

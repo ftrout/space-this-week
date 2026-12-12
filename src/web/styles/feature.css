@@ -53,6 +53,15 @@
   background: linear-gradient(var(--color-bg) 15%, transparent);
   pointer-events: none;
 }
+/* And the bottom, behind the legend, so dots never sit on top of its text. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--scene-note-share);
+  background: linear-gradient(transparent, var(--color-bg) 70%);
+  pointer-events: none;
+}
 .scene canvas {
   display: block;
   width: 100%;
@@ -112,6 +121,7 @@
 }
 .scene__note {
   position: absolute;
+  z-index: var(--z-scene-note);
   left: var(--edge);
   bottom: var(--space-3);
   display: flex;
@@ -396,6 +406,9 @@
     z-index: var(--z-scene);
     height: auto;
     margin: 0;
+  }
+  .scene::after {
+    display: none;
   }
   .scene__note {
     left: var(--space-6);

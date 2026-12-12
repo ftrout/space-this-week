@@ -149,6 +149,8 @@ test('calls out stale data instead of hiding it', async ({ page }) => {
   const freshness = page.locator('#freshness');
   await expect(freshness).toHaveAttribute('data-state', 'stale');
   await expect(freshness).toContainText('may be out of date');
+  // The notice sits by the headline, not at the bottom of a long list.
+  await expect(freshness).toBeInViewport();
   await expect(freshness).toContainText('Data as of Sat, Dec 12, 3:10 AM EST');
   await expect(page.locator(rows)).toHaveCount(73);
 });

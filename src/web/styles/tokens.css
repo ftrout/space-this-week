@@ -77,6 +77,7 @@
   --scene-height-phone: 64svh;
   /* Share of the phone scene's height that the headline overlays. */
   --scene-text-share: 46%;
+  --scene-note-share: 18%; /* bottom of the scene faded behind the legend */
   --timeline-height: 56px;
   --timeline-max: 720px;
   --hero-max: 34rem;
@@ -95,7 +96,10 @@
   --focus-offset: 2px;
 
   /* Stacking */
+  --flyby-row-size: 3.75rem; /* estimated height of a list row before it is drawn */
+
   --z-scene: 0;
+  --z-scene-note: 1; /* legend above the scene fades */
   --z-chrome: 10;
   --z-timeline: 20;
   --z-tour: 30;

@@ -8,7 +8,7 @@ import { loadFeature, loadSummary } from './lib/api.ts';
 import { linkRepo, renderFreshness } from './lib/chrome.ts';
 import { byId } from './lib/dom.ts';
 import { prefersReducedMotion } from './lib/prefs.ts';
-import { hasWebGL } from './lib/webgl.ts';
+import { afterPaint, hasWebGL } from './lib/webgl.ts';
 
 function fillCard(card: HTMLElement, summary: FeatureSummary | undefined, pending: string): void {
   const text = card.querySelector<HTMLElement>('[data-headline]')!;
@@ -36,7 +36,9 @@ async function start(): Promise<void> {
   const loaded = await loadFeature<AsteroidsData>('/api/asteroids');
   if (!loaded.payload) return;
   try {
+    await afterPaint();
     const { createAsteroidScene } = await import('./asteroids/scene.ts');
+    await afterPaint();
     const { windowStart, windowEnd } = loaded.payload.data;
     createAsteroidScene({
       container: byId('scene'),

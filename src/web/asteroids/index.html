@@ -29,7 +29,8 @@
         <h1 class="hero__headline" id="headline" aria-live="polite">
           Checking this week’s flybys…
         </h1>
-        <p class="hero__note" id="timezone-note"></p>
+        <p class="freshness" id="freshness">&nbsp;</p>
+        <p class="hero__note" id="timezone-note">&nbsp;</p>
       </main>
 
       <section
@@ -83,7 +84,7 @@
         </button>
         <div class="timeline__track">
           <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="Time" />
-          <div class="timeline__days" id="timeline-days" aria-hidden="true"></div>
+          <div class="timeline__days" id="timeline-days" aria-hidden="true">&nbsp;</div>
         </div>
         <div class="timeline__readout">
           <output class="timeline__clock" id="clock" for="scrub"></output>
@@ -117,7 +118,6 @@
         </section>
 
         <footer class="panel__footer">
-          <p class="freshness" id="freshness"></p>
           <div id="glossary"></div>
           <p class="credits" id="credits"></p>
           <p class="credits">

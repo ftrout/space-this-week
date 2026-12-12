@@ -160,6 +160,11 @@
   display: grid;
   border-top: 1px solid var(--hairline);
 }
+/* Rows that are off screen are not laid out or painted until they scroll near. */
+.flybys__list li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--flyby-row-size);
+}
 .flyby {
   display: grid;
   grid-template-columns: 1fr auto;

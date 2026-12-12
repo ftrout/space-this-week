@@ -23,7 +23,7 @@ import { byId } from '../lib/dom.ts';
 import { getUnits, markTourSeen, prefersReducedMotion, setUnits, tourSeen } from '../lib/prefs.ts';
 import { formatWeekday, zoneName } from '../lib/time.ts';
 import { createTourUi } from '../lib/tour-ui.ts';
-import { hasWebGL } from '../lib/webgl.ts';
+import { afterPaint, hasWebGL } from '../lib/webgl.ts';
 import { liveLine, renderDetail } from './detail.ts';
 import { markSelected, renderList, sortFlybys, type SortKey } from './list.ts';
 import type { SceneApi } from './scene.ts';
@@ -36,6 +36,7 @@ const WIDE = matchMedia('(min-width: 960px)');
 function showNoData(): void {
   document.documentElement.classList.add('no-data');
   byId('headline').textContent = 'This week’s flyby data has not arrived yet.';
+  byId('freshness').textContent = '';
   byId('timezone-note').textContent =
     'Our server refreshes from NASA/JPL every few hours. Please check back shortly.';
   for (const el of document.querySelectorAll<HTMLElement>('.scene, .timeline, .panel'))
@@ -178,14 +179,18 @@ async function start(): Promise<void> {
           setTime(stop.timeMs);
         }
         select(stop.focusId, 'tour');
+        tourFocus = stop.focusId;
         scene?.flyTo(stop.focusId);
       },
       onEnd: () => {
+        tourFocus = undefined;
         document.documentElement.classList.remove('is-touring');
         markTourSeen(FEATURE);
         tourButton.textContent = 'Replay the tour';
       },
     });
+  /** What the current tour stop looks at; undefined when no tour is running. */
+  let tourFocus: string | null | undefined;
   let tour = makeTour();
   const startTour = (focus: boolean): void => {
     document.documentElement.classList.add('is-touring');
@@ -197,11 +202,18 @@ async function start(): Promise<void> {
     tourButton.addEventListener('click', () => startTour(true));
   }
 
+  // First visit: open the tour, unless the visitor asked for reduced motion.
+  // It starts before the 3D view has loaded: words first, picture right behind.
+  if (flybys.length > 0 && !tourSeen(FEATURE) && !reducedMotion) startTour(false);
+
   // --- 3D scene, or the 2D view when WebGL is missing -------------------------
   const sceneEl = byId('scene');
   if (hasWebGL()) {
     try {
+      // Headline, list and tour card reach the screen before any 3D work.
+      await afterPaint();
       const { createAsteroidScene } = await import('./scene.ts');
+      await afterPaint();
       scene = createAsteroidScene({
         container: sceneEl,
         labels: byId('scene-labels'),
@@ -216,6 +228,8 @@ async function start(): Promise<void> {
         onPick: (id) => select(id, 'scene'),
       });
       scene.setSelected(state.selectedId);
+      // Catch up with a tour that moved on while the scene was loading.
+      if (tourFocus !== undefined) scene.flyTo(tourFocus, true);
     } catch (err) {
       console.warn('3D view unavailable, showing the 2D view instead.', err);
       scene = null;
@@ -226,9 +240,6 @@ async function start(): Promise<void> {
     sceneEl.removeAttribute('tabindex');
     drawFallback();
   }
-
-  // First visit: open the tour, unless the visitor asked for reduced motion.
-  if (flybys.length > 0 && !tourSeen(FEATURE) && !reducedMotion) startTour(false);
 }
 
 void start();

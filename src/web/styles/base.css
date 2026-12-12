@@ -266,11 +266,17 @@ output {
   font-size: var(--text-sm);
   color: var(--color-ink-2);
 }
+/* Old data is called out, not hidden: a glass note right under the headline. */
 .freshness--stale {
+  max-width: var(--hero-max);
   padding: var(--space-3);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   color: var(--color-ink);
+  text-shadow: none;
 }
 .credits {
   font-size: var(--text-sm);
