@@ -4,7 +4,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', '.wrangler', 'node_modules', 'reference', 'playwright-report', 'test-results'],
+    ignores: [
+      'dist',
+      '.wrangler',
+      'node_modules',
+      'reference',
+      'playwright-report',
+      'test-results',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

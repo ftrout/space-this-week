@@ -94,7 +94,9 @@ const scrub = (text: string): string =>
   text.replaceAll(/api_key=[A-Za-z0-9_-]+/g, 'api_key=SCRUBBED');
 
 const filter = process.argv.slice(2);
-const selected = filter.length ? targets.filter((t) => filter.some((f) => t.id.includes(f))) : targets;
+const selected = filter.length
+  ? targets.filter((t) => filter.some((f) => t.id.includes(f)))
+  : targets;
 
 const manifestPath = fixturesDir + 'manifest.json';
 type Manifest = Record<string, { url: string; recordedAt: string; status: number }>;
