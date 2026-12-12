@@ -57,6 +57,13 @@ async function start(): Promise<void> {
     'The picture of the day has not arrived yet. Please check back shortly.',
   );
 
+  fillCard(
+    byId('card-iss'),
+    summary.iss,
+    'CelesTrak',
+    'The space station’s orbit has not arrived yet. Please check back shortly.',
+  );
+
   // The backdrop is decoration: load it last, and skip it without WebGL.
   if (!hasWebGL()) return;
   const loaded = await loadFeature<AsteroidsData>('/api/asteroids');
