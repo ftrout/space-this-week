@@ -112,3 +112,27 @@ towns: Tromsø, Fairbanks, Yellowknife, Kiruna, Dunedin.
   generated), `test/unit/space-story.test.ts`.
 - **Done when:** the new places can be typed into the picker, the list stays sorted and free of
   duplicates, and the time-zone guess still picks the zone's own city.
+
+## 11. Step between pictures from inside the gallery
+
+On the picture page the arrow keys turn the 3D view, and choosing another day by keyboard means
+going to the timeline or the list.
+
+- **Do:** while the gallery has focus, make Page Up and Page Down (or `[` and `]`) move to the
+  newer and the older picture, and Enter open the one in front full size. Say so in the scene's
+  description for screen readers.
+- **Files:** `src/web/apod/scene.ts` (keys), `src/web/apod/main.ts` (what a key does),
+  `test/e2e/apod.spec.ts`.
+- **Done when:** a keyboard-only visitor can walk the whole week and open a picture without leaving
+  the gallery, and a browser test proves it.
+
+## 12. How long does an explanation take to read?
+
+The detail card gives each explanation's length in words. A reading time would be easier to
+picture, but it needs a reading speed we can cite, and we could not open a source for one.
+
+- **Do:** find a citable figure for adult silent reading speed, add it to `REFERENCE` in
+  `src/shared/compare.ts` with its link, add a small pure function and a unit test, and show
+  "about a minute to read" beside the word count.
+- **Files:** `src/shared/compare.ts`, `test/unit/apod-story.test.ts`, `src/web/apod/detail.ts`.
+- **Done when:** the number on the page traces back to a source anyone can open.

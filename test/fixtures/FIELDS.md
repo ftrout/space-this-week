@@ -273,7 +273,7 @@ below is read from the recording, and a parameter for older days is not known.
 | -------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `title`                                | `Phaethon&#039;s Brood`                             | Entity-encoded                                                                 |
 | `link`, `guid`, `apod:url`             | `https://science.nasa.gov/image-article/apod-2026…` | All three are the day's page at NASA. None is the picture                      |
-| `pubDate`                              | `Sat, 12 Dec 2026 05:05:00 +0000`                   | 05:05 UTC every day in the recording. The APOD date is this date               |
+| `pubDate`                              | `Sat, 12 Dec 2026 05:05:00 +0000`                   | 05:05 UTC on 29 of the 30 days (08:16 on one). The APOD date is this date      |
 | `apod:hdurl`                           | `https://assets.science.nasa.gov/content/dam/…jpg`  | Full-size picture: 29 JPEG, 1 PNG. On a video day it is a still frame          |
 | `apod:credit`                          | `<a href="mailto:…">Mikiya Sato</a> ( <a …>…</a> )` | HTML in CDATA, with links and sometimes `mailto:`. Must be sanitized           |
 | `apod:copyright`                       | same as `apod:credit`                               | **Identical to the credit in all 30 items**, NASA's own pictures included      |
@@ -295,3 +295,20 @@ What this means for us:
 - Headers seen on the picture, the resized picture, a video and a still (HEAD, 2026-12-12):
   `Access-Control-Allow-Origin: *`, `Cache-Control: max-age=43200`. Sizes: the day's full picture
   657 KB, a video 1.1 MB, its still 10 KB.
+
+What we keep, per day (`ApodEntrySchema` in `src/shared/types.ts`): the date and time from
+`pubDate`; `title`; `link` (must be on `science.nasa.gov`); `apod:hdurl` (must be a picture on
+`assets.science.nasa.gov/content/dam/`); `apod:alt`; `apod:credit` and `apod:explanation` as
+plain words plus web links; and from `content:encoded` only whether there is a video and, if it is
+a file on the same server, its address.
+
+- **No HTML from the feed is kept.** Tags are dropped, entities decoded once, `mailto:` and any
+  other non-web link become plain text, and the page builds everything with DOM calls.
+- The explanation's leading "Explanation:" is removed, and so is its last line: **all 30 end with a
+  teaser for the next day** ("Tomorrow's picture: open space", twice "Tomorrow's image:", once
+  just "Tomorrow:"), which would be wrong in an archive.
+- An item without a usable date, picture address or page address is skipped; if more than a tenth
+  are unusable, or none is left, the whole refresh is refused.
+- The resizer was checked at the two sizes the page uses, `w=400&h=400` and `w=1024&h=1024`
+  (HEAD, 2026-12-12: 200, `image/jpeg`, `Access-Control-Allow-Origin: *`). The 400 form is the
+  one the feed's own HTML points at, for all 27 pictures; a unit test checks that ours match.

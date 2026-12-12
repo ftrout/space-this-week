@@ -10,7 +10,7 @@ The rules below are the parts of the original project brief that must keep holdi
 ```sh
 npm install && npm run dev      # Vite on :5173, Worker + API on :8787; fills an empty local cache from JPL
 npm run preview                 # production build served by wrangler dev on :8787
-npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic | kp | cme)
+npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic | kp | cme | apod)
 npm run check                   # lint + typecheck + unit tests + build + bundle budget
 npm test                        # Vitest, fixtures only
 npm run test:e2e                # Playwright, desktop + phone, against a fixture-seeded Worker on :8788
@@ -22,9 +22,10 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 ## How to work here
 
 - Features ship one at a time, in this order: asteroids (done), Earth right now (EONET + EPIC;
-  done), space weather (DONKI CME + NOAA Kp; built, all gates pass, waiting for the owner's
-  review), APOD. Stretch: ISS. **Each must pass every gate before the
-  next starts, and the owner sees it before the next one begins.**
+  done), space weather (DONKI CME + NOAA Kp; done), picture of the day (NASA's APOD feed; built,
+  all gates pass, waiting for the owner's review). Stretch: ISS, only with the owner's go-ahead.
+  **Each must pass every gate before the next starts, and the owner sees it before the next one
+  begins.**
 - **Before writing client code for a data source:** fetch it once, save the response under
   `test/fixtures/`, and write the fields you depend on into `test/fixtures/FIELDS.md`. If a source
   is down or its shape differs from the docs, stop and tell the owner. Do not guess.
@@ -37,7 +38,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 
 - One Cloudflare Worker with static assets. `run_worker_first` is `/api/*` only; pages are static
   and never invoke the Worker.
-- The browser never calls an upstream API and never sees a key.
+- The browser never calls an upstream API and never sees a key. The one thing it loads from NASA
+  is the pictures and videos on `/apod` (owner's choice; see the picture page notes).
 - Cron -> one job -> fetch -> zod-validate upstream -> normalize -> zod-validate result -> KV.
   `/api/*` only reads KV. A failed refresh logs and leaves KV untouched.
 - **One cron trigger (`*/10 * * * *`) and one job per invocation.** The free plan allows 5 triggers
@@ -48,7 +50,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - The UI always shows "Data as of ..." near the headline, promotes it to a notice after
   `staleAfter`, and falls back to the copy in localStorage if the API is unreachable. Never a blank
   screen or raw error.
-- Free-tier budget today: at most 145 upstream calls and 169 KV writes a day (about 140 in practice);
+- Free-tier budget today: at most 157 upstream calls and 193 KV writes a day (about 164 in practice);
   one KV read per API call at most (60 s in-isolate memo, `max-age=300`).
 - Earth photos are binary KV values (`v1:earth:epic:img:<id>`, newest 24 kept, about 265 KB each),
   served by `/api/earth/photo/<id>.jpg` as immutable. The id is checked against a pattern before
@@ -70,6 +72,10 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   flat-map colours), `styles/panel.css` (detail card, tags, stats, list). Shared by the pages that
   show the Earth: `lib/globe.ts` (the sphere, its day/night shader and the map drawn onto it) and
   `lib/flat-land.ts` (land outline for the 2D maps).
+- The masthead is the same on every page: four links on one line. Under 480 px the site name
+  becomes a small mark (`.masthead__mark`) so they fit, and the menu scrolls sideways inside
+  itself if it still must. A grid that holds the masthead needs `minmax(0, 1fr)` columns, or the
+  one-line menu widens the whole page on a phone (`home.spec.ts` checks every route).
 - `createTourUi` is called again whenever captions change (units, place). The earlier one still
   listens to the same buttons, so every handler in it must do nothing unless its tour is showing.
 - No UI framework and no client-side router. One HTML entry per route, listed in `vite.config.ts`.
@@ -154,6 +160,41 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - Without `NASA_API_KEY` the eruption job uses `DEMO_KEY` and often gets HTTP 429. The page then
   runs on the Kp index alone (aurora view only), which is a tested state.
 
+## Picture page notes (`src/web/apod/`)
+
+- **Source:** the RSS feed of NASA's APOD site (`science.nasa.gov/feed/apod-basic/`, no key,
+  30 days, undocumented; `FIELDS.md` has what we read from it). The APOD API is not used.
+- **We store words and addresses only.** Most pictures belong to their photographers, so nothing
+  is copied: the browser loads each from `assets.science.nasa.gov` through NASA's resizer
+  (`apodImageUrl`, 400 px for the gallery and lists, 1024 px close up and in the panel), with
+  `crossorigin="anonymous"` and `referrerpolicy="no-referrer"`. The schema accepts picture and
+  video addresses under `https://assets.science.nasa.gov/content/dam/` and nothing else.
+- **Feed HTML never becomes markup.** The normalizer turns credits and explanations into runs of
+  `{ text, href? }` (web links only) and the page builds them with DOM calls. Do not add
+  `innerHTML` for anything from the feed.
+- Every explanation in the feed ends with a "Tomorrow's picture: ..." teaser; `dropTeaser` cuts
+  it, because it is wrong in an archive.
+- The gallery is the newest 7 days, newest in front, fanned back and to the right. Where a
+  picture hangs means nothing and the legend says so. The camera is fitted to the free part of
+  the view (below the headline, above the legend or tour card) and is refitted when that changes.
+  Pictures newer than the one in focus fade out so they do not block it.
+- One placeholder texture is shared by every frame, so one shader serves all seven; pictures are
+  swapped in as they arrive, after the first frame. `#scene` carries `data-pictures`,
+  `data-failed` and `data-view` (`week`, a date, or `moving`) for the browser tests.
+- A picture that fails to load is never a hole: the frame keeps its outline and label ("not
+  loaded"), and the panel shows NASA's description of it and a link to NASA's page.
+- A video day shows its still frame. The video element is created, and the file requested, only
+  when "Play video" is pressed. Never autoplay.
+- Dates are NASA's calendar days (`formatCalendar*` in `lib/time.ts`, UTC) and are the same for
+  every visitor; only "posted at" is local time. More than 36 hours without a new picture and the
+  page says so (`apodIsLate`).
+- A first tap brings a picture close; a tap on the picture already in front opens the full-size
+  viewer (a `<dialog>`), as does the picture in the panel.
+- The detail card states a word count, not a reading time: a reading speed needs a source we can
+  open, and we could not (good first issue 12).
+- Browser tests answer for NASA's image server themselves (`stubNasaPictures` in
+  `test/e2e/helpers.ts`); no test loads a real picture.
+
 ## Testing notes
 
 - Unit tests use recorded fixtures and a fake fetch and KV. Never live APIs.
@@ -167,9 +208,12 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - To prove the stale-data fallback without touching `.dev.vars`: `wrangler dev --port 8788
 --persist-to .wrangler/e2e --var EONET_BASE:http://127.0.0.1:9`, then
   `node scripts/trigger-cron.ts eonet --port 8788`. For space weather the variables are
-  `SWPC_BASE` and `NASA_API_BASE`, and the jobs `kp` and `cme`.
-- Space weather fixtures were recorded at 2026-12-12T19:40Z, later than the others (08:10Z), so
-  its browser tests pin the clock to `SPACE_NOW` (20:00Z) instead of `FIXTURE_NOW`.
+  `SWPC_BASE` and `NASA_API_BASE`, and the jobs `kp` and `cme`. For the picture of the day:
+  `NASA_SCIENCE_BASE` and the job `apod`.
+- Space weather and picture fixtures were recorded at 2026-12-12T19:40Z, later than the others
+  (08:10Z), so their browser tests pin the clock to `SPACE_NOW` (20:00Z) instead of `FIXTURE_NOW`.
+- A phone test that compares `scrollWidth` with `innerWidth` proves nothing: a phone widens its
+  layout to fit a page that spills. Compare with `visualViewport.width`.
 - Lighthouse: serve with `npm run e2e:serve`, start Playwright's `chrome-headless-shell` with
   `--remote-debugging-port` and `--use-angle=swiftshader`, and run `npx lighthouse <url> --port=<n>
 --form-factor=mobile --screenEmulation.mobile`. The first page loaded in a fresh browser scores
@@ -196,11 +240,17 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   The Earth reference values (areas, journeys, hurricane scale, eruption counts) were each opened
   and checked on 2026-12-12; the asteroid ones still have not been (good first issue 1).
 - **DONKI FLR (solar flares) is dropped:** it returned 404 on 2026-12-12 and again when space
-  weather was built. **APOD is blocked:** the API returned 503 or timed out on every
-  try on 2026-12-12, with the demo key and with the owner's key (which works for DONKI). NASA moved
-  it to a new backend in September 2026 and the response shape changed; see `FIELDS.md`. No
-  fixture exists, so no APOD code may be written yet. The owner decides whether to wait or to use
-  NASA's APOD RSS feed instead.
+  weather was built. **The APOD API is not used:** it returned 503 or
+  timed out on every try on 2026-12-12, with the demo key and with the owner's key (which works
+  for DONKI), after NASA moved it to a new backend in September 2026.
+- **Picture of the day choices (owner's):** use the APOD site's RSS feed instead of the API (the
+  API can be added later if it comes back, for days older than the feed's 30); pictures load from
+  NASA's server and are not re-hosted; the page is the past week as a 3D gallery with older days
+  in a list; a video shows a still and plays in place only when asked. Consequence: only the
+  eruption list needs `NASA_API_KEY`.
+- **The first APOD is dated June 16, 1995** (`REFERENCE.apodFirstDay`, checked against NASA's page
+  for that day on 2026-12-12). "Day 11,503 of the series" counts calendar days from then, so the
+  page says "about": NASA's archive is paginated and the exact number of entries was not counted.
 - **Space weather choices (owner's):** "tonight" uses NOAA's Kp forecast for the dark hours, with
   the latest measured Kp beside it; the place is guessed from the time zone and can be changed,
   with no permission prompt unless the visitor presses "Use my location"; two views, one switch.

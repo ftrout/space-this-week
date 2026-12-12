@@ -11,6 +11,9 @@ Built for curious people on phones: a live 3D scene and one headline within seco
 
 ![Space weather: this week's eruptions leaving the Sun, the Kp index, and a plain answer about aurora tonight](docs/screenshot-space-weather.png)
 
+There is no screenshot of the picture page here on purpose: most pictures of the day belong to
+their photographers, and this repository does not copy them.
+
 <!-- TODO: replace the screenshots with a short GIF of the guided tour (docs/demo.gif). -->
 
 ## What it shows
@@ -21,7 +24,7 @@ Built for curious people on phones: a live 3D scene and one headline within seco
 | `/`              | Shipped | This week's headline for each feature                                                                                                   |
 | `/earth`         | Shipped | Open storms, volcanoes, icebergs and fires (NASA EONET) on a globe with real day and night, plus the latest whole-Earth photos (EPIC)   |
 | `/space-weather` | Shipped | This week's eruptions on the Sun (NASA DONKI) on their way out, the Kp index (NOAA), and a plain "aurora chance tonight" for your place |
-| `/apod`          | Planned | Astronomy Picture of the Day                                                                                                            |
+| `/apod`          | Shipped | NASA's Astronomy Picture of the Day and the six before it as a 3D gallery, each with its explanation, plus a list of the last 30 days   |
 
 House rules for everything on the site:
 
@@ -49,24 +52,24 @@ the Vite dev server for the frontend and `wrangler dev` for the Worker and its l
 
 ## Commands
 
-| Command                     | What it does                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run dev`               | Frontend on :5173 with hot reload, Worker and API on :8787                                   |
-| `npm run preview`           | Production build served by the Worker on :8787, exactly as deployed                          |
-| `npm run cron -- asteroids` | Run one refresh job on the local Worker: `asteroids`, `sentry`, `eonet`, `epic`, `kp`, `cme` |
-| `npm run check`             | Lint, typecheck, unit tests, build and the bundle-size budget                                |
-| `npm test`                  | Unit tests (Vitest), against recorded fixtures only                                          |
-| `npm run test:e2e`          | Browser smoke tests (Playwright) at desktop and phone widths                                 |
-| `npm run fixtures:record`   | Re-record upstream responses into `test/fixtures/` (this calls live APIs)                    |
-| `npm run format`            | Format everything with Prettier                                                              |
+| Command                     | What it does                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run dev`               | Frontend on :5173 with hot reload, Worker and API on :8787                                           |
+| `npm run preview`           | Production build served by the Worker on :8787, exactly as deployed                                  |
+| `npm run cron -- asteroids` | Run one refresh job on the local Worker: `asteroids`, `sentry`, `eonet`, `epic`, `kp`, `cme`, `apod` |
+| `npm run check`             | Lint, typecheck, unit tests, build and the bundle-size budget                                        |
+| `npm test`                  | Unit tests (Vitest), against recorded fixtures only                                                  |
+| `npm run test:e2e`          | Browser smoke tests (Playwright) at desktop and phone widths                                         |
+| `npm run fixtures:record`   | Re-record upstream responses into `test/fixtures/` (this calls live APIs)                            |
+| `npm run format`            | Format everything with Prettier                                                                      |
 
 The first time you run the browser tests, install the browser: `npx playwright install chromium`.
 
 ## API key
 
-The asteroid tracker, the Earth page and the Kp index need **no key**: JPL, EONET, EPIC and NOAA
-are open. The list of eruptions on the space weather page comes from `api.nasa.gov`, which does
-need one, and so will the picture of the day.
+The asteroid tracker, the Earth page, the Kp index and the picture of the day need **no key**:
+JPL, EONET, EPIC, NOAA and the feed of NASA's picture-of-the-day site are open. Only the list of
+eruptions on the space weather page comes from `api.nasa.gov`, which does need one.
 
 1. Get a free key at <https://api.nasa.gov> (it takes a minute; 1,000 requests an hour).
 2. For local development, copy `.dev.vars.example` to `.dev.vars` and put your key in it.
@@ -92,8 +95,10 @@ flowchart LR
     EPIC["NASA EPIC Earth photos"]
     SWPC["NOAA SWPC Kp index and forecast"]
     DONKI["NASA DONKI eruptions on the Sun"]
-    LATER["APOD (planned)"]
+    APOD["NASA picture-of-the-day feed"]
   end
+
+  IMG["NASA image server"]
 
   subgraph cf["One Cloudflare Worker"]
     CRON["Cron trigger, every 10 minutes"]
@@ -113,16 +118,17 @@ flowchart LR
   EPIC --> JOB
   SWPC --> JOB
   DONKI --> JOB
-  LATER -.-> JOB
+  APOD -- "words and addresses only" --> JOB
   JOB -- "only if valid" --> KV
   KV --> API
   BROWSER -- "pages" --> ASSETS
-  BROWSER -- "GET /api/asteroids, /api/earth/..., /api/space-weather/..." --> API
+  BROWSER -- "GET /api/asteroids, /api/earth/..., /api/space-weather/..., /api/apod" --> API
+  BROWSER -. "pictures, on /apod only" .-> IMG
 ```
 
 - **Visitors never reach upstream.** A cron trigger refreshes each source on a fixed timetable and
   stores small, normalized JSON in KV. `/api/*` only reads KV. Upstream calls per day are the same
-  with one visitor or a million (145 a day at most today; a unit test pins the number).
+  with one visitor or a million (157 a day at most today; a unit test pins the number).
 - **Bad data never reaches the cache.** Upstream responses are parsed with zod, normalized into the
   shapes in [`src/shared/types.ts`](src/shared/types.ts), and parsed again. If anything fails
   (timeout, HTTP error, changed shape, empty list), the refresh logs it and leaves KV alone.
@@ -133,8 +139,13 @@ flowchart LR
 - **Photos come from our cache too.** The Earth photos are copied into KV by the cron (a few per
   run, the newest 24 kept, about 6 MB) and served from `/api/earth/photo/<id>.jpg` with a one-year
   cache header. A photo is listed only once its bytes are stored.
+- **The pictures of the day are the one thing the browser loads from NASA.** Most of them belong
+  to their photographers, so we store only the words about them and their addresses, and the page
+  shows each one straight from NASA's image server, at a size its resizer makes for a phone. No API
+  is called, no key is involved, and no cookie or referrer is sent. A video is fetched only when
+  you press play.
 - **It fits Cloudflare's free plan.** One cron trigger (of 5 per account), one source per run
-  (10 ms CPU per run), about 140 KV writes a day and never more than 169 (of 1,000), and one KV read
+  (10 ms CPU per run), about 164 KV writes a day and never more than 193 (of 1,000), and one KV read
   per API call at most, with a 60-second in-memory copy and a 5-minute cache header in front of it.
 
 ### Refresh timetable
@@ -150,8 +161,7 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 | `epic`      | Every 3 hours, from 00:50 UTC | 1 list + up to 6 photos | `v1:earth:epic`, `v1:earth:epic:img:<id>` |
 | `kp`        | Every hour, from 00:10 UTC    | 2                       | `v1:space-weather:kp`, `v1:summary`       |
 | `cme`       | Every 2 hours, from 01:20 UTC | 1                       | `v1:space-weather:cme`, `v1:summary`      |
-
-The slot for the picture of the day is reserved in a comment in that file.
+| `apod`      | Every 2 hours, from 00:30 UTC | 1                       | `v1:apod`, `v1:summary`                   |
 
 ### Honest pictures
 
@@ -189,19 +199,28 @@ The slot for the picture of the day is reserved in a comment in that file.
 - On the aurora globe the band follows the real magnetic field, but its width is illustrative and
   the real aurora is patchier. **Day and night there do follow the timeline**, unlike the Earth
   page, and both pages say which they do.
+- **The picture gallery is a gallery, not a map of the sky.** The pictures, their dates and their
+  order are real; where they hang means nothing, and the page says so. The explanation beside each
+  one is NASA's, word for word, with its links (only the "Tomorrow's picture" teaser is left out).
+- **Each picture belongs to whoever is credited beside it.** NASA's feed does not say which are in
+  the public domain, so the page does not guess: it shows the credit and says to ask the owner.
+- Dates on the picture page are **NASA's calendar days**, the same for everyone; the time a picture
+  was posted is shown in your own time zone. If more than a day and a half passes without a new
+  picture, the page says so.
 
 ## Try the "data as of" fallback
 
 1. Run `npm run dev` and load the page once, so the local cache has data.
 2. Copy `.dev.vars.example` to `.dev.vars` and uncomment `JPL_SSD_BASE=http://127.0.0.1:9`
    (an address where nothing is listening). `EONET_BASE` and `EPIC_BASE` do the same for the Earth
-   page, `SWPC_BASE` and `NASA_API_BASE` for space weather. Restart `npm run dev`.
-3. Run `npm run cron -- asteroids` (or `eonet`, `epic`, `kp`, `cme`). The `[api]` output shows
+   page, `SWPC_BASE` and `NASA_API_BASE` for space weather, `NASA_SCIENCE_BASE` for the picture of
+   the day. Restart `npm run dev`.
+3. Run `npm run cron -- asteroids` (or `eonet`, `epic`, `kp`, `cme`, `apod`). The `[api]` output shows
    `{"event":"refresh","job":"asteroids","ok":false,...}`.
 4. Reload the page. The numbers are still there, with the time they were fetched. Once that time is
    more than two missed refreshes old (six and a half hours for asteroids and photos, four and a
-   half for Earth events and eruptions, two and a half for the Kp index), the line becomes a notice
-   that the numbers may be out of date.
+   half for Earth events, eruptions and the picture of the day, two and a half for the Kp index),
+   the line becomes a notice that the numbers may be out of date.
 
 ## Deploy
 
@@ -251,7 +270,11 @@ scripts/       Record fixtures, seed local KV, trigger the cron, check the bundl
   (IGRF-14, IAGA), using the coefficients NOAA publishes.
 - Places to pick from: one city per time zone, from the
   [IANA time zone database](https://www.iana.org/time-zones) (public domain).
-- The picture of the day will credit NASA APOD and each picture's own author.
+- Pictures of the day, their explanations and credits:
+  [Astronomy Picture of the Day](https://science.nasa.gov/apod/), written by Robert Nemiroff and
+  Jerry Bonnell for NASA and Michigan Technological University. Each picture belongs to the author
+  credited beside it; the pictures are shown from NASA's server and are not part of this
+  repository.
 
 This project is not affiliated with or endorsed by NASA, JPL or NOAA.
 
