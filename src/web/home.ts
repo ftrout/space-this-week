@@ -10,7 +10,12 @@ import { byId } from './lib/dom.ts';
 import { prefersReducedMotion } from './lib/prefs.ts';
 import { afterPaint, hasWebGL } from './lib/webgl.ts';
 
-function fillCard(card: HTMLElement, summary: FeatureSummary | undefined, pending: string): void {
+function fillCard(
+  card: HTMLElement,
+  summary: FeatureSummary | undefined,
+  provider: string,
+  pending: string,
+): void {
   const text = card.querySelector<HTMLElement>('[data-headline]')!;
   const freshness = card.querySelector<HTMLElement>('[data-freshness]')!;
   if (!summary) {
@@ -19,7 +24,7 @@ function fillCard(card: HTMLElement, summary: FeatureSummary | undefined, pendin
     return;
   }
   text.textContent = summary.headline;
-  renderFreshness(freshness, summary, Date.now());
+  renderFreshness(freshness, { ...summary, provider }, Date.now());
 }
 
 async function start(): Promise<void> {
@@ -28,7 +33,14 @@ async function start(): Promise<void> {
   fillCard(
     byId('card-asteroids'),
     summary.asteroids,
+    'NASA/JPL',
     'This week’s flyby data has not arrived yet. Please check back shortly.',
+  );
+  fillCard(
+    byId('card-earth'),
+    summary.earth,
+    'NASA',
+    'The list of natural events has not arrived yet. Please check back shortly.',
   );
 
   // The backdrop is decoration: load it last, and skip it without WebGL.

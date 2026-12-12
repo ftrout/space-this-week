@@ -15,6 +15,9 @@ const weekdayShort = fmt({ weekday: 'short' });
 const dayNumber = fmt({ day: 'numeric' });
 const time = fmt({ hour: 'numeric', minute: '2-digit' });
 const weekday = fmt({ weekday: 'long' });
+const monthDay = fmt({ day: 'numeric', month: 'short' });
+const monthYear = fmt({ month: 'long', year: 'numeric' });
+const fullDate = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
 
 type When = number | string;
 const at = (when: When): Date => new Date(when);
@@ -31,6 +34,13 @@ export const formatDayNumber = (when: When): string => dayNumber.format(at(when)
 export const formatTime = (when: When): string => time.format(at(when));
 /** "Sunday" */
 export const formatWeekday = (when: When): string => weekday.format(at(when));
+
+/** "Dec 13" */
+export const formatMonthDay = (when: When): string => monthDay.format(at(when));
+/** "January 2023" */
+export const formatMonthYear = (when: When): string => monthYear.format(at(when));
+/** "Dec 13, 2026" */
+export const formatDate = (when: When): string => fullDate.format(at(when));
 
 /** Short name of the visitor's time zone: "EST", "GMT+1". */
 export function zoneName(when: When = Date.now()): string {

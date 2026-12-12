@@ -43,6 +43,7 @@ export default defineConfig({
       input: {
         home: resolve(root, 'index.html'),
         asteroids: resolve(root, 'asteroids/index.html'),
+        earth: resolve(root, 'earth/index.html'),
         notFound: resolve(root, '404.html'),
       },
       output: {

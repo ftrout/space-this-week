@@ -46,6 +46,8 @@
   --scene-path-opacity: 0.2;
   --scene-star-opacity: 0.55;
   --scene-atmosphere-opacity: 0.55;
+  --scene-globe-glow-opacity: 0.32; /* the glow around the large globe on the Earth page */
+  --scene-track-opacity: 0.5; /* paths of storms and icebergs on the globe */
 
   /* Type */
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -85,6 +87,7 @@
   /* Share of the phone scene's height that the headline overlays. */
   --scene-text-share: 46%;
   --scene-note-share: 18%; /* bottom of the scene faded behind the legend */
+  --photo-top-share: 34%; /* top of the phone scene kept clear of the photo, for the headline */
   --timeline-height: 56px;
   --timeline-max: 720px;
   --hero-max: 34rem;
@@ -92,10 +95,12 @@
   --home-intro-max: 44rem;
   --home-max: 64rem;
   --home-card-min: 20rem;
-  --flyby-row-size: 3.75rem; /* estimated height of a list row before it is drawn */
+  --entry-row-size: 3.75rem; /* estimated height of a list row before it is drawn */
   --tap: 44px;
   --hairline-width: 1px;
   --stroke-select: 1.5px; /* ring around the selected asteroid */
+  --stroke-icon: 2px; /* outline of the storm and planned-burn symbols */
+  --icon-size: 0.875rem; /* event symbols in the list and legend */
   --track-height: 2px; /* timeline slider track */
   --halo-sm: 4px; /* dark glow that keeps text readable over the scene */
   --halo-md: 8px;

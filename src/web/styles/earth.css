@@ -1,0 +1,183 @@
+/* Earth right now: the view switch, the photo, event symbols and the 2D map. */
+
+/* --- Live globe / Latest photo switch ------------------------------------ */
+.viewbar {
+  display: flex;
+  justify-content: center;
+}
+.viewbar .segmented {
+  flex: 1;
+}
+.viewbar label {
+  flex: 1;
+  justify-content: center;
+}
+.viewbar label:has(input:disabled) {
+  color: var(--color-ink-2);
+  cursor: default;
+}
+
+/* --- The photo ----------------------------------------------------------- */
+.photo {
+  position: absolute;
+  inset: 0;
+  display: none;
+  /* --text-overlap is measured in main.ts: how far the headline (or the tour
+     card) reaches down over the scene. The photo starts below it, because
+     white text cannot be read over white cloud. */
+  padding: calc(var(--text-overlap, var(--photo-top-share)) + var(--space-3)) var(--edge)
+    var(--space-10);
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity var(--dur) var(--ease);
+}
+.photo img:not([src]),
+.photo[data-state='loading'] img {
+  opacity: 0;
+}
+.view-photo .photo {
+  display: block;
+}
+/* three.js sets display on the canvas itself, so it is hidden by visibility. */
+.view-photo .scene canvas {
+  visibility: hidden;
+}
+.view-photo .scene__labels,
+.view-photo #legend {
+  display: none;
+}
+.no-webgl.view-photo .scene__fallback {
+  display: none;
+}
+/* Nothing moves on the flat map, so its timeline would do nothing. */
+.page-earth.no-webgl:not(.view-photo) .timeline {
+  display: none;
+}
+.no-webgl .photo {
+  position: static;
+  padding: 0;
+  aspect-ratio: 1;
+  max-height: 70svh;
+  margin: 0 auto;
+}
+.no-webgl .photo .scene__note {
+  display: flex;
+  position: static;
+  margin: var(--space-2) 0 0;
+}
+
+/* --- Event symbols: the same shapes as the markers on the globe ----------- */
+.event-icon {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+  stroke: none;
+  overflow: visible;
+}
+.event-icon--outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--stroke-icon);
+}
+.event-icon--hazard {
+  color: var(--color-hazard);
+}
+.scene__key--icon::before {
+  display: none;
+}
+.scene__key--icon {
+  color: var(--color-ink);
+}
+.scene__key--hazard.scene__key--icon {
+  color: var(--color-hazard);
+}
+/* Rows carry a symbol instead of the plain dot. */
+.entry--icon .entry__name::before {
+  display: none;
+}
+.entry[aria-pressed='true'] .event-icon {
+  color: var(--color-select);
+}
+.listing__note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.listing__group {
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+  border-bottom: var(--hairline-width) solid var(--hairline);
+}
+
+/* --- No-WebGL view: a flat map -------------------------------------------- */
+.flatmap svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.flatmap__sea {
+  fill: var(--scene-ocean);
+  stroke: var(--hairline);
+}
+.flatmap__land {
+  fill: var(--scene-land);
+  stroke: var(--scene-coast);
+  stroke-width: 0.5;
+}
+.flatmap__mark {
+  color: var(--color-ink);
+}
+.flatmap__mark--hazard {
+  color: var(--color-hazard);
+}
+.flatmap__mark--select {
+  color: var(--color-select);
+}
+
+@media (min-width: 960px) {
+  /* The switch sits just above the timeline; the legend and tour move up a row. */
+  .viewbar {
+    position: fixed;
+    z-index: var(--z-chrome);
+    left: var(--space-6);
+    bottom: calc(var(--timeline-height) + var(--space-10));
+  }
+  .page-earth .scene__note {
+    bottom: calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-3));
+  }
+  .page-earth .tour {
+    bottom: calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-10));
+  }
+  .photo {
+    padding: calc(var(--text-overlap, var(--photo-top-share)) + var(--space-3))
+      calc(var(--panel-width) + var(--edge) + var(--space-6))
+      calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-10)) var(--space-6);
+  }
+  .no-webgl .viewbar {
+    position: static;
+    justify-content: flex-start;
+  }
+  .no-webgl .viewbar .segmented {
+    flex: none;
+  }
+}
+
+/* The switch floats over the scene on wide screens, so it gets the glass treatment. */
+.viewbar .segmented {
+  border-radius: var(--radius-pill);
+}
+.viewbar label {
+  min-height: var(--space-10);
+  padding: 0 var(--space-4);
+}
+.viewbar label {
+  white-space: nowrap;
+}
