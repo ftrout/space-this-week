@@ -37,6 +37,12 @@ const FEATURES: Feature[] = [
     jobs: ['cme'],
     note: '1 request to NASA DONKI, with the key in .dev.vars or DEMO_KEY',
   },
+  {
+    name: 'picture of the day',
+    api: '/api/apod',
+    jobs: ['apod'],
+    note: "1 request to NASA's picture-of-the-day feed",
+  },
 ];
 
 /** `undefined` when the Worker is not up, `null` when up but empty. */

@@ -9,9 +9,6 @@
 //     free plan, so each run handles one source;
 //   - upstream calls per day are fixed by this table and nothing else, so
 //     visitor traffic can never reach NASA or JPL.
-//
-// Slot reserved for a feature that has not shipped yet:
-//   apod (2 h)         every 12, offset 3
 
 export const SLOT_MINUTES = 10;
 export const SLOTS_PER_DAY = (24 * 60) / SLOT_MINUTES;
@@ -23,7 +20,7 @@ export const SLOTS_PER_DAY = (24 * 60) / SLOT_MINUTES;
  */
 export const EPIC_PHOTOS_PER_RUN = 6;
 
-export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic' | 'kp' | 'cme';
+export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic' | 'kp' | 'cme' | 'apod';
 
 export interface JobSpec {
   name: JobName;
@@ -49,6 +46,9 @@ export const JOBS: readonly JobSpec[] = [
   { name: 'kp', every: 6, offset: 1, upstreamCalls: 2 },
   // 01:20, 03:20 ... UTC. The week's eruptions on the Sun, from NASA DONKI.
   { name: 'cme', every: 12, offset: 8, upstreamCalls: 1 },
+  // 00:30, 02:30 ... UTC. The picture-of-the-day feed. A new picture appears once a
+  // day (05:05 UTC in the recording), so the 06:30 run is normally the one that finds it.
+  { name: 'apod', every: 12, offset: 3, upstreamCalls: 1 },
 ];
 
 /** Minutes between runs of a job. */

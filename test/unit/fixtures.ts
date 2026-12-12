@@ -1,10 +1,17 @@
 import { readFileSync } from 'node:fs';
+import { normalizeApodFeed } from '../../src/worker/sources/apod-feed.ts';
 import { normalizeCad } from '../../src/worker/sources/cad.ts';
 import { normalizeDonkiCme } from '../../src/worker/sources/donki.ts';
 import { normalizeEonet } from '../../src/worker/sources/eonet.ts';
 import { normalizeSentry } from '../../src/worker/sources/sentry.ts';
 import { normalizeKp } from '../../src/worker/sources/swpc.ts';
-import type { AsteroidsData, CmeData, EarthEventsData, KpData } from '../../src/shared/types.ts';
+import type {
+  ApodData,
+  AsteroidsData,
+  CmeData,
+  EarthEventsData,
+  KpData,
+} from '../../src/shared/types.ts';
 
 const dir = new URL('../fixtures/', import.meta.url);
 
@@ -64,4 +71,9 @@ export function fixtureKp(): KpData {
 /** The recorded week of eruptions, normalized exactly as the Worker would. */
 export function fixtureEruptions(): CmeData {
   return normalizeDonkiCme(fixtureJson('donki/cme-7d.json'), CME_WINDOW);
+}
+
+/** The recorded 30 days of the picture of the day, normalized exactly as the Worker would. */
+export function fixtureApod(): ApodData {
+  return normalizeApodFeed(fixtureText('apod/feed.xml'));
 }

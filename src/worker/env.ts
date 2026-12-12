@@ -19,6 +19,8 @@ export interface Env {
   SWPC_BASE: string;
   /** Base URL of api.nasa.gov (DONKI). */
   NASA_API_BASE: string;
+  /** Base URL of NASA's science site, which serves the picture-of-the-day feed. */
+  NASA_SCIENCE_BASE: string;
   /**
    * api.nasa.gov key, a secret. Only the eruption list (DONKI) needs it.
    * Without one the job uses DEMO_KEY, which allows about 10 calls an hour.

@@ -8,9 +8,13 @@ export class UpstreamHttpError extends Error {
 }
 
 /** GET a URL and return the body text. Throws on timeout or a non-2xx status. */
-export async function fetchText(deps: Deps, url: string): Promise<string> {
+export async function fetchText(
+  deps: Deps,
+  url: string,
+  accept = 'application/json',
+): Promise<string> {
   const res = await deps.fetch(url, {
-    headers: { accept: 'application/json', 'user-agent': USER_AGENT },
+    headers: { accept, 'user-agent': USER_AGENT },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new UpstreamHttpError(`HTTP ${res.status} from ${new URL(url).host}`);

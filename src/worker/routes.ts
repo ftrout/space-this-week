@@ -2,6 +2,7 @@ import {
   EarthPhotoSchema,
   KV_KEYS,
   type ApiResponse,
+  type ApodData,
   type AsteroidsData,
   type CmeData,
   type EarthEventsData,
@@ -75,6 +76,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         return await envelopeRoute<KpData>(env, KV_KEYS.spaceWeatherKp);
       case '/api/space-weather/eruptions':
         return await envelopeRoute<CmeData>(env, KV_KEYS.spaceWeatherCme);
+      case '/api/apod':
+        return await envelopeRoute<ApodData>(env, KV_KEYS.apod);
       case '/api/summary': {
         const summary = (await readJson<SummaryData>(env, KV_KEYS.summary)) ?? {};
         const empty = Object.keys(summary).length === 0;

@@ -21,7 +21,8 @@ const arg = (name: string): string | undefined => {
 const now = arg('--now') ?? '2026-12-12T08:10:00.000Z';
 /**
  * The Kp fixtures were recorded later the same day and hold measurements up
- * to then, so the space weather jobs run at that moment instead.
+ * to then, so the space weather jobs run at that moment instead. So does the
+ * picture feed, recorded that evening.
  */
 const spaceNow = arg('--space-now') ?? '2026-12-12T19:40:00.000Z';
 let clock = now;
@@ -49,6 +50,7 @@ const env: Env = {
   EPIC_BASE: 'https://epic.fixtures.invalid',
   SWPC_BASE: 'https://swpc.fixtures.invalid',
   NASA_API_BASE: 'https://nasa-api.fixtures.invalid',
+  NASA_SCIENCE_BASE: 'https://nasa-science.fixtures.invalid',
   STW_CACHE: kv,
 };
 const deps: Deps = {
@@ -75,7 +77,9 @@ const deps: Deps = {
                   ? fixture('swpc/planetary-k-index.json')
                   : url.includes('/DONKI/CME')
                     ? fixture('donki/cme-7d.json')
-                    : null;
+                    : url.includes('/feed/apod-basic/')
+                      ? fixture('apod/feed.xml')
+                      : null;
     if (body === null) throw new Error(`no fixture for ${url}`);
     return new Response(body);
   },
@@ -87,7 +91,7 @@ for (const job of ['sentry', 'asteroids', 'eonet', 'epic', 'epic', 'epic']) {
   if (!result.ok) throw new Error(`${job} failed: ${result.detail}`);
 }
 clock = spaceNow;
-for (const job of ['kp', 'cme']) {
+for (const job of ['kp', 'cme', 'apod']) {
   const result = await runScheduled(env, deps, Date.parse(spaceNow), `job:${job}`);
   if (!result.ok) throw new Error(`${job} failed: ${result.detail}`);
 }

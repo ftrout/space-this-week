@@ -3,7 +3,8 @@
 #
 # Not needed for the asteroid tracker, the Earth page or the Kp index (JPL,
 # EONET, EPIC and NOAA take no key). It is used for the list of eruptions on
-# the space weather page (NASA DONKI) and, later, the picture of the day.
+# the space weather page (NASA DONKI). The picture of the day needs no key
+# either: it comes from the feed of NASA's own picture-of-the-day site.
 #
 # Get a free key in a minute at https://api.nasa.gov (1,000 requests/hour).
 # DEMO_KEY works for a first run only: it allows about 10 requests an hour
@@ -18,3 +19,4 @@ NASA_API_KEY=DEMO_KEY
 # EPIC_BASE=http://127.0.0.1:9
 # SWPC_BASE=http://127.0.0.1:9
 # NASA_API_BASE=http://127.0.0.1:9
+# NASA_SCIENCE_BASE=http://127.0.0.1:9

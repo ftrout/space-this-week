@@ -18,6 +18,7 @@ import {
   get,
   JPL,
   NASA_API,
+  NASA_SCIENCE,
   SWPC,
   type Reply,
 } from './fake-worker.ts';
@@ -39,9 +40,10 @@ const good: Record<string, Reply> = {
     body: fixtureText('swpc/planetary-k-index-forecast.json'),
   },
   [NASA_API]: { body: fixtureText('donki/cme-7d.json') },
+  [NASA_SCIENCE]: { body: fixtureText('apod/feed.xml') },
 };
 const ASTEROID_SLOT = Date.parse('2026-12-12T03:00:00Z');
-const IDLE_SLOT = Date.parse('2026-12-12T00:30:00Z');
+const IDLE_SLOT = Date.parse('2026-12-12T00:40:00Z');
 
 beforeEach(() => {
   clearMemo();
@@ -140,8 +142,8 @@ describe('scheduling', () => {
   it('fills an empty cache on idle slots, one job per run', async () => {
     const { env, store } = fakeEnv();
     const { deps, calls } = fakeDeps(good, SPACE_NOW);
-    // Slots no job owns: 00:30, 00:40, 01:30, 01:40, 02:30, 02:40, 03:30 UTC.
-    const idle = ['00:30', '00:40', '01:30', '01:40', '02:30', '02:40', '03:30'].map((t) =>
+    // Slots no job owns.
+    const idle = ['00:40', '01:00', '01:30', '01:40', '01:50', '02:00', '02:40', '02:50'].map((t) =>
       Date.parse(`2026-12-12T${t}:00Z`),
     );
     const ran: (string | null)[] = [];
@@ -152,9 +154,10 @@ describe('scheduling', () => {
       if (ran.length === 1) expect(calls).toHaveLength(1);
       clearMemo();
     }
-    expect(ran).toEqual(['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', null]);
-    // 1 Sentry + 2 asteroid + 1 EONET + 1 EPIC list + 6 photos + 2 Kp + 1 eruption list.
-    expect(calls).toHaveLength(14);
+    expect(ran).toEqual(['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', 'apod', null]);
+    // 1 Sentry + 2 asteroid + 1 EONET + 1 EPIC list + 6 photos + 2 Kp + 1 eruption list
+    // + 1 picture feed.
+    expect(calls).toHaveLength(15);
     expect([...store.keys()].sort()).toEqual(
       [
         KV_KEYS.asteroids,
@@ -164,6 +167,7 @@ describe('scheduling', () => {
         KV_KEYS.earthPhotos,
         KV_KEYS.spaceWeatherKp,
         KV_KEYS.spaceWeatherCme,
+        KV_KEYS.apod,
       ].sort(),
     );
   });

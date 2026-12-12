@@ -258,6 +258,68 @@ export const CmeDataSchema = z.object({
 export type CmeData = z.infer<typeof CmeDataSchema>;
 export const CmeEnvelopeSchema = envelopeSchema(CmeDataSchema);
 
+// --- Picture of the day (NASA APOD) ------------------------------------------
+
+/**
+ * Text with optional links, in reading order. NASA's feed sends HTML; we keep
+ * only the words and the web links, and the page builds them with DOM calls.
+ */
+export const RichTextSchema = z
+  .array(
+    z.object({
+      text: z.string().min(1).max(4000),
+      /** A web address (http or https, nothing else). */
+      href: z
+        .string()
+        .max(2000)
+        .regex(/^https?:\/\/[^\s<>"']+$/)
+        .optional(),
+    }),
+  )
+  .min(1)
+  .max(400);
+export type RichText = z.infer<typeof RichTextSchema>;
+
+/** A file on NASA's image server, and nowhere else. No query, no fragment. */
+const nasaAsset = (extensions: string): RegExp =>
+  new RegExp(
+    `^https://assets\\.science\\.nasa\\.gov/content/dam/[^\\s"'<>\\\\?#]+\\.(${extensions})$`,
+    'i',
+  );
+
+export const ApodEntrySchema = z.object({
+  /** NASA's calendar day for this picture: "2026-12-12". Not an instant. */
+  date: z.iso.date(),
+  title: z.string().min(1).max(300),
+  /** This day's page at NASA. */
+  pageUrl: z
+    .string()
+    .max(500)
+    .regex(/^https:\/\/science\.nasa\.gov\/[^\s<>"']*$/),
+  /** The full-size picture on NASA's server. On a video day, a still frame. */
+  imageUrl: z.string().max(500).regex(nasaAsset('jpe?g|png|gif|webp')),
+  /**
+   * 'video': the day is a video file on NASA's server (`videoUrl`).
+   * 'video-elsewhere': a video we do not play; the page links to NASA.
+   */
+  media: z.enum(['picture', 'video', 'video-elsewhere']),
+  videoUrl: z.string().max(500).regex(nasaAsset('mp4|webm')).nullable(),
+  /** NASA's own description of the picture for people who cannot see it. May be empty. */
+  alt: z.string().max(2000),
+  /** Who made the picture. The feed does not say which are in the public domain. */
+  credit: RichTextSchema,
+  /** NASA's explanation, written by a professional astronomer. */
+  explanation: RichTextSchema,
+});
+export type ApodEntry = z.infer<typeof ApodEntrySchema>;
+
+export const ApodDataSchema = z.object({
+  /** One per day, newest first. The feed carries about 30. */
+  entries: z.array(ApodEntrySchema).min(1).max(60),
+});
+export type ApodData = z.infer<typeof ApodDataSchema>;
+export const ApodEnvelopeSchema = envelopeSchema(ApodDataSchema);
+
 // --- Home page summary -----------------------------------------------------
 
 export const FeatureSummarySchema = z.object({
@@ -273,6 +335,7 @@ export const SummaryDataSchema = z.object({
   asteroids: FeatureSummarySchema.optional(),
   earth: FeatureSummarySchema.optional(),
   spaceWeather: FeatureSummarySchema.optional(),
+  apod: FeatureSummarySchema.optional(),
 });
 export type SummaryData = z.infer<typeof SummaryDataSchema>;
 
@@ -288,5 +351,6 @@ export const KV_KEYS = {
   earthPhotoImage: 'v1:earth:epic:img:',
   spaceWeatherKp: 'v1:space-weather:kp',
   spaceWeatherCme: 'v1:space-weather:cme',
+  apod: 'v1:apod',
   summary: 'v1:summary',
 } as const;

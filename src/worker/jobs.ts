@@ -8,10 +8,12 @@ import {
   MS_PER_DAY,
   WINDOW_DAYS,
 } from '../shared/constants.ts';
+import { apodHeadline } from '../shared/apod.ts';
 import { earthHeadline } from '../shared/earth.ts';
 import { asteroidHeadline } from '../shared/headline.ts';
 import { spaceWeatherHeadline } from '../shared/space-weather.ts';
 import {
+  ApodEnvelopeSchema,
   AsteroidsEnvelopeSchema,
   CmeEnvelopeSchema,
   EarthEventsEnvelopeSchema,
@@ -38,6 +40,7 @@ import {
   slotOf,
   type JobName,
 } from './schedule.ts';
+import { APOD_SOURCE, normalizeApodFeed } from './sources/apod-feed.ts';
 import { CAD_SOURCE, normalizeCad } from './sources/cad.ts';
 import { DONKI_SOURCE, normalizeDonkiCme } from './sources/donki.ts';
 import { EONET_SOURCE, normalizeEonet } from './sources/eonet.ts';
@@ -283,6 +286,35 @@ export async function refreshCme(env: Env, deps: Deps): Promise<string> {
   return `${data.eruptions.length} eruptions`;
 }
 
+/**
+ * NASA's Astronomy Picture of the Day, from the APOD site's own feed: the
+ * last 30 days of titles, credits, explanations and picture addresses. Only
+ * words and addresses are stored; the pictures stay on NASA's server.
+ */
+export async function refreshApod(env: Env, deps: Deps): Promise<string> {
+  const now = deps.now();
+  const xml = await fetchText(
+    deps,
+    `${env.NASA_SCIENCE_BASE}/feed/apod-basic/`,
+    'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8',
+  );
+  const data = normalizeApodFeed(xml);
+  const envelope = ApodEnvelopeSchema.parse({
+    schemaVersion: 1,
+    fetchedAt: now.toISOString(),
+    staleAfter: staleAfter('apod', now),
+    source: [APOD_SOURCE],
+    data,
+  });
+  await writeJson(env, KV_KEYS.apod, envelope);
+  await writeSummary(env, now, 'apod', {
+    headline: apodHeadline(data),
+    fetchedAt: envelope.fetchedAt,
+    staleAfter: envelope.staleAfter,
+  });
+  return `${data.entries.length} days, newest ${data.entries[0]!.date}`;
+}
+
 const RUNNERS: Record<JobName, (env: Env, deps: Deps) => Promise<string>> = {
   asteroids: refreshAsteroids,
   sentry: refreshSentry,
@@ -290,6 +322,7 @@ const RUNNERS: Record<JobName, (env: Env, deps: Deps) => Promise<string>> = {
   epic: refreshEpic,
   kp: refreshKp,
   cme: refreshCme,
+  apod: refreshApod,
 };
 const isJobName = (s: string): s is JobName => Object.hasOwn(RUNNERS, s);
 
@@ -301,9 +334,10 @@ const KEY_OF: Record<JobName, string> = {
   epic: KV_KEYS.earthPhotos,
   kp: KV_KEYS.spaceWeatherKp,
   cme: KV_KEYS.spaceWeatherCme,
+  apod: KV_KEYS.apod,
 };
 /** Order in which an empty cache is filled, one job per idle slot. */
-const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme'];
+const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', 'apod'];
 
 export interface RunResult {
   job: JobName | null;
