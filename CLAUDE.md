@@ -10,7 +10,7 @@ The rules below are the parts of the original project brief that must keep holdi
 ```sh
 npm install && npm run dev      # Vite on :5173, Worker + API on :8787; fills an empty local cache from JPL
 npm run preview                 # production build served by wrangler dev on :8787
-npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic | kp | cme | apod)
+npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic | kp | cme | apod | iss)
 npm run check                   # lint + typecheck + unit tests + build + bundle budget
 npm test                        # Vitest, fixtures only
 npm run test:e2e                # Playwright, desktop + phone, against a fixture-seeded Worker on :8788
@@ -22,8 +22,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 ## How to work here
 
 - Features ship one at a time, in this order: asteroids (done), Earth right now (EONET + EPIC;
-  done), space weather (DONKI CME + NOAA Kp; done), picture of the day (NASA's APOD feed; built,
-  all gates pass, waiting for the owner's review). Stretch: ISS, only with the owner's go-ahead.
+  done), space weather (DONKI CME + NOAA Kp; done), picture of the day (NASA's APOD feed; done),
+  and the stretch feature, the space station (CelesTrak orbit + satellite.js; built, all gates
+  pass, waiting for the owner's review).
   **Each must pass every gate before the next starts, and the owner sees it before the next one
   begins.**
 - **Before writing client code for a data source:** fetch it once, save the response under
@@ -50,7 +51,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - The UI always shows "Data as of ..." near the headline, promotes it to a notice after
   `staleAfter`, and falls back to the copy in localStorage if the API is unreachable. Never a blank
   screen or raw error.
-- Free-tier budget today: at most 157 upstream calls and 193 KV writes a day (about 164 in practice);
+- Free-tier budget today: at most 165 upstream calls and 209 KV writes a day (about 180 in practice);
   one KV read per API call at most (60 s in-isolate memo, `max-age=300`).
 - Earth photos are binary KV values (`v1:earth:epic:img:<id>`, newest 24 kept, about 265 KB each),
   served by `/api/earth/photo/<id>.jpg` as immutable. The id is checked against a pattern before
@@ -71,8 +72,12 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   `lib/scene-parts.ts` (stars, glow, tokens), `styles/feature.css` (layout, the two-view switch,
   flat-map colours), `styles/panel.css` (detail card, tags, stats, list). Shared by the pages that
   show the Earth: `lib/globe.ts` (the sphere, its day/night shader and the map drawn onto it) and
-  `lib/flat-land.ts` (land outline for the 2D maps).
-- The masthead is the same on every page: four links on one line. Under 480 px the site name
+  `lib/flat-land.ts` (land outline for the 2D maps). Shared by the pages that ask for a place
+  (aurora, space station): `lib/place.ts` (the picker and the saved place, `stw.place`);
+  `zonedClock` in `lib/time.ts` gives clock times in the place's own time zone.
+- Anything drawn on a flat map goes through `splitAtMapEdge` (`lib/topo.ts`) first. An outline or
+  path that crosses 180° otherwise draws a line right across the map.
+- The masthead is the same on every page: five links on one line. Under 480 px the site name
   becomes a small mark (`.masthead__mark`) so they fit, and the menu scrolls sideways inside
   itself if it still must. A grid that holds the masthead needs `minmax(0, 1fr)` columns, or the
   one-line menu widens the whole page on a phone (`home.spec.ts` checks every route).
@@ -200,6 +205,40 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - Browser tests answer for NASA's image server themselves (`stubNasaPictures` in
   `test/e2e/helpers.ts`); no test loads a real picture.
 
+## Space station page notes (`src/web/iss/`)
+
+- **The feed is an orbit, not a position.** The Worker stores CelesTrak's elements; the browser
+  works out where the station is with SGP4 (`src/shared/orbit.ts`), once a second. Nothing on the
+  page is a live signal, and the page says so.
+- **satellite.js is imported file by file** through `src/shared/sgp4.ts`. The package's entry
+  point pulls in a WebAssembly build with worker threads that breaks the Vite build. Import SGP4
+  from `sgp4.ts`, never from `'satellite.js'`.
+- **Pass rule** (`findPasses`): a pass is listed when the station is 10° or more above the horizon
+  (our choice, stated on the page), in sunlight, and the Sun is 6° or more below the horizon at the
+  place (end of civil twilight, USNO), for at least 60 seconds, in the next 72 hours. Passes lost
+  to daylight or to Earth's shadow are counted and the page says how many. Never worded as a
+  promise; NASA's Spot the Station is linked as the official source.
+- The place works as on the aurora page (same picker, same saved place, same privacy rules).
+  Pass times are on the clocks of the place, and say so when that is not the device's zone.
+- **The headline is always the present.** The panel card follows the timeline. The timeline runs
+  from 3 hours before the page loaded to 24 hours after; "Now" returns to live, where the page
+  keeps time with the clock.
+- The camera follows the station only while live, and never with reduced motion ("Centre on the
+  station" does it on request). Turning the globe by hand stops the following until "Now".
+- Passes inside the 24 hours on the timeline are buttons that show the pass on the globe; later
+  ones are plain rows.
+- Height is drawn to scale (`1 + altKm / 6371`), the dot is far larger than life, and the ring is
+  the crew's horizon. The legend says all three. The dot is hollow while the station is in shadow.
+- "Nearest city" skips Antarctic research stations: "north of Troll" helps nobody.
+- `#scene` carries `data-follow` (`on`, `off`) and `data-station` (`in-view`, `behind`) for the
+  browser tests.
+- **Not claimed, because no source we could open says it:** how many sunrises the crew sees a day,
+  that the station is the third brightest thing in the sky, a figure for how fast predictions
+  drift. There is no crew list: we have no source for one (good first issue 13).
+- The `iss` job is the one job an idle cron slot never runs early to fill an empty cache:
+  CelesTrak answers repeated requests with HTTP 403. After a first deploy the page says the orbit
+  has not arrived yet for up to 3 hours.
+
 ## Testing notes
 
 - Unit tests use recorded fixtures and a fake fetch and KV. Never live APIs.
@@ -214,9 +253,12 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 --persist-to .wrangler/e2e --var EONET_BASE:http://127.0.0.1:9`, then
   `node scripts/trigger-cron.ts eonet --port 8788`. For space weather the variables are
   `SWPC_BASE` and `NASA_API_BASE`, and the jobs `kp` and `cme`. For the picture of the day:
-  `NASA_SCIENCE_BASE` and the job `apod`.
+  `NASA_SCIENCE_BASE` and the job `apod`. For the space station: `CELESTRAK_BASE` and the job
+  `iss`. Do not pipe `wrangler dev` through `grep` when you need its log: the pipe holds the
+  lines back until the server stops.
 - Space weather and picture fixtures were recorded at 2026-12-12T19:40Z, later than the others
   (08:10Z), so their browser tests pin the clock to `SPACE_NOW` (20:00Z) instead of `FIXTURE_NOW`.
+  The space station's tests use `SPACE_NOW` too.
 - A phone test that compares `scrollWidth` with `innerWidth` proves nothing: a phone widens its
   layout to fit a page that spills. Compare with `visualViewport.width`.
 - Lighthouse: serve with `npm run e2e:serve`, start Playwright's `chrome-headless-shell` with
@@ -224,7 +266,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 --form-factor=mobile --screenEmulation.mobile`. The first page loaded in a fresh browser scores
   20 to 30 points lower on any route (cold graphics start-up), so load one page first and take the
   median of three. Warm, the four older routes score 98 to 100 for performance and the picture page
-  94 to 100 (it also loads seven pictures from NASA, so its score moves with their server).
+  94 to 100 (it also loads seven pictures from NASA, so its score moves with their server). The space station page scores 98 to 99.
 
 ## Decisions and why
 
@@ -263,6 +305,16 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - **What NASA's `isEarthGB` and `isEarthMinorImpact` mean rests on their names and the data**, not
   on a definition we could cite (`FIELDS.md`, good first issue 9). The page words them as "glancing
   blow" and "minor brush", and attributes them to NASA's model.
+- **Space station choices (owner's):** a globe with real day and night, the station moving in
+  real time, its path for the last lap and the next, and a ring for what the crew can see; a list
+  of the next visible passes for a place chosen as on the aurora page, worded as an estimate; a
+  timeline that opens live and reaches 3 hours back and 24 hours ahead.
+- **The station's orbit is fetched as JSON (OMM), not as the two TLE lines:** same numbers, no
+  column parsing or checksums, and satellite.js reads it directly. It is fetched every 3 hours
+  because CelesTrak updates every 2 and asks for no more than one fetch per update.
+- **Pass predictions were compared with Heavens-Above on 2026-12-12** (New York, three visible
+  passes): times within 5 seconds, greatest height within 1°. A unit test keeps the comparison.
+  They were not compared with NASA's Spot the Station.
 - **Do not use the Mars Rover Photos API.** Its backend is gone.
 - `REPO_URL` in `src/web/lib/site.ts` assumes `github.com/ftrout/space-this-week`. The repo has not
   been created or pushed yet; confirm the address when it is.

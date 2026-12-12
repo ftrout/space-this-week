@@ -136,3 +136,29 @@ picture, but it needs a reading speed we can cite, and we could not open a sourc
   "about a minute to read" beside the word count.
 - **Files:** `src/shared/compare.ts`, `test/unit/apod-story.test.ts`, `src/web/apod/detail.ts`.
 - **Done when:** the number on the page traces back to a source anyone can open.
+
+## 13. Who is on board?
+
+The space station page says how long people have lived there, but not who is there now. We left
+it out because we have no source for it that is official, current and readable by a program.
+
+- **Do:** look for one (start with NASA's own pages and APIs). Follow the rule for every new
+  source: fetch it once, save the response under `test/fixtures/`, and write the fields into
+  `test/fixtures/FIELDS.md`. If nothing qualifies, say so in the issue; that is a useful answer.
+- **Files:** `test/fixtures/`, `scripts/record-fixtures.ts`, `test/fixtures/FIELDS.md` first; a
+  normalizer and a place on the page only once the source is agreed.
+- **Done when:** `FIELDS.md` documents a source the maintainers accept, or the issue explains why
+  none does.
+
+## 14. A small compass for each pass
+
+A pass is described in words: "Look south-west ... crosses to the north-east". A small drawing
+would be quicker to read.
+
+- **Do:** beside each pass, draw a compass circle with an arc from where the station appears to
+  where it leaves, using `startAzimuthDeg` and `endAzimuthDeg` from `findPasses`. SVG, colours
+  and sizes from `tokens.css` only, hidden from screen readers because the words already say it.
+- **Files:** `src/web/iss/main.ts`, `src/web/styles/iss.css`, `src/web/styles/tokens.css`,
+  `test/e2e/iss.spec.ts`.
+- **Done when:** each listed pass shows its arc, the list still fits a phone, and a browser test
+  checks that the arc is there.
