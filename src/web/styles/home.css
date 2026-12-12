@@ -3,6 +3,8 @@
   position: relative;
   z-index: var(--z-chrome);
   display: grid;
+  /* minmax(0, ...) so the one-line menu scrolls inside the page instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: space-between;
   gap: var(--space-8);
   min-height: 100svh;
@@ -70,11 +72,6 @@ a.headline-card:hover {
 .headline-card__more {
   font-size: var(--text-sm);
   color: var(--color-select);
-}
-.headline-card--soon {
-  align-content: center;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
 }
 .home__footer {
   display: grid;

@@ -253,10 +253,6 @@
 .entry[aria-pressed='true'] .entry__when::before {
   background: var(--color-select);
 }
-.listing__note {
-  font-size: var(--text-sm);
-  color: var(--color-ink-2);
-}
 #detail:empty {
   display: none;
 }

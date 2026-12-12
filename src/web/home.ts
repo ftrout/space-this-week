@@ -50,6 +50,13 @@ async function start(): Promise<void> {
     'Space weather data has not arrived yet. Please check back shortly.',
   );
 
+  fillCard(
+    byId('card-apod'),
+    summary.apod,
+    'NASA',
+    'The picture of the day has not arrived yet. Please check back shortly.',
+  );
+
   // The backdrop is decoration: load it last, and skip it without WebGL.
   if (!hasWebGL()) return;
   const loaded = await loadFeature<AsteroidsData>('/api/asteroids');

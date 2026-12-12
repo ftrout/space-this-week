@@ -18,13 +18,20 @@
 
     <div class="app">
       <header class="masthead">
-        <a class="masthead__brand" href="/">Space This Week</a>
+        <a class="masthead__brand" href="/" aria-label="Space This Week, home"
+          ><svg class="masthead__mark only-narrow" viewBox="0 0 32 32" aria-hidden="true">
+            <circle class="masthead__mark-orbit" cx="16" cy="16" r="11" />
+            <circle class="masthead__mark-planet" cx="16" cy="16" r="5" />
+            <circle class="masthead__mark-moon" cx="25.5" cy="10.5" r="2" /></svg
+          ><span class="only-wide">Space This Week</span></a
+        >
         <nav class="masthead__nav" aria-label="Sections">
           <a href="/asteroids" aria-current="page">Asteroids</a>
           <a href="/earth">Earth</a>
           <a href="/space-weather" aria-label="Space weather"
             ><span class="only-wide">Space weather</span><span class="only-narrow">Weather</span></a
           >
+          <a href="/apod" aria-label="Picture of the day">Picture</a>
         </nav>
       </header>
 

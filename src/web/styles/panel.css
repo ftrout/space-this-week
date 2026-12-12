@@ -182,6 +182,24 @@
   color: var(--color-ink-2);
 }
 
+/* A sentence about the list, and a heading inside it. */
+.listing__note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.listing__note a {
+  color: var(--color-ink);
+}
+.listing__group {
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+  border-bottom: var(--hairline-width) solid var(--hairline);
+}
+
 /* Leave room for the sticky timeline when the page scrolls to these. */
 #detail,
 .listing {

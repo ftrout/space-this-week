@@ -25,7 +25,13 @@
     <div class="home">
       <div>
         <header class="masthead">
-          <a class="masthead__brand" href="/" aria-current="page">Space This Week</a>
+          <a class="masthead__brand" href="/" aria-label="Space This Week, home" aria-current="page"
+            ><svg class="masthead__mark only-narrow" viewBox="0 0 32 32" aria-hidden="true">
+              <circle class="masthead__mark-orbit" cx="16" cy="16" r="11" />
+              <circle class="masthead__mark-planet" cx="16" cy="16" r="5" />
+              <circle class="masthead__mark-moon" cx="25.5" cy="10.5" r="2" /></svg
+            ><span class="only-wide">Space This Week</span></a
+          >
           <nav class="masthead__nav" aria-label="Sections">
             <a href="/asteroids">Asteroids</a>
             <a href="/earth">Earth</a>
@@ -33,6 +39,7 @@
               ><span class="only-wide">Space weather</span
               ><span class="only-narrow">Weather</span></a
             >
+            <a href="/apod" aria-label="Picture of the day">Picture</a>
           </nav>
         </header>
         <main class="home__intro">
@@ -63,17 +70,20 @@
             <p class="freshness" data-freshness></p>
             <p class="headline-card__more">See your aurora chance tonight →</p>
           </a>
-          <div class="headline-card headline-card--soon glass">
-            <p class="eyebrow">Coming next</p>
-            <p>Picture of the day</p>
-          </div>
+          <a class="headline-card glass" href="/apod" id="card-apod">
+            <p class="eyebrow">Picture of the day</p>
+            <p class="headline-card__text" data-headline>Fetching NASA’s picture of the day…</p>
+            <p class="freshness" data-freshness></p>
+            <p class="headline-card__more">Walk through the week’s gallery →</p>
+          </a>
         </section>
         <footer class="home__footer">
           <p class="credits">
             Asteroid data: <a href="https://cneos.jpl.nasa.gov/ca/">NASA/JPL-Caltech</a>. Earth
             events: <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>. Space weather:
             <a href="https://ccmc.gsfc.nasa.gov/tools/DONKI/">NASA DONKI</a> and
-            <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Open source on
+            <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Pictures:
+            <a href="https://science.nasa.gov/apod/">NASA APOD</a>. Open source on
             <a href="https://github.com/" id="repo-link">GitHub</a>. Not affiliated with NASA.
           </p>
         </footer>
