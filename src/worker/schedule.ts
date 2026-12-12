@@ -11,14 +11,20 @@
 //     visitor traffic can never reach NASA or JPL.
 //
 // Slots reserved for features that have not shipped yet:
-//   kp (every 30 min)  every 3, offset 1      eonet (2 h)  every 12, offset 2
-//   cme (2 h)          every 12, offset 8     epic (6 h)   every 36, offset 5
+//   kp (every 30 min)  every 3, offset 1      cme (2 h)    every 12, offset 8
 //   apod (2 h)         every 12, offset 3
 
 export const SLOT_MINUTES = 10;
 export const SLOTS_PER_DAY = (24 * 60) / SLOT_MINUTES;
 
-export type JobName = 'asteroids' | 'sentry';
+/**
+ * New Earth photos copied into KV per run. EPIC publishes 13 to 22 a day, so
+ * 8 runs of 6 keep up, and one run stays far inside the limits on
+ * subrequests (50) and CPU time.
+ */
+export const EPIC_PHOTOS_PER_RUN = 6;
+
+export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic';
 
 export interface JobSpec {
   name: JobName;
@@ -26,7 +32,7 @@ export interface JobSpec {
   every: number;
   /** ...at this slot within each cycle. */
   offset: number;
-  /** Upstream HTTP requests one run makes. */
+  /** Upstream HTTP requests one run makes, at most. */
   upstreamCalls: number;
 }
 
@@ -35,6 +41,10 @@ export const JOBS: readonly JobSpec[] = [
   { name: 'asteroids', every: 18, offset: 0, upstreamCalls: 2 },
   // 23:50 UTC, so the midnight asteroid run sees today's watch list.
   { name: 'sentry', every: 144, offset: 143, upstreamCalls: 1 },
+  // 00:20, 02:20 ... UTC. Open natural events.
+  { name: 'eonet', every: 12, offset: 2, upstreamCalls: 1 },
+  // 00:50, 03:50 ... UTC. The photo list, plus up to EPIC_PHOTOS_PER_RUN new images.
+  { name: 'epic', every: 18, offset: 5, upstreamCalls: 1 + EPIC_PHOTOS_PER_RUN },
 ];
 
 /** Minutes between runs of a job. */

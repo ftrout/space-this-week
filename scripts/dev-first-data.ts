@@ -1,45 +1,80 @@
 // Part of `npm run dev`. A fresh checkout has an empty local cache, and
 // Wrangler does not fire cron triggers on its own, so the first page would
-// say "no data yet". This waits for the local Worker and, only if the cache
-// is empty, runs the asteroid refresh jobs once (JPL's APIs need no key).
+// say "no data yet". This waits for the local Worker and runs, once, the
+// refresh job of every feature whose cache is empty. None of them needs a key.
 export {};
 
 const BASE = 'http://127.0.0.1:8787';
 const tag = (text: string): void => console.log(`[first-data] ${text}`);
 
-async function cached(): Promise<{ up: boolean; fetchedAt?: string }> {
+interface Feature {
+  name: string;
+  /** The API route that says whether the cache has data. */
+  api: string;
+  /** Jobs to run when it is empty, in order. */
+  jobs: string[];
+  note: string;
+}
+const FEATURES: Feature[] = [
+  {
+    name: 'asteroids',
+    api: '/api/asteroids',
+    jobs: ['sentry', 'asteroids'],
+    note: '3 requests to JPL',
+  },
+  { name: 'Earth events', api: '/api/earth/events', jobs: ['eonet'], note: '1 request to EONET' },
+  {
+    name: 'Earth photos',
+    api: '/api/earth/photos',
+    jobs: ['epic'],
+    note: 'the 6 newest photos from EPIC, about 1.5 MB',
+  },
+];
+
+/** `undefined` when the Worker is not up, `null` when up but empty. */
+async function fetchedAt(api: string): Promise<string | null | undefined> {
   try {
-    const body = (await (await fetch(`${BASE}/api/asteroids`)).json()) as {
+    const body = (await (await fetch(BASE + api)).json()) as {
       ok: boolean;
       payload?: { fetchedAt: string };
     };
-    return { up: true, fetchedAt: body.ok ? body.payload?.fetchedAt : undefined };
+    return body.ok ? (body.payload?.fetchedAt ?? null) : null;
   } catch {
-    return { up: false };
+    return undefined;
   }
 }
 
-let state = await cached();
-for (let i = 0; !state.up && i < 120; i++) {
+let up = (await fetchedAt(FEATURES[0]!.api)) !== undefined;
+for (let i = 0; !up && i < 120; i++) {
   await new Promise((done) => setTimeout(done, 500));
-  state = await cached();
+  up = (await fetchedAt(FEATURES[0]!.api)) !== undefined;
 }
 
-if (!state.up) {
+if (!up) {
   tag('The local Worker did not start within a minute. Check the [api] output above.');
-} else if (state.fetchedAt) {
-  tag(`Local cache has asteroid data as of ${state.fetchedAt}.`);
-  tag('Refresh it any time with: npm run cron -- asteroids');
 } else {
-  tag('Local cache is empty. Fetching this week from JPL (3 requests, no key needed)...');
-  for (const job of ['sentry', 'asteroids']) {
-    await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=job:${job}`).catch(() => undefined);
+  let failed = false;
+  for (const feature of FEATURES) {
+    const have = await fetchedAt(feature.api);
+    if (have) {
+      tag(`Local cache has ${feature.name} as of ${have}.`);
+      continue;
+    }
+    tag(`No ${feature.name} in the local cache. Fetching (${feature.note}, no key needed)...`);
+    for (const job of feature.jobs) {
+      await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=job:${job}`).catch(() => undefined);
+    }
+    if (!(await fetchedAt(feature.api))) {
+      failed = true;
+      tag(
+        `That refresh did not succeed (see the [api] lines above). The site will say so, calmly. ` +
+          `Try again with: npm run cron -- ${feature.jobs.at(-1)}`,
+      );
+    }
   }
-  const after = await cached();
   tag(
-    after.fetchedAt
-      ? 'Done. Open http://localhost:5173'
-      : 'The refresh did not succeed (see the [api] lines above). The site will say so, calmly. ' +
-          'Try again with: npm run cron -- asteroids',
+    failed
+      ? 'Open http://localhost:5173'
+      : 'Ready. Open http://localhost:5173 (refresh any time with: npm run cron -- <job>)',
   );
 }

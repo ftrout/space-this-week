@@ -1,29 +1,60 @@
 // The refresh jobs. Each one: fetch -> validate -> normalize -> validate ->
 // write KV. If anything before the write throws, KV is not touched and the
 // site keeps serving the last good data.
-import { FLYBY_MAX_DISTANCE_AU, MS_PER_DAY, WINDOW_DAYS } from '../shared/constants.ts';
+import {
+  EVENT_WINDOW_DAYS,
+  FLYBY_MAX_DISTANCE_AU,
+  MS_PER_DAY,
+  WINDOW_DAYS,
+} from '../shared/constants.ts';
+import { earthHeadline } from '../shared/earth.ts';
 import { asteroidHeadline } from '../shared/headline.ts';
 import {
   AsteroidsEnvelopeSchema,
+  EarthEventsEnvelopeSchema,
+  EarthPhotosEnvelopeSchema,
   KV_KEYS,
   SentryEnvelopeSchema,
   SummaryDataSchema,
+  type EarthPhoto,
+  type EarthPhotosData,
   type Envelope,
+  type FeatureSummary,
   type SentryData,
   type SummaryData,
 } from '../shared/types.ts';
 import type { Deps, Env } from './env.ts';
-import { readJson, writeJson } from './kv.ts';
-import { cadenceMinutes, jobForSlot, slotOf, type JobName } from './schedule.ts';
+import { readJson, remove, writeBytes, writeJson } from './kv.ts';
+import {
+  cadenceMinutes,
+  EPIC_PHOTOS_PER_RUN,
+  jobForSlot,
+  slotOf,
+  type JobName,
+} from './schedule.ts';
 import { CAD_SOURCE, normalizeCad } from './sources/cad.ts';
+import { EONET_SOURCE, normalizeEonet } from './sources/eonet.ts';
+import { EPIC_SOURCE, looksLikeJpeg, normalizeEpicList } from './sources/epic.ts';
+import { UpstreamShapeError } from './sources/errors.ts';
 import { normalizeSentry, SENTRY_SOURCE } from './sources/sentry.ts';
-import { fetchJson, fetchText } from './upstream.ts';
+import { fetchBytes, fetchJson, fetchText } from './upstream.ts';
 
 /** Data is called stale after two missed refreshes, plus some slack. */
 const staleAfter = (job: JobName, now: Date): string =>
   new Date(now.getTime() + (2 * cadenceMinutes(job) + 30) * 60_000).toISOString();
 
 const isoDay = (d: Date): string => d.toISOString().slice(0, 10);
+
+/** The home page reads one key with every feature's headline. */
+async function writeSummary(
+  env: Env,
+  now: Date,
+  feature: keyof SummaryData,
+  entry: FeatureSummary,
+): Promise<void> {
+  const summary = (await readJson<SummaryData>(env, KV_KEYS.summary, now.getTime())) ?? {};
+  await writeJson(env, KV_KEYS.summary, SummaryDataSchema.parse({ ...summary, [feature]: entry }));
+}
 
 export async function refreshAsteroids(env: Env, deps: Deps): Promise<string> {
   const now = deps.now();
@@ -54,18 +85,11 @@ export async function refreshAsteroids(env: Env, deps: Deps): Promise<string> {
     data,
   });
   await writeJson(env, KV_KEYS.asteroids, envelope);
-
-  // The home page reads one key with every feature's headline.
-  const summary = (await readJson<SummaryData>(env, KV_KEYS.summary, now.getTime())) ?? {};
-  const next = SummaryDataSchema.parse({
-    ...summary,
-    asteroids: {
-      headline: asteroidHeadline(data),
-      fetchedAt: envelope.fetchedAt,
-      staleAfter: envelope.staleAfter,
-    },
+  await writeSummary(env, now, 'asteroids', {
+    headline: asteroidHeadline(data),
+    fetchedAt: envelope.fetchedAt,
+    staleAfter: envelope.staleAfter,
   });
-  await writeJson(env, KV_KEYS.summary, next);
   return `${data.flybys.length} flybys`;
 }
 
@@ -83,16 +107,115 @@ export async function refreshSentry(env: Env, deps: Deps): Promise<string> {
   return `${data.designations.length} objects on the watch list`;
 }
 
+export async function refreshEonet(env: Env, deps: Deps): Promise<string> {
+  const now = deps.now();
+  const raw = await fetchJson(
+    deps,
+    `${env.EONET_BASE}/api/v3/events?status=open&days=${EVENT_WINDOW_DAYS}&limit=200`,
+  );
+  const data = normalizeEonet(raw, {
+    windowStart: new Date(now.getTime() - EVENT_WINDOW_DAYS * MS_PER_DAY).toISOString(),
+    windowEnd: now.toISOString(),
+  });
+  const envelope = EarthEventsEnvelopeSchema.parse({
+    schemaVersion: 1,
+    fetchedAt: now.toISOString(),
+    staleAfter: staleAfter('eonet', now),
+    source: [EONET_SOURCE],
+    data,
+  });
+  await writeJson(env, KV_KEYS.earthEvents, envelope);
+  await writeSummary(env, now, 'earth', {
+    headline: earthHeadline(data),
+    fetchedAt: envelope.fetchedAt,
+    staleAfter: envelope.staleAfter,
+  });
+  return `${data.events.length} open events`;
+}
+
+/** How many of the newest photos stay in KV. About two days of frames. */
+const PHOTOS_KEPT = 24;
+/** A 1080-pixel EPIC JPEG is about 250 KB. Anything far bigger is not one. */
+const MAX_PHOTO_BYTES = 3_000_000;
+
+/**
+ * Lists EPIC's latest photos and copies the ones we do not hold yet into KV,
+ * a few per run, so the browser can load them from us and never from NASA.
+ * The list in KV only ever names photos whose bytes are stored.
+ */
+export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
+  const now = deps.now();
+  const listings = normalizeEpicList(await fetchJson(deps, `${env.EPIC_BASE}/api/natural`));
+  const previous = await readJson<Envelope<EarthPhotosData>>(
+    env,
+    KV_KEYS.earthPhotos,
+    now.getTime(),
+  );
+  const held = new Map((previous?.data.photos ?? []).map((p) => [p.id, p]));
+
+  // Newest first, so a visitor always gets the latest picture soonest.
+  const wanted = listings
+    .filter((l) => !held.has(l.id))
+    .reverse()
+    .slice(0, EPIC_PHOTOS_PER_RUN);
+  const copied = await Promise.all(
+    wanted.map(async (l): Promise<EarthPhoto | null> => {
+      try {
+        const bytes = await fetchBytes(deps, env.EPIC_BASE + l.imagePath, MAX_PHOTO_BYTES);
+        if (!looksLikeJpeg(bytes)) return null;
+        await writeBytes(env, KV_KEYS.earthPhotoImage + l.id, bytes);
+        return {
+          id: l.id,
+          takenAt: l.takenAt,
+          centerLat: l.centerLat,
+          centerLon: l.centerLon,
+          distanceKm: l.distanceKm,
+          bytes: bytes.byteLength,
+        };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const added = copied.filter((p): p is EarthPhoto => p !== null);
+  if (wanted.length > 0 && added.length === 0) {
+    throw new UpstreamShapeError(`EPIC: none of ${wanted.length} new photos could be copied`);
+  }
+
+  const all = [...held.values(), ...added].sort((a, b) => a.takenAt.localeCompare(b.takenAt));
+  const photos = all.slice(-PHOTOS_KEPT);
+  const envelope = EarthPhotosEnvelopeSchema.parse({
+    schemaVersion: 1,
+    fetchedAt: now.toISOString(),
+    staleAfter: staleAfter('epic', now),
+    source: [EPIC_SOURCE],
+    data: { photos },
+  });
+  await writeJson(env, KV_KEYS.earthPhotos, envelope);
+  // Only after the list no longer names them: drop the photos that aged out.
+  await Promise.all(
+    all.slice(0, -PHOTOS_KEPT).map((p) => remove(env, KV_KEYS.earthPhotoImage + p.id)),
+  );
+  return `${added.length} new photos, ${photos.length} held`;
+}
+
 const RUNNERS: Record<JobName, (env: Env, deps: Deps) => Promise<string>> = {
   asteroids: refreshAsteroids,
   sentry: refreshSentry,
+  eonet: refreshEonet,
+  epic: refreshEpic,
 };
 const isJobName = (s: string): s is JobName => Object.hasOwn(RUNNERS, s);
 
 /** The KV key whose absence means a job has never succeeded. */
-const KEY_OF: Record<JobName, string> = { asteroids: KV_KEYS.asteroids, sentry: KV_KEYS.sentry };
+const KEY_OF: Record<JobName, string> = {
+  asteroids: KV_KEYS.asteroids,
+  sentry: KV_KEYS.sentry,
+  eonet: KV_KEYS.earthEvents,
+  epic: KV_KEYS.earthPhotos,
+};
 /** Order in which an empty cache is filled, one job per idle slot. */
-const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids'];
+const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic'];
 
 export interface RunResult {
   job: JobName | null;
@@ -121,7 +244,7 @@ export async function runJob(job: JobName, env: Env, deps: Deps): Promise<RunRes
  *     ever send the expression from wrangler.jsonc, so this is reachable only
  *     through the local test endpoint (see README).
  *   - on an idle slot, one job whose key is missing from KV runs, so a fresh
- *     deploy fills itself in within about 20 minutes.
+ *     deploy fills itself in within about an hour.
  */
 export async function runScheduled(
   env: Env,

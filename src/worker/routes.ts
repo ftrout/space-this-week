@@ -1,12 +1,15 @@
 import {
+  EarthPhotoSchema,
   KV_KEYS,
   type ApiResponse,
   type AsteroidsData,
+  type EarthEventsData,
+  type EarthPhotosData,
   type Envelope,
   type SummaryData,
 } from '../shared/types.ts';
 import type { Env } from './env.ts';
-import { readJson } from './kv.ts';
+import { readBytes, readJson } from './kv.ts';
 
 /** Browsers and the edge may reuse a good answer for 5 minutes. */
 const CACHE_OK = 'public, max-age=300';
@@ -30,6 +33,23 @@ async function envelopeRoute<T>(env: Env, key: string): Promise<Response> {
   return json(body, 200, payload ? CACHE_OK : 'no-store');
 }
 
+const PHOTO_PATH = /^\/api\/earth\/photo\/([^/]+)\.jpg$/;
+
+/** A stored Earth photo. Its name never points at different bytes, so it caches for good. */
+async function photoRoute(env: Env, id: string): Promise<Response> {
+  const bytes = EarthPhotoSchema.shape.id.safeParse(id).success
+    ? await readBytes(env, KV_KEYS.earthPhotoImage + id)
+    : null;
+  if (!bytes) return json({ ok: false, reason: 'not-found' }, 404);
+  return new Response(bytes, {
+    headers: {
+      'content-type': 'image/jpeg',
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+
 /**
  * /api/* only reads KV. No route here may call an upstream API: visitor
  * traffic must never reach NASA or JPL.
@@ -40,9 +60,15 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   }
   const { pathname } = new URL(request.url);
   try {
+    const photo = PHOTO_PATH.exec(pathname);
+    if (photo) return await photoRoute(env, photo[1]!);
     switch (pathname.replace(/\/$/, '')) {
       case '/api/asteroids':
         return await envelopeRoute<AsteroidsData>(env, KV_KEYS.asteroids);
+      case '/api/earth/events':
+        return await envelopeRoute<EarthEventsData>(env, KV_KEYS.earthEvents);
+      case '/api/earth/photos':
+        return await envelopeRoute<EarthPhotosData>(env, KV_KEYS.earthPhotos);
       case '/api/summary': {
         const summary = (await readJson<SummaryData>(env, KV_KEYS.summary)) ?? {};
         const empty = Object.keys(summary).length === 0;

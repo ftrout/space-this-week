@@ -20,5 +20,34 @@ export async function writeJson(env: Env, key: string, value: unknown): Promise<
   memo.delete(key);
 }
 
-/** Tests share one module instance; this resets the in-memory copy. */
-export const clearMemo = (): void => memo.clear();
+// Stored photos never change, so the isolate keeps the last few it served.
+const MAX_FILES_HELD = 32;
+const files = new Map<string, ArrayBuffer>();
+
+/** Read a binary value (a stored photo). */
+export async function readBytes(env: Env, key: string): Promise<ArrayBuffer | null> {
+  const held = files.get(key);
+  if (held) return held;
+  const bytes = await env.STW_CACHE.get(key, 'arrayBuffer');
+  if (bytes) {
+    if (files.size >= MAX_FILES_HELD) files.delete(files.keys().next().value!);
+    files.set(key, bytes);
+  }
+  return bytes;
+}
+
+export async function writeBytes(env: Env, key: string, bytes: ArrayBuffer): Promise<void> {
+  await env.STW_CACHE.put(key, bytes);
+}
+
+export async function remove(env: Env, key: string): Promise<void> {
+  await env.STW_CACHE.delete(key);
+  memo.delete(key);
+  files.delete(key);
+}
+
+/** Tests share one module instance; this resets the in-memory copies. */
+export const clearMemo = (): void => {
+  memo.clear();
+  files.clear();
+};

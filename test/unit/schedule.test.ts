@@ -23,8 +23,9 @@ describe('schedule', () => {
       const job = JOBS.find((j) => j.name === jobForSlot(slot));
       return sum + (job?.upstreamCalls ?? 0);
     }, 0);
-    // 8 asteroid runs x 2 calls + 1 Sentry run. Update when a job is added.
-    expect(perDay).toBe(17);
+    // 8 asteroid runs x 2 calls + 1 Sentry run + 12 EONET runs
+    // + 8 EPIC runs x (1 list + at most 6 photos). Update when a job is added.
+    expect(perDay).toBe(16 + 1 + 12 + 56);
   });
 
   it('maps UTC time to slots', () => {
@@ -35,6 +36,8 @@ describe('schedule', () => {
     expect(jobForSlot(0)).toBe('asteroids');
     expect(jobForSlot(18)).toBe('asteroids');
     expect(jobForSlot(143)).toBe('sentry');
+    expect(jobForSlot(2)).toBe('eonet');
+    expect(jobForSlot(5)).toBe('epic');
     expect(jobForSlot(1)).toBeNull();
   });
 });

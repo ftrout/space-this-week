@@ -6,70 +6,24 @@ import {
   type AsteroidsData,
   type SummaryData,
 } from '../../src/shared/types.ts';
-import type { Deps, Env } from '../../src/worker/env.ts';
 import { runScheduled } from '../../src/worker/jobs.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import { handleApi } from '../../src/worker/routes.ts';
-import { FIXTURE_NOW, fixtureText } from './fixtures.ts';
+import { CRON, EONET, EPIC, fakeDeps, fakeEnv, get, JPL, type Reply } from './fake-worker.ts';
+import { FIXTURE_NOW, fixtureBytes, fixtureText } from './fixtures.ts';
 
-const BASE = 'https://jpl.test';
-
-/** An in-memory stand-in for the KV namespace that counts operations. */
-function fakeEnv() {
-  const store = new Map<string, string>();
-  const ops = { get: 0, put: 0 };
-  const env: Env = {
-    JPL_SSD_BASE: BASE,
-    STW_CACHE: {
-      get: async (key) => {
-        ops.get++;
-        const v = store.get(key);
-        return v === undefined ? null : (JSON.parse(v) as unknown);
-      },
-      put: async (key, value) => {
-        ops.put++;
-        store.set(key, value);
-      },
-    },
-  };
-  return { env, store, ops };
-}
-
-type Reply = { status?: number; body: string } | Error;
-
-/** A fetch that answers from a table of URL fragments, and records calls. */
-function fakeDeps(replies: Record<string, Reply>, now = FIXTURE_NOW) {
-  const calls: string[] = [];
-  const deps: Deps = {
-    now: () => new Date(now),
-    fetch: async (input) => {
-      const url = String(input);
-      calls.push(url);
-      // Longest fragment wins, so "pha=true" beats "cad.api".
-      const key = Object.keys(replies)
-        .filter((k) => url.includes(k))
-        .sort((a, b) => b.length - a.length)[0];
-      const reply = key === undefined ? undefined : replies[key];
-      if (reply === undefined) throw new Error(`unexpected fetch: ${url}`);
-      if (reply instanceof Error) throw reply;
-      return new Response(reply.body, { status: reply.status ?? 200 });
-    },
-  };
-  return { deps, calls };
-}
+const BASE = JPL;
 
 const good: Record<string, Reply> = {
   'cad.api': { body: fixtureText('cad/window.json') },
   'pha=true': { body: fixtureText('cad/window-pha.json') },
   'sentry.api': { body: fixtureText('sentry/summary-trimmed.json') },
-};
-const get = async <T>(env: Env, path: string) => {
-  const res = await handleApi(new Request(`https://site.test${path}`), env);
-  return { res, body: (await res.json()) as T };
+  [EONET]: { body: fixtureText('eonet/events-open-30d.json') },
+  [`${EPIC}/api/natural`]: { body: fixtureText('epic/natural.json') },
+  [`${EPIC}/archive`]: { body: fixtureBytes('epic/sample-thumb.jpg') },
 };
 const ASTEROID_SLOT = Date.parse('2026-12-12T03:00:00Z');
 const IDLE_SLOT = Date.parse('2026-12-12T03:10:00Z');
-const CRON = '*/10 * * * *';
 
 beforeEach(() => {
   clearMemo();
@@ -179,9 +133,26 @@ describe('scheduling', () => {
       job: 'asteroids',
     });
     clearMemo();
-    expect(await runScheduled(env, deps, IDLE_SLOT + 1_200_000, CRON)).toMatchObject({ job: null });
-    expect(calls).toHaveLength(3);
-    expect([...store.keys()].sort()).toEqual(Object.values(KV_KEYS).sort());
+    expect(await runScheduled(env, deps, IDLE_SLOT + 1_200_000, CRON)).toMatchObject({
+      job: 'eonet',
+    });
+    clearMemo();
+    expect(await runScheduled(env, deps, IDLE_SLOT + 1_800_000, CRON)).toMatchObject({
+      job: 'epic',
+    });
+    clearMemo();
+    expect(await runScheduled(env, deps, IDLE_SLOT + 3_000_000, CRON)).toMatchObject({ job: null });
+    // 1 Sentry + 2 asteroid + 1 EONET + 1 EPIC list + 6 photos.
+    expect(calls).toHaveLength(11);
+    expect([...store.keys()].sort()).toEqual(
+      [
+        KV_KEYS.asteroids,
+        KV_KEYS.sentry,
+        KV_KEYS.summary,
+        KV_KEYS.earthEvents,
+        KV_KEYS.earthPhotos,
+      ].sort(),
+    );
   });
 
   it('runs a named job through the local test hook, and rejects unknown names', async () => {

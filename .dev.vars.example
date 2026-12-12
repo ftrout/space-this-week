@@ -1,8 +1,8 @@
 # Local secrets for `wrangler dev`. Copy this file to `.dev.vars` (which is
 # git-ignored) and put your own key in it.
 #
-# Not needed for the asteroid tracker (JPL's APIs take no key). It is used by
-# the space weather and picture-of-the-day features.
+# Not needed for the asteroid tracker or the Earth page (JPL, EONET and EPIC
+# take no key). It is used by the space weather and picture-of-the-day features.
 #
 # Get a free key in a minute at https://api.nasa.gov (1,000 requests/hour).
 # DEMO_KEY works for a first run only: it allows about 10 requests an hour
@@ -13,3 +13,5 @@ NASA_API_KEY=DEMO_KEY
 # fallback. Uncomment, restart the dev server, and trigger a refresh
 # (see README, "Trying the stale-data fallback").
 # JPL_SSD_BASE=http://127.0.0.1:9
+# EONET_BASE=http://127.0.0.1:9
+# EPIC_BASE=http://127.0.0.1:9

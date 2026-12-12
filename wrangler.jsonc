@@ -26,6 +26,8 @@
   // (see .dev.vars.example) to exercise the stale-data fallback.
   "vars": {
     "JPL_SSD_BASE": "https://ssd-api.jpl.nasa.gov",
+    "EONET_BASE": "https://eonet.gsfc.nasa.gov",
+    "EPIC_BASE": "https://epic.gsfc.nasa.gov",
   },
 
   "observability": { "enabled": true },
