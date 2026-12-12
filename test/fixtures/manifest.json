@@ -1,0 +1,42 @@
+{
+  "neows/feed.json": {
+    "url": "https://api.nasa.gov/neo/rest/v1/feed?start_date=2026-12-12&end_date=2026-12-18&api_key=SCRUBBED",
+    "recordedAt": "2026-12-12T08:06:31.868Z",
+    "status": 200
+  },
+  "cad/window.json": {
+    "url": "https://ssd-api.jpl.nasa.gov/cad.api?date-min=2026-12-12&date-max=2026-12-19&dist-max=0.5&diameter=true&fullname=true",
+    "recordedAt": "2026-12-12T08:06:32.161Z",
+    "status": 200
+  },
+  "cad/window-pha.json": {
+    "url": "https://ssd-api.jpl.nasa.gov/cad.api?date-min=2026-12-12&date-max=2026-12-19&dist-max=0.5&pha=true",
+    "recordedAt": "2026-12-12T08:06:32.258Z",
+    "status": 200
+  },
+  "eonet/events-open-30d.json": {
+    "url": "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=200",
+    "recordedAt": "2026-12-12T08:06:32.528Z",
+    "status": 200
+  },
+  "epic/natural.json": {
+    "url": "https://epic.gsfc.nasa.gov/api/natural",
+    "recordedAt": "2026-12-12T08:06:32.880Z",
+    "status": 200
+  },
+  "donki/cme-7d.json": {
+    "url": "https://api.nasa.gov/DONKI/CME?startDate=2026-12-05&endDate=2026-12-12&api_key=SCRUBBED",
+    "recordedAt": "2026-12-12T08:06:33.351Z",
+    "status": 200
+  },
+  "swpc/planetary-k-index.json": {
+    "url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+    "recordedAt": "2026-12-12T08:06:33.413Z",
+    "status": 200
+  },
+  "sentry/summary-trimmed.json": {
+    "url": "https://ssd-api.jpl.nasa.gov/sentry.api",
+    "recordedAt": "2026-12-12T08:10:32.824Z",
+    "status": 200
+  }
+}
