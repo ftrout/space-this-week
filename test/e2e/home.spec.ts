@@ -5,6 +5,7 @@ import {
   HEADLINE,
   open,
   PICTURE_HEADLINE,
+  SPACE_NOW,
   stubNasaPictures,
   trackErrors,
   trackOutsideRequests,
@@ -81,6 +82,26 @@ test('home carries the picture headline and links to the gallery', async ({ page
   await expect(page.locator('h1')).toHaveText(PICTURE_HEADLINE);
 });
 
+test('home carries the space station headline and links to the globe', async ({ page }) => {
+  const outside = trackOutsideRequests(page);
+  await open(page, '/', { now: SPACE_NOW });
+  const card = page.locator('#card-iss');
+  await expect(card.locator('.eyebrow')).toHaveText('Space station');
+  await expect(card.locator('[data-headline]')).toHaveText(
+    'The International Space Station is circling the Earth once every 93 minutes. That is 15.5 laps a day.',
+  );
+  await expect(card.locator('[data-freshness]')).toContainText(
+    'Data as of Sat, Dec 12, 2:40 PM EST',
+  );
+  await expect(page.locator('.home__footer')).toContainText('CelesTrak');
+  await expect(page.getByRole('link', { name: 'Space station', exact: true })).toBeVisible();
+  expect(outside).toEqual([]);
+
+  await card.click();
+  await expect(page).toHaveURL(/\/iss$/);
+  await expect(page.locator('h1')).toContainText('The International Space Station is 257 mi above');
+});
+
 test('home explains itself when no data has arrived yet', async ({ page }) => {
   await page.route('**/api/summary', (route) => route.fulfill({ json: { ok: true, summary: {} } }));
   await page.route('**/api/asteroids', (route) =>
@@ -99,14 +120,17 @@ test('home explains itself when no data has arrived yet', async ({ page }) => {
   await expect(page.locator('#card-apod [data-headline]')).toContainText(
     'The picture of the day has not arrived yet',
   );
+  await expect(page.locator('#card-iss [data-headline]')).toContainText(
+    'The space station’s orbit has not arrived yet',
+  );
 });
 
-for (const path of ['/', '/asteroids', '/earth', '/space-weather', '/apod']) {
+for (const path of ['/', '/asteroids', '/earth', '/space-weather', '/apod', '/iss']) {
   test(`${path} is no wider than the screen`, async ({ page }) => {
     await stubNasaPictures(page);
     await open(page, path);
     await expect(page.locator('h1')).not.toBeEmpty();
-    await expect(page.locator('.masthead nav a')).toHaveCount(4);
+    await expect(page.locator('.masthead nav a')).toHaveCount(5);
     // A phone widens its layout to fit a page that spills, so compare with the screen itself.
     const widths = await page.evaluate(() => ({
       page: document.documentElement.scrollWidth,

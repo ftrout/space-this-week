@@ -27,6 +27,7 @@ export async function open(
       localStorage.setItem('stw.tour.earth', 'seen');
       localStorage.setItem('stw.tour.space-weather', 'seen');
       localStorage.setItem('stw.tour.apod', 'seen');
+      localStorage.setItem('stw.tour.iss', 'seen');
     });
   }
   await page.goto(path);
