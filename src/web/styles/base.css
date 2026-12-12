@@ -196,9 +196,25 @@ output {
 /* Masthead: site name, section links, unit switch. */
 .masthead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: 0 var(--space-4);
   min-height: var(--tap);
+}
+/* Words that only fit on a wide screen, and their short form for a phone. */
+.only-narrow {
+  display: none;
+}
+@media (max-width: 479.98px) {
+  .only-wide {
+    display: none;
+  }
+  .only-narrow {
+    display: inline;
+  }
+  .masthead__nav {
+    gap: var(--space-3);
+  }
 }
 .masthead__brand {
   font-weight: var(--weight-heading);
@@ -216,6 +232,7 @@ output {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
+  white-space: nowrap;
   color: var(--color-ink-2);
   text-decoration: none;
 }

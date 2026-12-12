@@ -47,8 +47,17 @@ export function createTourUi(o: {
     if (hadFocus) byId('tour-start').focus();
   }
 
-  const forward = (): void => (index === last ? end() : show(index + 1));
-  const backward = (): void => show(index - 1);
+  // A page builds a new tour when its captions change (units, place). The
+  // earlier one still listens to the same buttons, so nothing here may act
+  // unless this tour is the one on screen.
+  const forward = (): void => {
+    if (index < 0) return;
+    if (index === last) end();
+    else show(index + 1);
+  };
+  const backward = (): void => {
+    if (index > 0) show(index - 1);
+  };
 
   next.addEventListener('click', forward);
   back.addEventListener('click', backward);

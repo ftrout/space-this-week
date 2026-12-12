@@ -43,6 +43,13 @@ async function start(): Promise<void> {
     'The list of natural events has not arrived yet. Please check back shortly.',
   );
 
+  fillCard(
+    byId('card-space-weather'),
+    summary.spaceWeather,
+    'NOAA and NASA',
+    'Space weather data has not arrived yet. Please check back shortly.',
+  );
+
   // The backdrop is decoration: load it last, and skip it without WebGL.
   if (!hasWebGL()) return;
   const loaded = await loadFeature<AsteroidsData>('/api/asteroids');

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" class="page-space-weather has-views">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Space weather · Space This Week</title>
+    <meta
+      name="description"
+      content="This week’s eruptions on the Sun in 3D, whether any is heading for Earth, the Kp index from NOAA, and the chance of seeing aurora tonight from where you are."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/api/space-weather/kp" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/api/space-weather/eruptions" as="fetch" crossorigin="anonymous" />
+    <script type="module" src="/space-weather/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#aurora">Skip to the aurora chance for tonight</a>
+
+    <div class="app">
+      <header class="masthead">
+        <a class="masthead__brand" href="/">Space This Week</a>
+        <nav class="masthead__nav" aria-label="Sections">
+          <a href="/asteroids">Asteroids</a>
+          <a href="/earth">Earth</a>
+          <a href="/space-weather" aria-label="Space weather" aria-current="page"
+            ><span class="only-wide">Space weather</span><span class="only-narrow">Weather</span></a
+          >
+        </nav>
+      </header>
+
+      <main class="hero">
+        <p class="eyebrow">Space weather · Sun and aurora</p>
+        <h1 class="hero__headline" id="headline" aria-live="polite">
+          Checking the Sun and Earth’s magnetic field…
+        </h1>
+        <p class="freshness" id="freshness">&nbsp;</p>
+        <p class="hero__note" id="timezone-note">&nbsp;</p>
+      </main>
+
+      <section
+        class="scene"
+        id="scene"
+        tabindex="0"
+        role="group"
+        aria-label="3D view of this week’s eruptions travelling from the Sun towards Earth’s orbit"
+        aria-describedby="scene-description"
+      >
+        <div class="scene__labels" id="scene-labels" aria-hidden="true"></div>
+        <p class="scene__note" id="legend" aria-hidden="true"></p>
+        <p class="sr-only" id="scene-description"></p>
+        <div class="scene__fallback flat" id="scene-fallback"></div>
+
+        <aside class="tour glass" id="tour" hidden aria-label="Guided tour">
+          <p class="eyebrow" id="tour-label"></p>
+          <p class="tour__caption" id="tour-caption" aria-live="polite"></p>
+          <div class="tour__controls">
+            <div class="tour__dots" id="tour-dots" aria-hidden="true"></div>
+            <button class="btn tour__skip" id="tour-skip" type="button">Skip</button>
+            <button class="btn" id="tour-back" type="button">Back</button>
+            <button class="btn btn--primary" id="tour-next" type="button">Next</button>
+          </div>
+        </aside>
+      </section>
+
+      <div class="viewbar">
+        <fieldset class="segmented glass" id="view" aria-label="View">
+          <label><input type="radio" name="view" value="sun" checked />Sun to Earth</label>
+          <label><input type="radio" name="view" value="aurora" />Aurora tonight</label>
+        </fieldset>
+      </div>
+
+      <div class="timeline glass" role="group" aria-label="Timeline">
+        <button
+          class="timeline__play"
+          id="play"
+          type="button"
+          aria-pressed="false"
+          aria-label="Play"
+        >
+          <svg data-icon="play" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 2.5v11l9-5.5z" />
+          </svg>
+          <svg data-icon="pause" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+          </svg>
+        </button>
+        <div class="timeline__track">
+          <input id="scrub" type="range" min="0" max="1" step="1" value="1" aria-label="Time" />
+          <div class="timeline__days" id="timeline-days" aria-hidden="true">&nbsp;</div>
+        </div>
+        <div class="timeline__readout">
+          <output class="timeline__clock" id="clock" for="scrub"></output>
+          <button class="timeline__now" id="now" type="button">Now</button>
+        </div>
+      </div>
+
+      <aside class="panel glass" aria-label="Aurora chance, Kp index and eruptions">
+        <div class="panel__toolbar">
+          <button class="btn" id="tour-start" type="button" hidden>Take the tour</button>
+          <fieldset class="segmented" id="units" aria-label="Units">
+            <label><input type="radio" name="units" value="metric" />km</label>
+            <label><input type="radio" name="units" value="imperial" />mi</label>
+          </fieldset>
+        </div>
+
+        <p class="sr-only" id="status" role="status"></p>
+
+        <section class="aurora" id="aurora" tabindex="-1" aria-labelledby="aurora-title">
+          <p class="eyebrow" id="aurora-eyebrow">Aurora chance tonight</p>
+          <h2 class="aurora__answer" id="aurora-title">Working it out…</h2>
+          <p class="aurora__reason" id="aurora-reason"></p>
+          <p class="aurora__facts" id="aurora-facts"></p>
+          <p class="aurora__caveat" id="aurora-caveat"></p>
+
+          <form class="place" id="place-form" autocomplete="off">
+            <label class="place__label" for="place-input">Place</label>
+            <div class="place__row">
+              <input
+                class="place__input"
+                id="place-input"
+                name="place"
+                type="text"
+                list="place-options"
+                spellcheck="false"
+                enterkeyhint="done"
+                aria-describedby="place-note"
+              />
+              <button class="btn" id="place-locate" type="button">Use my location</button>
+            </div>
+            <datalist id="place-options"></datalist>
+            <p class="place__note" id="place-note"></p>
+          </form>
+          <div id="aurora-explain"></div>
+        </section>
+
+        <section class="kp" id="kp" aria-labelledby="kp-title">
+          <h2 class="listing__title" id="kp-title">Kp index</h2>
+          <p class="kp__now" id="kp-now"></p>
+          <div class="kp__chart" id="kp-chart"></div>
+          <p class="freshness" id="kp-freshness"></p>
+          <div id="kp-explain"></div>
+        </section>
+
+        <div id="detail"></div>
+
+        <section class="listing" id="eruptions" tabindex="-1" aria-labelledby="eruptions-title">
+          <div class="listing__head">
+            <h2 class="listing__title" id="eruptions-title">Eruptions on the Sun</h2>
+          </div>
+          <p class="freshness" id="eruptions-freshness"></p>
+          <p class="listing__note" id="list-note" hidden></p>
+          <ul class="listing__list" id="eruption-list"></ul>
+        </section>
+
+        <footer class="panel__footer">
+          <div id="glossary"></div>
+          <p class="credits">
+            This page is for general interest, not an official forecast. NASA’s eruption data is
+            research-quality, and
+            <a href="https://www.swpc.noaa.gov/" rel="noopener"
+              >NOAA’s Space Weather Prediction Center</a
+            >
+            is the official source of space weather forecasts and alerts for the United States (<a
+              href="https://ccmc.gsfc.nasa.gov/tools/DONKI/"
+              rel="noopener"
+              >NASA’s own note</a
+            >).
+          </p>
+          <p class="credits" id="credits"></p>
+          <p class="credits">
+            Open source on <a href="https://github.com/" id="repo-link">GitHub</a>. Not affiliated
+            with NASA or NOAA.
+          </p>
+        </footer>
+      </aside>
+    </div>
+    <noscript>
+      <p style="padding: 16px">
+        This page needs JavaScript to load the Kp index from NOAA and the list of eruptions from
+        NASA.
+      </p>
+    </noscript>
+  </body>
+</html>

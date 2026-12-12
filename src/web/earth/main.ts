@@ -236,6 +236,10 @@ async function start(): Promise<void> {
       scene?.flyTo(id);
       // Move focus to the detail so keyboard and screen-reader users land on it.
       byId('detail-name').focus({ preventScroll: WIDE.matches });
+      // A wide screen's panel scrolls by itself: bring the detail to the top of it.
+      if (WIDE.matches) {
+        detailEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      }
     } else if (from === 'scene' && !WIDE.matches) {
       // On a phone the detail sits below the scene: bring it into view.
       detailEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });

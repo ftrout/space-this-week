@@ -29,6 +29,10 @@
           <nav class="masthead__nav" aria-label="Sections">
             <a href="/asteroids">Asteroids</a>
             <a href="/earth">Earth</a>
+            <a href="/space-weather" aria-label="Space weather"
+              ><span class="only-wide">Space weather</span
+              ><span class="only-narrow">Weather</span></a
+            >
           </nav>
         </header>
         <main class="home__intro">
@@ -53,15 +57,23 @@
             <p class="freshness" data-freshness></p>
             <p class="headline-card__more">See them on the globe →</p>
           </a>
+          <a class="headline-card glass" href="/space-weather" id="card-space-weather">
+            <p class="eyebrow">Space weather</p>
+            <p class="headline-card__text" data-headline>Checking the Sun…</p>
+            <p class="freshness" data-freshness></p>
+            <p class="headline-card__more">See your aurora chance tonight →</p>
+          </a>
           <div class="headline-card headline-card--soon glass">
             <p class="eyebrow">Coming next</p>
-            <p>Space weather · Picture of the day</p>
+            <p>Picture of the day</p>
           </div>
         </section>
         <footer class="home__footer">
           <p class="credits">
             Asteroid data: <a href="https://cneos.jpl.nasa.gov/ca/">NASA/JPL-Caltech</a>. Earth
-            events: <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>. Open source on
+            events: <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>. Space weather:
+            <a href="https://ccmc.gsfc.nasa.gov/tools/DONKI/">NASA DONKI</a> and
+            <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Open source on
             <a href="https://github.com/" id="repo-link">GitHub</a>. Not affiliated with NASA.
           </p>
         </footer>

@@ -1,0 +1,320 @@
+/* Space weather: the aurora answer, the place picker, the Kp chart, and the
+   2D pictures shown without WebGL. */
+
+/* --- Scene key ------------------------------------------------------------ */
+.scene__key--bright {
+  color: var(--color-ink);
+}
+/* On the globe the ring marks the visitor's place: give it a centre dot. */
+.view-aurora .scene-marker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: var(--color-select);
+}
+
+/* --- Aurora chance tonight -------------------------------------------------- */
+.aurora {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  scroll-margin-top: calc(var(--timeline-height) + var(--space-10));
+}
+.aurora__answer {
+  font-size: var(--text-headline);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+}
+.aurora__answer[data-level='good'],
+.aurora__answer[data-level='possible'] {
+  color: var(--color-select);
+}
+.aurora__reason {
+  font-size: var(--text-md);
+  font-weight: var(--weight-light);
+}
+.aurora__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.aurora__facts:empty,
+.aurora__caveat:empty {
+  display: none;
+}
+.aurora__caveat {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+/* --- Place picker ----------------------------------------------------------- */
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.place__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+.place__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.place__input {
+  flex: 1 1 var(--place-input-min);
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: var(--hairline-width) solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--fill-hover);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-md);
+}
+.place__input:hover {
+  background: var(--fill-active);
+}
+/* The browser's own arrow for a list of suggestions is dark on dark. */
+.place__input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+.place__note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.linklike {
+  display: inline;
+  padding: 0;
+  color: var(--color-ink);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-0);
+}
+
+/* --- Kp index ---------------------------------------------------------------- */
+.kp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.kp__now {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-light);
+}
+.kp__now:empty {
+  display: none;
+}
+.kp__value {
+  font-family: var(--font-mono);
+  font-size: var(--text-display);
+  font-weight: var(--weight-body);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.kp__value--storm {
+  color: var(--color-hazard);
+}
+.kpchart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.kpchart text {
+  font-family: var(--font-mono);
+  font-size: var(--text-figure);
+  fill: var(--color-ink-2);
+}
+.kpchart__grid,
+.kpchart__tick {
+  stroke: var(--hairline);
+  stroke-width: var(--hairline-width);
+}
+.kpchart__bar {
+  fill: var(--color-ink);
+}
+/* Forecast bars are outlines, so the difference does not rest on color. */
+.kpchart__bar--forecast {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: var(--hairline-width);
+}
+.kpchart__bar--storm {
+  fill: var(--color-hazard);
+}
+.kpchart__bar--forecast.kpchart__bar--storm {
+  fill: none;
+  stroke: var(--color-hazard);
+}
+.kpchart__need {
+  stroke: var(--color-select);
+  stroke-width: var(--hairline-width);
+  stroke-dasharray: var(--space-1) var(--space-1);
+}
+.kpchart text.kpchart__need-label {
+  fill: var(--color-select);
+}
+.kpchart__now {
+  stroke: var(--color-ink-2);
+  stroke-width: var(--hairline-width);
+}
+.kpchart__cursor {
+  stroke: var(--color-ink);
+  stroke-width: var(--stroke-select);
+}
+.kpchart__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.kpchart__swatch {
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-left: var(--space-2);
+  background: var(--color-ink);
+}
+.kpchart__swatch:first-child {
+  margin-left: 0;
+}
+.kpchart__swatch--forecast {
+  background: none;
+  border: var(--hairline-width) solid var(--color-ink-2);
+}
+.kpchart__swatch--storm {
+  background: var(--color-hazard);
+}
+.kptable {
+  max-height: var(--table-max);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+}
+.kptable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.kptable th,
+.kptable td {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border-bottom: var(--hairline-width) solid var(--hairline);
+  text-align: left;
+  font-weight: var(--weight-body);
+}
+.kptable th {
+  color: var(--color-ink-2);
+}
+
+/* --- Eruption list ------------------------------------------------------------ */
+/* The dot travels with the date, so a label wrapping below never strands it. */
+.page-space-weather .entry__name::before {
+  display: none;
+}
+.entry__when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.entry__when::before {
+  content: '';
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.entry--dim .entry__when::before {
+  background: var(--color-ink-2);
+}
+.entry[aria-pressed='true'] .entry__when::before {
+  background: var(--color-select);
+}
+.listing__note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+#detail:empty {
+  display: none;
+}
+
+/* --- No-WebGL views ------------------------------------------------------------- */
+.flat svg {
+  display: block;
+  width: 100%;
+  max-width: var(--flat-max);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.flat__orbit {
+  fill: none;
+  stroke: var(--hairline);
+  stroke-width: var(--hairline-width);
+}
+.flat__body {
+  fill: var(--color-ink);
+}
+.flat__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-figure);
+  fill: var(--color-ink);
+}
+.flat__shell {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: var(--stroke-icon);
+  stroke-linecap: round;
+}
+.flat__shell--bright {
+  stroke: var(--color-ink);
+}
+.flat__shell--select {
+  stroke: var(--color-select);
+}
+.flat__band {
+  fill: var(--color-ink);
+  fill-opacity: var(--scene-ring-opacity);
+  stroke: var(--color-ink);
+  stroke-width: var(--hairline-width);
+}
+.flat__reach {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: var(--hairline-width);
+  stroke-dasharray: var(--space-1) var(--space-1);
+}
+.flat__place {
+  fill: none;
+  stroke: var(--color-select);
+  stroke-width: var(--stroke-select);
+}
+.flat__place-dot {
+  fill: var(--color-select);
+}
+.page-space-weather.view-aurora .flat svg {
+  max-width: none;
+}
