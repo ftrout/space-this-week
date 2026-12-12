@@ -5,6 +5,11 @@
  *
  * Palette rule: ink, secondary, selection cyan, hazard coral. No other
  * accent colors.
+ *
+ * The only literals allowed elsewhere, because CSS gives no alternative:
+ * the 960px breakpoint in @media rules (custom properties do not work
+ * there), the 1px box of the visually-hidden pattern, and the theme-color
+ * meta tag in each HTML file (keep it equal to --color-bg).
  */
 :root {
   /* Color */
@@ -53,6 +58,7 @@
   --leading-tight: 1.12;
   --leading-snug: 1.3;
   --leading-body: 1.5;
+  --text-figure: 11px; /* text inside SVG drawings, which do not scale with rem */
   --text-xs: 0.6875rem;
   --text-sm: 0.8125rem;
   --text-md: 0.9375rem;
@@ -62,6 +68,7 @@
   --text-display: clamp(2rem, 1.2rem + 3.6vw, 3.5rem);
 
   /* Space */
+  --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -81,7 +88,18 @@
   --timeline-height: 56px;
   --timeline-max: 720px;
   --hero-max: 34rem;
+  --tour-max: 26rem;
+  --home-intro-max: 44rem;
+  --home-max: 64rem;
+  --home-card-min: 20rem;
+  --flyby-row-size: 3.75rem; /* estimated height of a list row before it is drawn */
   --tap: 44px;
+  --hairline-width: 1px;
+  --stroke-select: 1.5px; /* ring around the selected asteroid */
+  --track-height: 2px; /* timeline slider track */
+  --halo-sm: 4px; /* dark glow that keeps text readable over the scene */
+  --halo-md: 8px;
+  --halo-lg: 12px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-pill: 999px;
@@ -96,10 +114,8 @@
   --focus-offset: 2px;
 
   /* Stacking */
-  --flyby-row-size: 3.75rem; /* estimated height of a list row before it is drawn */
-
   --z-scene: 0;
-  --z-scene-note: 1; /* legend above the scene fades */
+  --z-scene-note: 1; /* labels and legend sit above the scene fades */
   --z-chrome: 10;
   --z-timeline: 20;
   --z-tour: 30;

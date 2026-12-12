@@ -25,7 +25,7 @@
   display: grid;
   gap: var(--space-2);
   pointer-events: none;
-  text-shadow: 0 0 12px var(--color-bg);
+  text-shadow: 0 0 var(--halo-lg) var(--color-bg);
 }
 .hero__headline {
   font-size: var(--text-headline);
@@ -73,6 +73,7 @@
 }
 .scene__labels {
   position: absolute;
+  z-index: var(--z-scene-note); /* above the scene fades, below the legend */
   inset: 0;
   overflow: hidden;
   pointer-events: none;
@@ -89,8 +90,8 @@
   white-space: nowrap;
   will-change: transform;
   text-shadow:
-    0 0 4px var(--color-bg),
-    0 0 8px var(--color-bg);
+    0 0 var(--halo-sm) var(--color-bg),
+    0 0 var(--halo-md) var(--color-bg);
 }
 .scene-label--body {
   color: var(--color-ink);
@@ -112,7 +113,7 @@
   width: var(--space-6);
   height: var(--space-6);
   margin: calc(-1 * var(--space-3)) 0 0 calc(-1 * var(--space-3));
-  border: 1.5px solid var(--color-select);
+  border: var(--stroke-select) solid var(--color-select);
   border-radius: 50%;
   will-change: transform;
 }
@@ -130,7 +131,11 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-ink-2);
-  text-shadow: 0 0 6px var(--color-bg);
+  /* A black plate, invisible on the black sky, so nothing shows through the text. */
+  margin-left: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
 }
 .scene__key {
   display: inline-flex;
@@ -236,7 +241,7 @@
 .timeline__days span {
   flex: 1;
   text-align: center;
-  border-left: 1px solid var(--hairline);
+  border-left: var(--hairline-width) solid var(--hairline);
 }
 .timeline__days span:first-child {
   border-left: 0;
@@ -251,7 +256,7 @@
   cursor: pointer;
 }
 .timeline input[type='range']::-webkit-slider-runnable-track {
-  height: 2px;
+  height: var(--track-height);
   background: linear-gradient(
     to right,
     var(--color-ink) var(--progress, 0%),
@@ -259,11 +264,11 @@
   );
 }
 .timeline input[type='range']::-moz-range-track {
-  height: 2px;
+  height: var(--track-height);
   background: var(--hairline);
 }
 .timeline input[type='range']::-moz-range-progress {
-  height: 2px;
+  height: var(--track-height);
   background: var(--color-ink);
 }
 .timeline input[type='range']::-webkit-slider-thumb {
@@ -271,7 +276,7 @@
   appearance: none;
   width: var(--space-4);
   height: var(--space-4);
-  margin-top: -7px;
+  margin-top: calc((var(--track-height) - var(--space-4)) / 2);
   border: 0;
   border-radius: 50%;
   background: var(--color-ink);
@@ -306,7 +311,7 @@
   grid-area: now;
   min-height: var(--space-6);
   padding: 0 var(--space-2);
-  border: 1px solid var(--glass-border);
+  border: var(--hairline-width) solid var(--glass-border);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -333,7 +338,7 @@
   display: grid;
   gap: var(--space-3);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--hairline);
+  border-top: var(--hairline-width) solid var(--hairline);
 }
 
 /* --- Tour card ----------------------------------------------------------- */
@@ -438,7 +443,7 @@
     grid-area: readout;
     display: grid;
     justify-items: end;
-    gap: 2px;
+    gap: var(--space-0);
     text-align: right;
   }
   .timeline__clock,
@@ -474,7 +479,7 @@
     left: var(--space-6);
     right: auto;
     bottom: calc(var(--timeline-height) + var(--space-10) + var(--space-8));
-    width: min(26rem, calc(100vw - var(--panel-width) - 3 * var(--space-6)));
+    width: min(var(--tour-max), calc(100vw - var(--panel-width) - 3 * var(--space-6)));
   }
   .no-webgl .app {
     display: flex;

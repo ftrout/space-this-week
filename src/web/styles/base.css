@@ -95,7 +95,7 @@ output {
 
 .glass {
   background: var(--glass-fill);
-  border: 1px solid var(--glass-border);
+  border: var(--hairline-width) solid var(--glass-border);
   border-radius: var(--glass-radius);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
@@ -149,8 +149,8 @@ output {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border: 1px solid var(--hairline);
+  padding: var(--space-0) var(--space-2);
+  border: var(--hairline-width) solid var(--hairline);
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
@@ -174,7 +174,7 @@ output {
   gap: var(--space-2);
   min-height: var(--tap);
   padding: 0 var(--space-4);
-  border: 1px solid var(--glass-border);
+  border: var(--hairline-width) solid var(--glass-border);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   transition: background var(--dur-fast) var(--ease);
@@ -227,8 +227,8 @@ output {
 /* Two-option switch (km / mi). Native radios underneath, so it is keyboard friendly. */
 .segmented {
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--glass-border);
+  padding: var(--space-0);
+  border: var(--hairline-width) solid var(--glass-border);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -270,7 +270,7 @@ output {
 .freshness--stale {
   max-width: var(--hero-max);
   padding: var(--space-3);
-  border: 1px solid var(--hairline);
+  border: var(--hairline-width) solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--glass-fill);
   -webkit-backdrop-filter: blur(var(--glass-blur));
@@ -288,7 +288,7 @@ output {
 
 /* Plain-language explainer that opens in place. */
 .explain {
-  border-top: 1px solid var(--hairline);
+  border-top: var(--hairline-width) solid var(--hairline);
 }
 .explain summary {
   display: flex;

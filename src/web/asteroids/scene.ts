@@ -78,6 +78,8 @@ const FOV = 45;
 const MAX_PIXEL_RATIO = 2;
 /** Scenes narrower than this get the smaller Earth map. */
 const EARTH_MAP_WIDE_PX = 960;
+/** Degrees the outermost ring label is turned away from the camera line. */
+const RING_LABEL_SWING = -38;
 /** Everything we draw fits inside this radius (the farthest flyby, plus air). */
 const WORLD_RADIUS = logRadius(FLYBY_MAX_DISTANCE_AU * AU_KM) + 0.4;
 const MOON_SCENE_RADIUS = 0.2;
@@ -430,7 +432,9 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
     addLabel('Earth', 'scene-label--body', (v) => v.set(0, EARTH_SCENE_RADIUS * 1.05, 0));
     addLabel('Moon', 'scene-label--body', (v) => v.copy(moon.position));
     RING_LD.forEach((ld, i) => {
-      const a = 62 * DEG; // toward the camera in the opening view, clear of the headline
+      // Toward the camera in the opening view, so they sit below Earth, clear of
+      // the headline. The outermost one is swung to the side, clear of the legend.
+      const a = (62 + (i === RING_LD.length - 1 ? RING_LABEL_SWING : 0)) * DEG;
       const r = ringRadii[i]!;
       addLabel(i === 0 ? '1 LD · the Moon’s distance' : `${ld} LD`, '', (v) =>
         v.set(Math.cos(a) * r, 0, Math.sin(a) * r),

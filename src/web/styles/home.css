@@ -25,8 +25,8 @@
 .home__intro {
   display: grid;
   gap: var(--space-3);
-  max-width: 44rem;
-  text-shadow: 0 0 12px var(--color-bg);
+  max-width: var(--home-intro-max);
+  text-shadow: 0 0 var(--halo-lg) var(--color-bg);
   pointer-events: none;
 }
 .home__title {
@@ -40,8 +40,8 @@
 .headlines {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  max-width: 64rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--home-card-min)), 1fr));
+  max-width: var(--home-max);
 }
 .headline-card {
   display: grid;
@@ -74,7 +74,7 @@ a.headline-card:hover {
 .home__footer {
   display: grid;
   gap: var(--space-2);
-  max-width: 64rem;
+  max-width: var(--home-max);
 }
 
 @media (min-width: 960px) {
