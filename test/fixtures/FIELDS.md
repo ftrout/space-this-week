@@ -261,3 +261,37 @@ since the move: `date` and `count` ignored (#181), a NASA logo returned in place
 NASA's notice links its full guide at a Notion address that could not be read by our tools.
 The APOD site itself (<https://science.nasa.gov/apod/>) links an RSS feed,
 <https://science.nasa.gov/feed/apod-basic/>, which has not been fetched or assessed yet.
+
+## NASA APOD RSS feed — `apod/feed.xml`
+
+`GET https://science.nasa.gov/feed/apod-basic/` (no key). Recorded 2026-12-12: HTTP 200, 406 KB,
+RSS 2.0 with an `apod:` namespace, **30 items, one per day, newest first** (12 Dec back to 13 Nov).
+Linked from the APOD site's own menu as "RSS". We found no documentation for it, so everything
+below is read from the recording, and a parameter for older days is not known.
+
+| Field (per `<item>`)                   | Example                                             | Notes                                                                          |
+| -------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `title`                                | `Phaethon&#039;s Brood`                             | Entity-encoded                                                                 |
+| `link`, `guid`, `apod:url`             | `https://science.nasa.gov/image-article/apod-2026…` | All three are the day's page at NASA. None is the picture                      |
+| `pubDate`                              | `Sat, 12 Dec 2026 05:05:00 +0000`                   | 05:05 UTC every day in the recording. The APOD date is this date               |
+| `apod:hdurl`                           | `https://assets.science.nasa.gov/content/dam/…jpg`  | Full-size picture: 29 JPEG, 1 PNG. On a video day it is a still frame          |
+| `apod:credit`                          | `<a href="mailto:…">Mikiya Sato</a> ( <a …>…</a> )` | HTML in CDATA, with links and sometimes `mailto:`. Must be sanitized           |
+| `apod:copyright`                       | same as `apod:credit`                               | **Identical to the credit in all 30 items**, NASA's own pictures included      |
+| `apod:alt`                             | `A field of stars is in the background…`            | Plain text, in all 30. `apod:primary_image_alt` is the same, in 27             |
+| `apod:explanation`, `description`      | `<strong>Explanation:</strong> Based on its…`       | The same HTML in both; 700 to 1,200 characters of text, with links             |
+| `content:encoded`                      | a whole HTML page                                   | Holds `<video><source src="…mp4" type="video/mp4">` on video days (3 of 30)    |
+| `apod:discussion`                      | `https://asterisk.apod.com/discuss_apod.php?date=…` | Not used                                                                       |
+
+What this means for us:
+
+- **The feed cannot tell us which pictures are in the public domain.** Every page says "Image
+  Credit & Copyright", and the copyright field repeats the credit even for NASA's own pictures.
+- A video day is known only by the `<video>` element in `content:encoded`; there is no media-type
+  field. The three in the recording are MP4 files on NASA's server, not YouTube or Vimeo embeds.
+- NASA's page for a day loads the picture through a resizer on the same server:
+  `https://assets.science.nasa.gov/dynamicimage/assets/<path after /content/dam/>?w=1024&h=1024&fit=clip`
+  (seen with widths from 50 to 1590). The feed's own `content:encoded` uses that address without
+  parameters.
+- Headers seen on the picture, the resized picture, a video and a still (HEAD, 2026-12-12):
+  `Access-Control-Allow-Origin: *`, `Cache-Control: max-age=43200`. Sizes: the day's full picture
+  657 KB, a video 1.1 MB, its still 10 KB.

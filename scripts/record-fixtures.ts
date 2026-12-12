@@ -48,6 +48,8 @@ interface Target {
   url: string | (() => string);
   /** Saved byte for byte, not parsed as JSON (an image). */
   binary?: boolean;
+  /** Saved as text without the JSON check (an XML feed). */
+  text?: boolean;
   /** Optional shrink step for very large responses. Must keep the real shape. */
   trim?: (body: string) => string;
 }
@@ -136,6 +138,13 @@ const targets: Target[] = [
     file: 'apod/range-30d.json',
     url: `https://api.nasa.gov/planetary/apod?start_date=${day(-29)}&end_date=${today}&api_key=${key}`,
   },
+  {
+    // The APOD site's own RSS feed. No key.
+    id: 'apod-feed',
+    file: 'apod/feed.xml',
+    url: 'https://science.nasa.gov/feed/apod-basic/',
+    text: true,
+  },
 ];
 
 const scrub = (text: string): string => {
@@ -170,7 +179,7 @@ for (const t of selected) {
     mkdirSync(dirname(out), { recursive: true });
     if (t.binary) writeFileSync(out, bytes);
     else {
-      JSON.parse(body); // must be JSON, whatever the Content-Type claims
+      if (!t.text) JSON.parse(body); // must be JSON, whatever the Content-Type claims
       writeFileSync(out, scrub(t.trim ? t.trim(body) : body));
     }
     manifest[t.file] = {
