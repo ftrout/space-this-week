@@ -181,6 +181,39 @@
   display: none;
 }
 
+/* The flat world map both Earth views fall back to without WebGL. */
+.flatmap__sea {
+  fill: var(--scene-ocean);
+  stroke: var(--hairline);
+}
+.flatmap__land {
+  fill: var(--scene-land);
+  stroke: var(--scene-coast);
+  stroke-width: var(--stroke-coast);
+}
+
+/* --- View switch, on pages with two views (html.has-views) ---------------- */
+.viewbar {
+  display: flex;
+  justify-content: center;
+}
+.viewbar .segmented {
+  flex: 1;
+  /* It floats over the scene on wide screens, so it gets the glass treatment. */
+  border-radius: var(--radius-pill);
+}
+.viewbar label {
+  flex: 1;
+  justify-content: center;
+  min-height: var(--space-10);
+  padding: 0 var(--space-4);
+  white-space: nowrap;
+}
+.viewbar label:has(input:disabled) {
+  color: var(--color-ink-2);
+  cursor: default;
+}
+
 /* --- Timeline: a glass pill with a white play button --------------------- */
 .timeline {
   position: sticky;
@@ -473,6 +506,12 @@
     scrollbar-width: thin;
     scrollbar-color: var(--hairline) transparent;
   }
+  /* Nothing sticks to the top of the panel, so its parts scroll right up to its padding. */
+  .panel > #detail,
+  .panel > .listing,
+  .panel > .aurora {
+    scroll-margin-top: var(--space-5);
+  }
   .tour {
     position: fixed;
     top: auto;
@@ -480,6 +519,26 @@
     right: auto;
     bottom: calc(var(--timeline-height) + var(--space-10) + var(--space-8));
     width: min(var(--tour-max), calc(100vw - var(--panel-width) - 3 * var(--space-6)));
+  }
+  /* The view switch sits just above the timeline; the legend and tour move up a row. */
+  .viewbar {
+    position: fixed;
+    z-index: var(--z-chrome);
+    left: var(--space-6);
+    bottom: calc(var(--timeline-height) + var(--space-10));
+  }
+  .has-views .scene__note {
+    bottom: calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-3));
+  }
+  .has-views .tour {
+    bottom: calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-10));
+  }
+  .no-webgl .viewbar {
+    position: static;
+    justify-content: flex-start;
+  }
+  .no-webgl .viewbar .segmented {
+    flex: none;
   }
   .no-webgl .app {
     display: flex;

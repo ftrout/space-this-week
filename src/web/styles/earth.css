@@ -1,21 +1,4 @@
-/* Earth right now: the view switch, the photo, event symbols and the 2D map. */
-
-/* --- Live globe / Latest photo switch ------------------------------------ */
-.viewbar {
-  display: flex;
-  justify-content: center;
-}
-.viewbar .segmented {
-  flex: 1;
-}
-.viewbar label {
-  flex: 1;
-  justify-content: center;
-}
-.viewbar label:has(input:disabled) {
-  color: var(--color-ink-2);
-  cursor: default;
-}
+/* Earth right now: the photo, event symbols and the 2D map. */
 
 /* --- The photo ----------------------------------------------------------- */
 .photo {
@@ -123,15 +106,6 @@
   height: auto;
   overflow: visible;
 }
-.flatmap__sea {
-  fill: var(--scene-ocean);
-  stroke: var(--hairline);
-}
-.flatmap__land {
-  fill: var(--scene-land);
-  stroke: var(--scene-coast);
-  stroke-width: 0.5;
-}
 .flatmap__mark {
   color: var(--color-ink);
 }
@@ -143,41 +117,9 @@
 }
 
 @media (min-width: 960px) {
-  /* The switch sits just above the timeline; the legend and tour move up a row. */
-  .viewbar {
-    position: fixed;
-    z-index: var(--z-chrome);
-    left: var(--space-6);
-    bottom: calc(var(--timeline-height) + var(--space-10));
-  }
-  .page-earth .scene__note {
-    bottom: calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-3));
-  }
-  .page-earth .tour {
-    bottom: calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-10));
-  }
   .photo {
     padding: calc(var(--text-overlap, var(--photo-top-share)) + var(--space-3))
       calc(var(--panel-width) + var(--edge) + var(--space-6))
       calc(var(--timeline-height) + var(--space-10) + var(--tap) + var(--space-10)) var(--space-6);
   }
-  .no-webgl .viewbar {
-    position: static;
-    justify-content: flex-start;
-  }
-  .no-webgl .viewbar .segmented {
-    flex: none;
-  }
-}
-
-/* The switch floats over the scene on wide screens, so it gets the glass treatment. */
-.viewbar .segmented {
-  border-radius: var(--radius-pill);
-}
-.viewbar label {
-  min-height: var(--space-10);
-  padding: 0 var(--space-4);
-}
-.viewbar label {
-  white-space: nowrap;
 }

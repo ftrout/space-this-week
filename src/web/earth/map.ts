@@ -1,10 +1,9 @@
 // The picture shown when WebGL is not available: a flat world map with the
 // same markers. The list below carries the same data in full.
-import landTopology from 'world-atlas/land-110m.json';
 import { countByCategory, isHurricaneStrength } from '../../shared/earth.ts';
 import type { EarthEvent } from '../../shared/types.ts';
 import { h, s } from '../lib/dom.ts';
-import { decodeRings, type Topology } from '../lib/topo.ts';
+import { flatLandPath } from '../lib/flat-land.ts';
 import { iconKind, iconShape } from './icons.ts';
 
 const W = 720;
@@ -13,17 +12,7 @@ const x = (lon: number): number => ((lon + 180) / 360) * W;
 const y = (lat: number): number => ((90 - lat) / 180) * H;
 
 let landPath: string | null = null;
-function land(): string {
-  landPath ??= decodeRings(landTopology as unknown as Topology, 'land')
-    .map(
-      (ring) =>
-        ring
-          .map(([lon, lat], i) => `${i ? 'L' : 'M'}${x(lon).toFixed(1)} ${y(lat).toFixed(1)}`)
-          .join('') + 'Z',
-    )
-    .join('');
-  return landPath;
-}
+const land = (): string => (landPath ??= flatLandPath(W, H));
 
 export function renderFlatMap(
   el: HTMLElement,
