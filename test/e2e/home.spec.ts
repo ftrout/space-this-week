@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { EARTH_HEADLINE, expectSceneRendered, HEADLINE, open, trackErrors } from './helpers.ts';
+import {
+  EARTH_HEADLINE,
+  expectSceneRendered,
+  HEADLINE,
+  open,
+  PICTURE_HEADLINE,
+  stubNasaPictures,
+  trackErrors,
+  trackOutsideRequests,
+} from './helpers.ts';
 
 test('home shows this week’s headline over a live scene, with no console errors', async ({
   page,
@@ -51,6 +60,27 @@ test('home carries the space weather headline and links to the page', async ({ p
   await expect(page.locator('h1')).toContainText('The Sun launched 15 eruptions in 7 days.');
 });
 
+test('home carries the picture headline and links to the gallery', async ({ page }) => {
+  // The home page itself loads nothing from NASA: only the gallery does.
+  const outside = trackOutsideRequests(page);
+  await open(page, '/');
+  const card = page.locator('#card-apod');
+  await expect(card.locator('.eyebrow')).toHaveText('Picture of the day');
+  await expect(card.locator('[data-headline]')).toHaveText(PICTURE_HEADLINE);
+  await expect(card.locator('[data-freshness]')).toContainText(
+    'Data as of Sat, Dec 12, 2:40 PM EST',
+  );
+  await expect(page.locator('.home__footer')).toContainText('NASA APOD');
+  await expect(page.getByRole('link', { name: 'Picture of the day', exact: true })).toBeVisible();
+  await expect(page.locator('.headlines')).not.toContainText('Coming next');
+  expect(outside).toEqual([]);
+
+  await stubNasaPictures(page);
+  await card.click();
+  await expect(page).toHaveURL(/\/apod$/);
+  await expect(page.locator('h1')).toHaveText(PICTURE_HEADLINE);
+});
+
 test('home explains itself when no data has arrived yet', async ({ page }) => {
   await page.route('**/api/summary', (route) => route.fulfill({ json: { ok: true, summary: {} } }));
   await page.route('**/api/asteroids', (route) =>
@@ -66,7 +96,27 @@ test('home explains itself when no data has arrived yet', async ({ page }) => {
   await expect(page.locator('#card-space-weather [data-headline]')).toContainText(
     'Space weather data has not arrived yet',
   );
+  await expect(page.locator('#card-apod [data-headline]')).toContainText(
+    'The picture of the day has not arrived yet',
+  );
 });
+
+for (const path of ['/', '/asteroids', '/earth', '/space-weather', '/apod']) {
+  test(`${path} is no wider than the screen`, async ({ page }) => {
+    await stubNasaPictures(page);
+    await open(page, path);
+    await expect(page.locator('h1')).not.toBeEmpty();
+    await expect(page.locator('.masthead nav a')).toHaveCount(4);
+    // A phone widens its layout to fit a page that spills, so compare with the screen itself.
+    const widths = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      layout: window.innerWidth,
+      screen: Math.round(window.visualViewport?.width ?? window.innerWidth),
+    }));
+    expect(widths.page).toBeLessThanOrEqual(widths.screen);
+    expect(widths.layout).toBeLessThanOrEqual(widths.screen);
+  });
+}
 
 test('unknown addresses get a friendly 404 page', async ({ page }) => {
   const response = await page.goto('/no-such-page');
