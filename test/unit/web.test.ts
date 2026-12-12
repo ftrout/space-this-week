@@ -1,0 +1,86 @@
+// Pure helpers from the frontend that do not need a browser.
+import { describe, expect, it } from 'vitest';
+import { sortFlybys } from '../../src/web/asteroids/list.ts';
+import { decodeRings, type Topology } from '../../src/web/lib/topo.ts';
+import { fixtureAsteroids } from './fixtures.ts';
+
+describe('decodeRings', () => {
+  // Two arcs sharing end points: a unit square split along its diagonal.
+  const topology: Topology = {
+    transform: { scale: [0.5, 0.5], translate: [-10, 20] },
+    arcs: [
+      [
+        [0, 0],
+        [2, 0],
+        [0, 2],
+      ],
+      [
+        [0, 0],
+        [0, 2],
+        [2, 0],
+      ],
+    ],
+    objects: {
+      land: {
+        geometries: [
+          { type: 'Polygon', arcs: [[0, -2]] },
+          { type: 'MultiPolygon', arcs: [[[1]], [[0]]] },
+          { type: 'LineString', arcs: [0] },
+        ],
+      },
+    },
+  };
+
+  it('undoes the delta encoding and applies the transform', () => {
+    const rings = decodeRings(topology, 'land');
+    expect(rings[2]).toEqual([
+      [-10, 20],
+      [-9, 20],
+      [-9, 21],
+    ]);
+  });
+
+  it('joins arcs into a ring, reversing negative indexes and dropping the shared point', () => {
+    const [square] = decodeRings(topology, 'land');
+    expect(square).toEqual([
+      [-10, 20],
+      [-9, 20],
+      [-9, 21],
+      [-10, 21],
+      [-10, 20],
+    ]);
+  });
+
+  it('reads polygons and multi-polygons and ignores other shapes', () => {
+    expect(decodeRings(topology, 'land')).toHaveLength(3);
+    expect(decodeRings(topology, 'missing')).toEqual([]);
+  });
+});
+
+describe('sortFlybys', () => {
+  const { flybys } = fixtureAsteroids();
+
+  it('does not reorder the list it was given', () => {
+    const before = flybys.map((f) => f.id);
+    sortFlybys(flybys, 'speed');
+    expect(flybys.map((f) => f.id)).toEqual(before);
+  });
+
+  it('sorts soonest and closest first', () => {
+    const byTime = sortFlybys(flybys, 'time');
+    expect(byTime.map((f) => f.approachAt)).toEqual(flybys.map((f) => f.approachAt).sort());
+    const byDistance = sortFlybys(flybys, 'distance');
+    expect(byDistance[0]?.name).toBe('2026 XT4');
+    expect(byDistance.at(-1)!.missKm).toBe(Math.max(...flybys.map((f) => f.missKm)));
+  });
+
+  it('sorts biggest and fastest first', () => {
+    const bySpeed = sortFlybys(flybys, 'speed');
+    expect(bySpeed[0]!.speedKms).toBe(Math.max(...flybys.map((f) => f.speedKms)));
+    const bySize = sortFlybys(flybys, 'size');
+    const sizes = bySize.map((f) => (f.diameterMinM === null || f.diameterMaxM === null ? -1 : 1));
+    // Anything with no size estimate goes to the end.
+    expect(sizes.join('')).toMatch(/^1*(-1)*$/);
+    expect(bySize).toHaveLength(flybys.length);
+  });
+});
