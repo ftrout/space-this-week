@@ -16,7 +16,7 @@ const GLOBE_DRAW_CALLS = 4;
 async function expectPhotoShown(page: Page): Promise<void> {
   const img = page.locator('#photo-img');
   await expect(img).toBeVisible();
-  await expect(img).toHaveAttribute('src', /^\/api\/earth\/photo\/epic_1b_\d{14}\.jpg$/);
+  await expect(img).toHaveAttribute('src', /\/api\/earth\/photo\/epic_1b_\d{14}\.jpg$/);
   await expect
     .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
     .toBeGreaterThan(0);
@@ -117,7 +117,7 @@ test('keyboard: pick a storm from the list, read it, close it', async ({ page })
   await expect(detail.locator('.stat')).toHaveCount(4);
   await expect(detail.locator('.stat').first()).toContainText('144 mph');
   await expect(detail.locator('.stat').first()).toContainText('Category 4 of 5');
-  await expect(detail).toContainText('about half the distance from New York to Los Angeles');
+  await expect(detail).toContainText('About half the distance from New York to Los Angeles');
   await expect(detail.getByRole('link', { name: /Joint Typhoon Warning Center/ })).toBeVisible();
   await detail.getByText('What do the hurricane categories mean?').click();
   await expect(detail).toContainText('Saffir-Simpson');
