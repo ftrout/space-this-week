@@ -250,3 +250,14 @@ write to the owners for permission", and "Neither NASA nor APOD can grant permis
 copyrighted images". This decides whether we may copy a picture into our cache.
 
 To record: put a key in `.dev.vars`, then `npm run fixtures:record -- apod` (2 requests).
+
+Tried with the owner's key on 2026-12-12 at about 21:35 and 21:37 UTC: both requests failed both
+times (HTTP 503 "upstream connect error", and one timeout after 30 s). The key is fine: the same
+key refreshed DONKI a minute later. So the fault is behind NASA's gateway, as it was that morning.
+The repository's open issues report the same error since 2026-09-30 (#180), timeouts (#163), and
+since the move: `date` and `count` ignored (#181), a NASA logo returned in place of the picture
+(#184), and recompressed or missing full-size images (#183).
+
+NASA's notice links its full guide at a Notion address that could not be read by our tools.
+The APOD site itself (<https://science.nasa.gov/apod/>) links an RSS feed,
+<https://science.nasa.gov/feed/apod-basic/>, which has not been fetched or assessed yet.

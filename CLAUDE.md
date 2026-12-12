@@ -196,8 +196,11 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   The Earth reference values (areas, journeys, hurricane scale, eruption counts) were each opened
   and checked on 2026-12-12; the asteroid ones still have not been (good first issue 1).
 - **DONKI FLR (solar flares) is dropped:** it returned 404 on 2026-12-12 and again when space
-  weather was built. **APOD returned 503** on 2026-12-12. Re-check it before building on it, and
-  tell the owner what you find.
+  weather was built. **APOD is blocked:** the API returned 503 or timed out on every
+  try on 2026-12-12, with the demo key and with the owner's key (which works for DONKI). NASA moved
+  it to a new backend in September 2026 and the response shape changed; see `FIELDS.md`. No
+  fixture exists, so no APOD code may be written yet. The owner decides whether to wait or to use
+  NASA's APOD RSS feed instead.
 - **Space weather choices (owner's):** "tonight" uses NOAA's Kp forecast for the dark hours, with
   the latest measured Kp beside it; the place is guessed from the time zone and can be changed,
   with no permission prompt unless the visitor presses "Use my location"; two views, one switch.
