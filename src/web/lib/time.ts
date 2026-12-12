@@ -1,0 +1,62 @@
+// Dates and times in the visitor's own time zone and locale. NASA and JPL
+// publish UTC; nothing on screen should make the visitor convert.
+
+const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, options);
+
+const dateTime = fmt({
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+const day = fmt({ weekday: 'short', day: 'numeric', month: 'short' });
+const weekdayShort = fmt({ weekday: 'short' });
+const dayNumber = fmt({ day: 'numeric' });
+const time = fmt({ hour: 'numeric', minute: '2-digit' });
+const weekday = fmt({ weekday: 'long' });
+
+type When = number | string;
+const at = (when: When): Date => new Date(when);
+
+/** "Sun, Dec 13, 8:00 PM" */
+export const formatDateTime = (when: When): string => dateTime.format(at(when));
+/** "Sun, Dec 13" */
+export const formatDay = (when: When): string => day.format(at(when));
+/** "Sun" */
+export const formatWeekdayShort = (when: When): string => weekdayShort.format(at(when));
+/** "13" */
+export const formatDayNumber = (when: When): string => dayNumber.format(at(when));
+/** "8:00 PM" */
+export const formatTime = (when: When): string => time.format(at(when));
+/** "Sunday" */
+export const formatWeekday = (when: When): string => weekday.format(at(when));
+
+/** Short name of the visitor's time zone: "EST", "GMT+1". */
+export function zoneName(when: When = Date.now()): string {
+  const parts = fmt({ timeZoneName: 'short' }).formatToParts(at(when));
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? 'local time';
+}
+
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+
+/** "in 2 days", "3 hours ago", "in 20 minutes" */
+export function relativeTime(target: When, nowMs: number): string {
+  const minutes = (at(target).getTime() - nowMs) / 60_000;
+  const abs = Math.abs(minutes);
+  if (abs < 60) return relative.format(Math.round(minutes), 'minute');
+  if (abs < 36 * 60) return relative.format(Math.round(minutes / 60), 'hour');
+  return relative.format(Math.round(minutes / 1440), 'day');
+}
+
+/** JPL's 3-sigma time uncertainty in words: "8 minutes", "1 h 20 min", "3 days". */
+export function formatUncertainty(minutes: number): string {
+  if (minutes < 1) return 'under a minute';
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  if (minutes < 1440) {
+    const m = minutes % 60;
+    return `${Math.floor(minutes / 60)} h${m ? ` ${m} min` : ''}`;
+  }
+  const days = Math.round(minutes / 1440);
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}

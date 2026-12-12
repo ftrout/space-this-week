@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Space This Week</title>
+    <meta
+      name="description"
+      content="What is happening in space right now, in plain English, from NASA, JPL and NOAA public data."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/api/summary" as="fetch" crossorigin="anonymous" />
+    <script type="module" src="./home.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#headlines">Skip to this week’s headlines</a>
+    <div
+      class="home-scene"
+      id="scene"
+      role="img"
+      aria-label="Earth, the Moon and this week’s asteroid flybys, slowly turning"
+    ></div>
+
+    <div class="home">
+      <div>
+        <header class="masthead">
+          <a class="masthead__brand" href="/" aria-current="page">Space This Week</a>
+          <nav class="masthead__nav" aria-label="Sections">
+            <a href="/asteroids">Asteroids</a>
+          </nav>
+        </header>
+        <main class="home__intro">
+          <h1 class="home__title" id="headline" aria-live="polite">
+            What’s happening in space this week
+          </h1>
+          <p class="home__lede">Live numbers from NASA, JPL and NOAA, in plain English.</p>
+        </main>
+      </div>
+
+      <div>
+        <section class="headlines" id="headlines" tabindex="-1" aria-label="This week’s headlines">
+          <a class="headline-card glass" href="/asteroids" id="card-asteroids">
+            <p class="eyebrow">Asteroid flybys</p>
+            <p class="headline-card__text" data-headline>Checking this week’s flybys…</p>
+            <p class="freshness" data-freshness></p>
+            <p class="headline-card__more">Watch them pass in 3D →</p>
+          </a>
+          <div class="headline-card headline-card--soon glass">
+            <p class="eyebrow">Coming next</p>
+            <p>Earth right now · Space weather · Picture of the day</p>
+          </div>
+        </section>
+        <footer class="home__footer">
+          <p class="credits">
+            Asteroid data: <a href="https://cneos.jpl.nasa.gov/ca/">NASA/JPL-Caltech</a>. Open
+            source on <a href="https://github.com/" id="repo-link">GitHub</a>. Not affiliated with
+            NASA.
+          </p>
+        </footer>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding: 16px">This page needs JavaScript to load this week’s data.</p>
+    </noscript>
+  </body>
+</html>

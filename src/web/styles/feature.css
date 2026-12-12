@@ -1,0 +1,484 @@
+/*
+ * Layout shared by every feature page: a full-bleed 3D scene with glass UI
+ * floating over it.
+ *
+ * Phone (default): normal page flow in DOM order: title, scene (about 64% of
+ * the screen), sticky timeline, panel.
+ * Wide screens: the scene fills the window and the UI floats in the corners.
+ */
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--edge) var(--space-8);
+}
+
+/* On a phone the headline floats over the top of the scene, so the scene
+   starts right under the masthead and both are visible on landing. */
+.hero {
+  position: absolute;
+  z-index: var(--z-chrome);
+  top: calc(var(--space-2) + var(--tap) + var(--space-5));
+  left: var(--edge);
+  right: var(--edge);
+  display: grid;
+  gap: var(--space-2);
+  pointer-events: none;
+  text-shadow: 0 0 12px var(--color-bg);
+}
+.hero__headline {
+  font-size: var(--text-headline);
+  max-width: var(--hero-max);
+}
+.hero__note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+/* --- Scene --------------------------------------------------------------- */
+.scene {
+  position: relative;
+  height: var(--scene-height-phone);
+  margin: 0 calc(-1 * var(--edge));
+  overflow: hidden;
+  background: var(--color-bg);
+}
+/* Fade the top of the scene to black behind the headline. */
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--scene-text-share);
+  background: linear-gradient(var(--color-bg) 15%, transparent);
+  pointer-events: none;
+}
+.scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.scene:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width) - var(--focus-offset));
+}
+.scene__labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding-left: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow:
+    0 0 4px var(--color-bg),
+    0 0 8px var(--color-bg);
+}
+.scene-label--body {
+  color: var(--color-ink);
+}
+.scene-label--select {
+  color: var(--color-select);
+}
+.scene-label--hazard {
+  color: var(--color-hazard);
+}
+.scene-label[hidden] {
+  display: none;
+}
+/* Ring drawn around the selected asteroid. */
+.scene-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: calc(-1 * var(--space-3)) 0 0 calc(-1 * var(--space-3));
+  border: 1.5px solid var(--color-select);
+  border-radius: 50%;
+  will-change: transform;
+}
+.scene-marker[hidden] {
+  display: none;
+}
+.scene__note {
+  position: absolute;
+  left: var(--edge);
+  bottom: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  text-shadow: 0 0 6px var(--color-bg);
+}
+.scene__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.scene__key::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: currentColor;
+}
+.scene__key--hazard {
+  color: var(--color-hazard);
+}
+.scene__key--asteroid {
+  color: var(--color-ink);
+}
+.scene__fallback {
+  display: none;
+  height: 100%;
+  padding: var(--space-6) var(--edge);
+  align-content: center;
+  gap: var(--space-4);
+}
+/* Without WebGL the page is a plain column: title, chart, timeline, panel. */
+.no-webgl .scene {
+  height: auto;
+  margin: 0;
+}
+.no-webgl .scene::before {
+  display: none;
+}
+.no-webgl .hero {
+  position: static;
+}
+.no-webgl .scene__fallback {
+  display: grid;
+}
+.no-webgl .scene__labels,
+.no-webgl .scene__note {
+  display: none;
+}
+
+/* --- Timeline: a glass pill with a white play button --------------------- */
+.timeline {
+  position: sticky;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  z-index: var(--z-timeline);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'play clock now'
+    'play track track';
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: var(--timeline-height);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-pill);
+}
+.timeline__play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.timeline__play:hover {
+  transform: scale(1.06);
+}
+.timeline__play svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  fill: currentColor;
+}
+.timeline__play [data-icon='pause'],
+.timeline__play[aria-pressed='true'] [data-icon='play'] {
+  display: none;
+}
+.timeline__play[aria-pressed='true'] [data-icon='pause'] {
+  display: block;
+}
+.timeline__track {
+  grid-area: track;
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.timeline__days {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  pointer-events: none;
+}
+.timeline__days span {
+  flex: 1;
+  text-align: center;
+  border-left: 1px solid var(--hairline);
+}
+.timeline__days span:first-child {
+  border-left: 0;
+}
+.timeline input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: var(--space-6);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.timeline input[type='range']::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    var(--color-ink) var(--progress, 0%),
+    var(--hairline) var(--progress, 0%)
+  );
+}
+.timeline input[type='range']::-moz-range-track {
+  height: 2px;
+  background: var(--hairline);
+}
+.timeline input[type='range']::-moz-range-progress {
+  height: 2px;
+  background: var(--color-ink);
+}
+.timeline input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-top: -7px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.timeline input[type='range']::-moz-range-thumb {
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.timeline input[type='range']:focus-visible {
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+/* On a phone the clock and Now button sit above the slider. */
+.timeline__readout {
+  display: contents;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+.timeline__clock {
+  grid-area: clock;
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.timeline__date {
+  display: none;
+}
+.timeline__now {
+  grid-area: now;
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.timeline__now:hover {
+  color: var(--color-ink);
+  background: var(--fill-hover);
+}
+
+/* --- Panel --------------------------------------------------------------- */
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+.panel__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.panel__footer {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+
+/* --- Tour card ----------------------------------------------------------- */
+/* On a phone it takes the headline's place at the top of the scene. */
+.tour {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  top: var(--space-3);
+  z-index: var(--z-tour);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  touch-action: pan-y;
+}
+.tour[hidden] {
+  display: none;
+}
+.tour__caption {
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+}
+.tour__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tour__dots {
+  display: flex;
+  gap: var(--space-1);
+  margin-right: auto;
+}
+.tour__dots span {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--hairline);
+}
+.tour__dots span[data-on] {
+  background: var(--color-ink);
+}
+.tour .btn {
+  min-height: var(--space-10);
+}
+.tour__skip {
+  color: var(--color-ink-2);
+  border-color: transparent;
+}
+
+@media (max-width: 959.98px) {
+  /* The tour card replaces the headline visually; it stays in the page for
+     screen readers. */
+  .is-touring .hero {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* --- Wide screens: scene fills the window, UI floats --------------------- */
+@media (min-width: 960px) {
+  .app {
+    display: block;
+    padding: 0;
+  }
+  .scene {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-scene);
+    height: auto;
+    margin: 0;
+  }
+  .scene__note {
+    left: var(--space-6);
+    bottom: calc(var(--timeline-height) + var(--space-10));
+  }
+  .masthead,
+  .hero,
+  .timeline,
+  .panel {
+    position: fixed;
+    z-index: var(--z-chrome);
+  }
+  .masthead {
+    top: var(--edge);
+    left: var(--space-6);
+  }
+  .hero {
+    top: calc(var(--edge) + var(--tap) + var(--space-4));
+    left: var(--space-6);
+    right: auto;
+    width: min(var(--hero-max), calc(100vw - var(--panel-width) - 3 * var(--space-6)));
+  }
+  .scene::before {
+    display: none;
+  }
+  .timeline__readout {
+    grid-area: readout;
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    text-align: right;
+  }
+  .timeline__clock,
+  .timeline__now {
+    grid-area: auto;
+  }
+  .timeline__date {
+    display: inline;
+  }
+  .timeline {
+    grid-template-areas: 'play track readout';
+    gap: var(--space-3);
+    top: auto;
+    left: var(--space-6);
+    bottom: var(--space-5);
+    width: min(var(--timeline-max), calc(100vw - var(--panel-width) - 3 * var(--space-6)));
+    z-index: var(--z-timeline);
+  }
+  .panel {
+    top: var(--edge);
+    right: var(--edge);
+    bottom: var(--edge);
+    width: var(--panel-width);
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline) transparent;
+  }
+  .tour {
+    position: fixed;
+    top: auto;
+    left: var(--space-6);
+    right: auto;
+    bottom: calc(var(--timeline-height) + var(--space-10) + var(--space-8));
+    width: min(26rem, calc(100vw - var(--panel-width) - 3 * var(--space-6)));
+  }
+  .no-webgl .app {
+    display: flex;
+    gap: var(--space-5);
+    padding: var(--edge) calc(var(--panel-width) + 2 * var(--edge) + var(--space-6)) var(--edge)
+      var(--space-6);
+  }
+  .no-webgl :is(.masthead, .hero, .scene, .timeline) {
+    position: static;
+    width: auto;
+  }
+  .no-webgl .scene__fallback {
+    padding: 0;
+  }
+}
+
+/* Shown instead of the scene, timeline and panel before the first refresh. */
+[hidden] {
+  display: none !important;
+}

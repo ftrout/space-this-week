@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Asteroid flybys this week · Space This Week</title>
+    <meta
+      name="description"
+      content="Every asteroid passing Earth in the next 7 days, in 3D, with plain-English context. Data from NASA/JPL."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/api/asteroids" as="fetch" crossorigin="anonymous" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#flybys">Skip to the list of asteroids</a>
+
+    <div class="app">
+      <header class="masthead">
+        <a class="masthead__brand" href="/">Space This Week</a>
+        <nav class="masthead__nav" aria-label="Sections">
+          <a href="/asteroids" aria-current="page">Asteroids</a>
+        </nav>
+      </header>
+
+      <main class="hero">
+        <p class="eyebrow">Asteroid flybys · next 7 days</p>
+        <h1 class="hero__headline" id="headline" aria-live="polite">
+          Checking this week’s flybys…
+        </h1>
+        <p class="hero__note" id="timezone-note"></p>
+      </main>
+
+      <section
+        class="scene"
+        id="scene"
+        tabindex="0"
+        role="group"
+        aria-label="3D view of this week’s asteroid flybys"
+        aria-describedby="scene-description"
+      >
+        <div class="scene__labels" id="scene-labels" aria-hidden="true"></div>
+        <p class="scene__note" aria-hidden="true">
+          <span>Log scale: each ring is 10× farther</span>
+          <span class="scene__key scene__key--asteroid">asteroid</span>
+          <span class="scene__key scene__key--hazard">potentially hazardous</span>
+        </p>
+        <p class="sr-only" id="scene-description">
+          A 3D view with Earth at the centre, the Moon, and three rings marking 1, 10 and 100 Moon
+          distances on a log scale. Each asteroid is a dot moving along its flyby path. Everything
+          shown here is also in the list of asteroids and the timeline. With this view focused,
+          arrow keys turn the camera and plus and minus zoom.
+        </p>
+        <div class="scene__fallback strip" id="scene-fallback"></div>
+
+        <aside class="tour glass" id="tour" hidden aria-label="Guided tour">
+          <p class="eyebrow" id="tour-label"></p>
+          <p class="tour__caption" id="tour-caption" aria-live="polite"></p>
+          <div class="tour__controls">
+            <div class="tour__dots" id="tour-dots" aria-hidden="true"></div>
+            <button class="btn tour__skip" id="tour-skip" type="button">Skip</button>
+            <button class="btn" id="tour-back" type="button">Back</button>
+            <button class="btn btn--primary" id="tour-next" type="button">Next</button>
+          </div>
+        </aside>
+      </section>
+
+      <div class="timeline glass" role="group" aria-label="Timeline of the next 7 days">
+        <button
+          class="timeline__play"
+          id="play"
+          type="button"
+          aria-pressed="false"
+          aria-label="Play the week"
+        >
+          <svg data-icon="play" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 2.5v11l9-5.5z" />
+          </svg>
+          <svg data-icon="pause" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+          </svg>
+        </button>
+        <div class="timeline__track">
+          <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="Time" />
+          <div class="timeline__days" id="timeline-days" aria-hidden="true"></div>
+        </div>
+        <div class="timeline__readout">
+          <output class="timeline__clock" id="clock" for="scrub"></output>
+          <button class="timeline__now" id="now" type="button">Now</button>
+        </div>
+      </div>
+
+      <aside class="panel glass" aria-label="Asteroid details and list">
+        <div class="panel__toolbar">
+          <button class="btn" id="tour-start" type="button" hidden>Take the tour</button>
+          <fieldset class="segmented" id="units" aria-label="Units">
+            <label><input type="radio" name="units" value="metric" />km</label>
+            <label><input type="radio" name="units" value="imperial" />mi</label>
+          </fieldset>
+        </div>
+
+        <p class="sr-only" id="status" role="status"></p>
+        <div id="detail"></div>
+
+        <section class="flybys" id="flybys" tabindex="-1" aria-labelledby="flybys-title">
+          <div class="flybys__head">
+            <h2 class="flybys__title" id="flybys-title">This week’s flybys</h2>
+            <fieldset class="segmented" id="sort" aria-label="Sort by">
+              <label><input type="radio" name="sort" value="time" checked />Time</label>
+              <label><input type="radio" name="sort" value="distance" />Distance</label>
+              <label><input type="radio" name="sort" value="size" />Size</label>
+              <label><input type="radio" name="sort" value="speed" />Speed</label>
+            </fieldset>
+          </div>
+          <ul class="flybys__list" id="flyby-list"></ul>
+        </section>
+
+        <footer class="panel__footer">
+          <p class="freshness" id="freshness"></p>
+          <div id="glossary"></div>
+          <p class="credits" id="credits"></p>
+          <p class="credits">
+            Open source on <a href="https://github.com/" id="repo-link">GitHub</a>. Not affiliated
+            with NASA.
+          </p>
+        </footer>
+      </aside>
+    </div>
+    <noscript>
+      <p style="padding: 16px">
+        This page needs JavaScript to load this week’s asteroid data from NASA/JPL.
+      </p>
+    </noscript>
+  </body>
+</html>

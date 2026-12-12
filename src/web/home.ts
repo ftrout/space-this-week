@@ -1,0 +1,54 @@
+// Entry point for the home page: this week's headlines over a slow,
+// non-interactive view of the asteroid scene.
+import './styles/index.css';
+import './styles/home.css';
+
+import type { AsteroidsData, FeatureSummary } from '../shared/types.ts';
+import { loadFeature, loadSummary } from './lib/api.ts';
+import { linkRepo, renderFreshness } from './lib/chrome.ts';
+import { byId } from './lib/dom.ts';
+import { prefersReducedMotion } from './lib/prefs.ts';
+import { hasWebGL } from './lib/webgl.ts';
+
+function fillCard(card: HTMLElement, summary: FeatureSummary | undefined, pending: string): void {
+  const text = card.querySelector<HTMLElement>('[data-headline]')!;
+  const freshness = card.querySelector<HTMLElement>('[data-freshness]')!;
+  if (!summary) {
+    text.textContent = pending;
+    freshness.hidden = true;
+    return;
+  }
+  text.textContent = summary.headline;
+  renderFreshness(freshness, summary, Date.now());
+}
+
+async function start(): Promise<void> {
+  linkRepo();
+  const summary = await loadSummary();
+  fillCard(
+    byId('card-asteroids'),
+    summary.asteroids,
+    'This week’s flyby data has not arrived yet. Please check back shortly.',
+  );
+
+  // The backdrop is decoration: load it last, and skip it without WebGL.
+  if (!hasWebGL()) return;
+  const loaded = await loadFeature<AsteroidsData>('/api/asteroids');
+  if (!loaded.payload) return;
+  try {
+    const { createAsteroidScene } = await import('./asteroids/scene.ts');
+    const { windowStart, windowEnd } = loaded.payload.data;
+    createAsteroidScene({
+      container: byId('scene'),
+      labels: null,
+      data: loaded.payload.data,
+      timeMs: Math.min(Date.parse(windowEnd), Math.max(Date.parse(windowStart), Date.now())),
+      interactive: false,
+      reducedMotion: prefersReducedMotion(),
+    });
+  } catch (err) {
+    console.warn('3D backdrop unavailable.', err);
+  }
+}
+
+void start();

@@ -1,0 +1,318 @@
+/* Reset, type and the few primitives every page shares. Values come from tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  font-weight: var(--weight-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--color-ink-2);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+}
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-select);
+  outline-offset: var(--focus-offset);
+}
+
+/* Every number, date and unit is set in the mono face. */
+.mono,
+time,
+output {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.glass {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+/* Without backdrop blur the panel must carry its own contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-fill-opaque);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-skip);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+
+.muted {
+  color: var(--color-ink-2);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.tag--hazard {
+  border-color: var(--line-hazard);
+  background: var(--fill-hazard);
+  color: var(--color-hazard);
+}
+.tag--select {
+  border-color: var(--line-select);
+  color: var(--color-select);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  transition: background var(--dur-fast) var(--ease);
+}
+.btn:hover {
+  background: var(--fill-hover);
+}
+.btn--primary {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: var(--weight-heading);
+}
+.btn--primary:hover {
+  background: var(--color-ink);
+  opacity: 0.9;
+}
+
+/* Masthead: site name, section links, unit switch. */
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--tap);
+}
+.masthead__brand {
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+  font-size: var(--text-lg);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.masthead__nav {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+}
+.masthead__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--color-ink-2);
+  text-decoration: none;
+}
+.masthead__nav a:hover,
+.masthead__nav a[aria-current='page'] {
+  color: var(--color-ink);
+}
+
+/* Two-option switch (km / mi). Native radios underneath, so it is keyboard friendly. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.segmented label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-10);
+  min-height: var(--space-8);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.segmented input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.segmented label:has(input:checked) {
+  background: var(--fill-active);
+  color: var(--color-ink);
+}
+.segmented label:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-select);
+  outline-offset: var(--focus-offset);
+}
+
+/* "Data as of ..." and source credits. */
+.freshness {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.freshness--stale {
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+}
+.credits {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.credits a {
+  color: var(--color-ink);
+}
+
+/* Plain-language explainer that opens in place. */
+.explain {
+  border-top: 1px solid var(--hairline);
+}
+.explain summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.explain summary::-webkit-details-marker {
+  display: none;
+}
+.explain summary::after {
+  content: '+';
+  font-family: var(--font-mono);
+  color: var(--color-ink-2);
+}
+.explain[open] summary::after {
+  content: '\2212';
+}
+.explain__body {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-light);
+  color: var(--color-ink);
+}
+.explain__body .muted {
+  font-size: var(--text-xs);
+}
