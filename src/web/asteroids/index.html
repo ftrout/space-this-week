@@ -21,6 +21,7 @@
         <a class="masthead__brand" href="/">Space This Week</a>
         <nav class="masthead__nav" aria-label="Sections">
           <a href="/asteroids" aria-current="page">Asteroids</a>
+          <a href="/earth">Earth</a>
         </nav>
       </header>
 
@@ -104,9 +105,9 @@
         <p class="sr-only" id="status" role="status"></p>
         <div id="detail"></div>
 
-        <section class="flybys" id="flybys" tabindex="-1" aria-labelledby="flybys-title">
-          <div class="flybys__head">
-            <h2 class="flybys__title" id="flybys-title">This week’s flybys</h2>
+        <section class="listing" id="flybys" tabindex="-1" aria-labelledby="flybys-title">
+          <div class="listing__head">
+            <h2 class="listing__title" id="flybys-title">This week’s flybys</h2>
             <fieldset class="segmented" id="sort" aria-label="Sort by">
               <label><input type="radio" name="sort" value="time" checked />Time</label>
               <label><input type="radio" name="sort" value="distance" />Distance</label>
@@ -114,7 +115,7 @@
               <label><input type="radio" name="sort" value="speed" />Speed</label>
             </fieldset>
           </div>
-          <ul class="flybys__list" id="flyby-list"></ul>
+          <ul class="listing__list" id="flyby-list"></ul>
         </section>
 
         <footer class="panel__footer">

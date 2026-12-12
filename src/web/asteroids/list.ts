@@ -42,13 +42,13 @@ function row(f: Flyby, ctx: ListContext): HTMLLIElement {
     'button',
     {
       type: 'button',
-      class: f.hazardous ? 'flyby flyby--hazard' : 'flyby',
+      class: f.hazardous ? 'entry entry--hazard' : 'entry',
       'data-id': f.id,
       'aria-pressed': String(f.id === ctx.selectedId),
     },
     h(
       'span',
-      { class: 'flyby__name' },
+      { class: 'entry__name' },
       f.name,
       ...superlativesOf(f.id, ctx.superlatives).map((k) =>
         h('span', { class: 'tag' }, SUPERLATIVE_LABEL[k]),
@@ -57,13 +57,13 @@ function row(f: Flyby, ctx: ListContext): HTMLLIElement {
     ),
     h(
       'span',
-      { class: 'flyby__distance' },
+      { class: 'entry__figure' },
       `${formatLd(f.missLd)} LD`,
       h('span', { class: 'sr-only' }, ' (Moon distances) away'),
     ),
     h(
       'span',
-      { class: 'flyby__meta' },
+      { class: 'entry__meta' },
       `${formatDateTime(f.approachAt)} · ${sizeText(f, ctx.units)} · ${quantityText(formatSpeed(f.speedKms, ctx.units))}`,
     ),
   );
@@ -77,7 +77,7 @@ export function renderList(ul: HTMLElement, flybys: Flyby[], ctx: ListContext): 
 
 /** Cheap update when only the selection changed. */
 export function markSelected(ul: HTMLElement, selectedId: string | null): void {
-  for (const button of ul.querySelectorAll<HTMLButtonElement>('.flyby')) {
+  for (const button of ul.querySelectorAll<HTMLButtonElement>('.entry')) {
     button.setAttribute('aria-pressed', String(button.dataset['id'] === selectedId));
   }
 }

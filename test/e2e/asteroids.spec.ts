@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectSceneRendered, HEADLINE, open, trackErrors } from './helpers.ts';
 
-const rows = '#flyby-list .flyby';
+const rows = '#flyby-list .entry';
 
 test('loads with a real headline, a rendered 3D scene and no console errors', async ({ page }) => {
   const errors = trackErrors(page);

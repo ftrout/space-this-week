@@ -5,9 +5,7 @@
 // Rendering is on demand: a frame is drawn only when something changed, and
 // never while the tab is hidden or the canvas is scrolled out of view.
 import {
-  AdditiveBlending,
   AmbientLight,
-  BackSide,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -22,7 +20,6 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   Points,
-  PointsMaterial,
   Quaternion,
   Scene,
   ShaderMaterial,
@@ -47,6 +44,7 @@ import {
 import type { AsteroidsData, Flyby } from '../../shared/types.ts';
 import { h } from '../lib/dom.ts';
 import { drawEarthTexture } from '../lib/earth-texture.ts';
+import { createGlow, createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
 
 export interface SceneOptions {
   container: HTMLElement;
@@ -73,9 +71,7 @@ export interface SceneApi {
   dispose(): void;
 }
 
-const DEG = Math.PI / 180;
 const FOV = 45;
-const MAX_PIXEL_RATIO = 2;
 /** Scenes narrower than this get the smaller Earth map. */
 const EARTH_MAP_WIDE_PX = 960;
 /** Degrees the outermost ring label is turned away from the camera line. */
@@ -87,17 +83,6 @@ const PATH_DAYS = 4.5;
 const WIDE_DIRECTION = new Vector3().setFromSpherical(new Spherical(1, 60 * DEG, 28 * DEG));
 const FLIGHT_MS = 1400;
 const Y_AXIS = new Vector3(0, 1, 0);
-
-/** Small seeded generator so the star field is the same on every load. */
-function seeded(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const POINT_VERTEX = /* glsl */ `
   attribute float aSize;
@@ -120,24 +105,6 @@ const POINT_FRAGMENT = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
-const GLOW_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  void main() {
-    vNormal = normalize(normalMatrix * normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const GLOW_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying vec3 vNormal;
-  void main() {
-    float rim = pow(clamp(0.62 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 2.4);
-    gl_FragColor = vec4(uColor * rim * uOpacity, 1.0);
-    #include <colorspace_fragment>
-  }
-`;
-
 export function createAsteroidScene(o: SceneOptions): SceneApi {
   const { container, data } = o;
   const flybys = data.flybys;
@@ -145,9 +112,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   const indexOf = new Map(flybys.map((f, i) => [f.id, i]));
 
   // Colors and opacities come from the design tokens, never from this file.
-  const css = getComputedStyle(document.documentElement);
-  const token = (name: string): string => css.getPropertyValue(name).trim();
-  const number = (name: string): number => Number(token(name));
+  const { token, number } = readTokens();
   const ink = new Color(token('--color-ink'));
   const ink2 = new Color(token('--color-ink-2'));
   const select = new Color(token('--color-select'));
@@ -199,23 +164,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   const earthTilt = new Group();
   const earth = new Mesh(track(new SphereGeometry(EARTH_SCENE_RADIUS, 64, 48)), earthMaterial);
   earthTilt.add(earth);
-  const glow = new Mesh(
-    track(new SphereGeometry(EARTH_SCENE_RADIUS * 1.09, 48, 32)),
-    track(
-      new ShaderMaterial({
-        vertexShader: GLOW_VERTEX,
-        fragmentShader: GLOW_FRAGMENT,
-        uniforms: {
-          uColor: { value: ink },
-          uOpacity: { value: number('--scene-atmosphere-opacity') },
-        },
-        side: BackSide,
-        blending: AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-      }),
-    ),
-  );
+  const glow = createGlow(track, EARTH_SCENE_RADIUS, ink, number('--scene-atmosphere-opacity'));
   scene.add(earthTilt, glow);
 
   // --- Moon ---------------------------------------------------------------
@@ -246,29 +195,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   }
 
   // --- Stars --------------------------------------------------------------
-  {
-    const random = seeded(7);
-    const stars = new Float32Array(900 * 3);
-    for (let i = 0; i < 900; i++) {
-      const z = random() * 2 - 1;
-      const a = random() * 2 * Math.PI;
-      const r = Math.sqrt(1 - z * z) * 150;
-      stars.set([Math.cos(a) * r, z * 150, Math.sin(a) * r], i * 3);
-    }
-    const geometry = track(new BufferGeometry());
-    geometry.setAttribute('position', new BufferAttribute(stars, 3));
-    const material = track(
-      new PointsMaterial({
-        color: ink2,
-        size: 1.4 * Math.min(devicePixelRatio, MAX_PIXEL_RATIO),
-        sizeAttenuation: false,
-        transparent: true,
-        opacity: number('--scene-star-opacity'),
-        depthWrite: false,
-      }),
-    );
-    scene.add(new Points(geometry, material));
-  }
+  scene.add(createStars(track, ink2, number('--scene-star-opacity')));
 
   // --- Flyby paths: one draw call for all of them ---------------------------
   {

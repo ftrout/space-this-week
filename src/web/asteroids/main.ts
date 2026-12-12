@@ -2,6 +2,7 @@
 // first (they only need the JSON), then the 3D scene, then the tour.
 import '../styles/index.css';
 import '../styles/feature.css';
+import '../styles/panel.css';
 import '../styles/asteroids.css';
 
 import { GLOSSARY } from '../../shared/glossary.ts';
@@ -21,14 +22,14 @@ import {
 } from '../lib/chrome.ts';
 import { byId } from '../lib/dom.ts';
 import { getUnits, markTourSeen, prefersReducedMotion, setUnits, tourSeen } from '../lib/prefs.ts';
-import { formatWeekday, zoneName } from '../lib/time.ts';
+import { formatDateTime, formatWeekday, zoneName } from '../lib/time.ts';
+import { createTimeline, dayTicks } from '../lib/timeline.ts';
 import { createTourUi } from '../lib/tour-ui.ts';
 import { afterPaint, hasWebGL } from '../lib/webgl.ts';
 import { liveLine, renderDetail } from './detail.ts';
 import { markSelected, renderList, sortFlybys, type SortKey } from './list.ts';
 import type { SceneApi } from './scene.ts';
 import { renderStrip } from './strip.ts';
-import { createTimeline } from './timeline.ts';
 
 const FEATURE = 'asteroids';
 const WIDE = matchMedia('(min-width: 960px)');
@@ -77,7 +78,11 @@ async function start(): Promise<void> {
   byId('timezone-note').textContent = `Times are shown in your time zone (${zoneName()}).`;
   byId('flybys-title').textContent =
     flybys.length === 1 ? 'This week’s flyby' : `This week’s ${flybys.length} flybys`;
-  renderFreshness(byId('freshness'), { ...envelope, fromDevice: loaded.from === 'device' }, nowMs);
+  renderFreshness(
+    byId('freshness'),
+    { ...envelope, fromDevice: loaded.from === 'device', provider: 'NASA/JPL' },
+    nowMs,
+  );
   renderCredits(byId('credits'), envelope.source);
   byId('glossary').replaceChildren(
     explainer(GLOSSARY.lunarDistance, 'What is a Moon distance (LD)?'),
@@ -139,11 +144,17 @@ async function start(): Promise<void> {
   }
 
   const timeline = createTimeline({
-    startMs,
-    endMs,
-    timeMs: state.timeMs,
-    nowMs,
-    onTime: setTime,
+    min: startMs,
+    max: endMs,
+    step: 10 * 60_000,
+    value: state.timeMs,
+    playDurationMs: 42_000,
+    playLabel: 'Play the week',
+    groupLabel: 'Timeline of the next 7 days',
+    ticks: dayTicks(startMs, endMs),
+    clock: formatDateTime,
+    jump: nowMs >= startMs && nowMs <= endMs ? { label: 'Now', value: () => Date.now() } : null,
+    onChange: setTime,
     onPlayChange: (playing) => playing && scene?.stopAutoRotate(),
   });
 
@@ -175,7 +186,7 @@ async function start(): Promise<void> {
       onStop: (stop) => {
         timeline.pause();
         if (stop.timeMs !== null) {
-          timeline.setTime(stop.timeMs);
+          timeline.set(stop.timeMs);
           setTime(stop.timeMs);
         }
         select(stop.focusId, 'tour');

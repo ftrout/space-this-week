@@ -28,6 +28,8 @@ export interface Freshness {
   staleAfter: string;
   /** True when this is the copy saved on the device, not a fresh answer. */
   fromDevice?: boolean;
+  /** Who the data comes from, for the stale notice. Defaults to "NASA". */
+  provider?: string;
 }
 
 /**
@@ -48,7 +50,7 @@ export function renderFreshness(el: HTMLElement, f: Freshness, nowMs: number): v
     );
   } else if (stale) {
     el.replaceChildren(
-      'The latest refresh from NASA/JPL has not come through, so these numbers may be out of date. Data as of ',
+      `The latest refresh from ${f.provider ?? 'NASA'} has not come through, so these numbers may be out of date. Data as of `,
       when,
       ` (${relativeTime(f.fetchedAt, nowMs)}).`,
     );
