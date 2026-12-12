@@ -46,6 +46,7 @@ export default defineConfig({
         earth: resolve(root, 'earth/index.html'),
         spaceWeather: resolve(root, 'space-weather/index.html'),
         apod: resolve(root, 'apod/index.html'),
+        iss: resolve(root, 'iss/index.html'),
         notFound: resolve(root, '404.html'),
       },
       output: {

@@ -57,6 +57,10 @@
   --scene-aurora-day: 0.3; /* share of that left where it is daytime */
   --scene-aurora-line-opacity: 0.8; /* the line showing how far away it may be seen */
   --scene-frame-opacity: 0.5; /* the outline of a picture in the gallery */
+  --scene-orbit-opacity: 0.95; /* the space station's path for the next lap */
+  --scene-orbit-past-opacity: 0.4; /* and for the lap before */
+  --scene-footprint-opacity: 0.55; /* the edge of what the crew can see */
+  --flat-night-opacity: 0.55; /* night on the flat map of the station's path */
 
   /* Type */
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -119,6 +123,8 @@
   --stroke-select: 1.5px; /* ring around the selected asteroid */
   --stroke-coast: 0.5px; /* coastlines on the flat map */
   --stroke-icon: 2px; /* outline of the storm and planned-burn symbols */
+  --station-dot: 10px; /* the space station on the globe */
+  --station-halo: 5px; /* the ring of dark around it */
   --icon-size: 0.875rem; /* event symbols in the list and legend */
   --track-height: 2px; /* timeline slider track */
   --halo-sm: 4px; /* dark glow that keeps text readable over the scene */

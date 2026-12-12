@@ -1,0 +1,160 @@
+/* Space station: where it is, when it can be seen, and the flat map shown
+   without WebGL. */
+
+/* --- On the globe ----------------------------------------------------------- */
+/* The station: a bright dot in sunlight, a hollow one in Earth's shadow. */
+.station-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--station-dot);
+  height: var(--station-dot);
+  margin: calc(-0.5 * var(--station-dot)) 0 0 calc(-0.5 * var(--station-dot));
+  border: var(--stroke-icon) solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--station-halo) var(--color-bg);
+  will-change: transform;
+}
+.station-dot[data-light='shadow'] {
+  background: var(--color-bg);
+}
+.station-dot[hidden] {
+  display: none;
+}
+/* The ring marks the visitor's place: give it a centre dot. */
+.page-iss .scene-marker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: var(--color-select);
+}
+.scene__key--station::before {
+  background: var(--color-ink);
+}
+.scene__key--shadow::before {
+  box-sizing: border-box;
+  border: var(--hairline-width) solid var(--color-ink);
+  background: none;
+}
+.scene__key--ring::before {
+  box-sizing: border-box;
+  border: var(--hairline-width) solid var(--color-ink-2);
+  background: none;
+}
+.scene__key--place::before {
+  box-sizing: border-box;
+  border: var(--hairline-width) solid var(--color-select);
+  background: none;
+}
+.scene__key--place {
+  color: var(--color-select);
+}
+
+/* --- Timeline: three hours back, a day ahead ---------------------------------- */
+.timeline__days--live span:first-child {
+  flex: 3;
+}
+.timeline__days--live span {
+  flex: 12;
+}
+
+/* --- Where it is ------------------------------------------------------------ */
+.station,
+.sightings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  scroll-margin-top: calc(var(--timeline-height) + var(--space-10));
+}
+.station__where,
+.sightings__answer {
+  font-size: var(--text-headline);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+}
+.sightings__answer[data-level='soon'] {
+  color: var(--color-select);
+}
+.station__line,
+.sightings__reason {
+  font-size: var(--text-md);
+  font-weight: var(--weight-light);
+}
+.station__line:empty,
+.sightings__caveat:empty {
+  display: none;
+}
+.station__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sightings__caveat {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.sightings__caveat a {
+  color: var(--color-ink);
+}
+/* A pass beyond the end of the timeline is listed, but is not a button. */
+.entry--static:hover {
+  background: none;
+}
+
+/* --- No-WebGL view: a flat map ------------------------------------------------ */
+.issmap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+.issmap__night {
+  fill: var(--color-bg);
+  fill-opacity: var(--flat-night-opacity);
+}
+.issmap__track {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: var(--stroke-select);
+  stroke-linejoin: round;
+}
+.issmap__track--past {
+  stroke: var(--color-ink-2);
+  stroke-width: var(--hairline-width);
+}
+.issmap__ring {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: var(--hairline-width);
+  stroke-dasharray: var(--space-1) var(--space-1);
+}
+.issmap__station {
+  fill: var(--color-ink);
+  stroke: var(--color-bg);
+  stroke-width: var(--stroke-icon);
+}
+.issmap__station[data-light='shadow'] {
+  fill: var(--color-bg);
+  stroke: var(--color-ink);
+}
+.issmap__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-figure);
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: var(--halo-sm);
+}
+.issmap__place {
+  fill: none;
+  stroke: var(--color-select);
+  stroke-width: var(--stroke-select);
+}
+.issmap__place-dot {
+  fill: var(--color-select);
+}
