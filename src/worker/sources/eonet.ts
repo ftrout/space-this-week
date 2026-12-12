@@ -84,6 +84,21 @@ function magnitude(point: Point, category: EventCategory): number | null {
   return null;
 }
 
+const ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+};
+/** EONET titles arrive HTML-escaped ("119-1 &amp; 84-2"). We store plain text. */
+export const plainText = (s: string): string =>
+  s
+    .replace(/&(?:amp|lt|gt|quot|apos|#39);/g, (m) => ENTITIES[m]!)
+    .replace(/\s+/g, ' ')
+    .trim();
+
 /** "Prescribed Fire X, County, State" -> name, place and whether it was planned. */
 export function parseTitle(
   title: string,
@@ -138,11 +153,12 @@ function toEvent(raw: unknown): EarthEvent | 'skip' | 'bad' {
   const latest = track.at(-1)!.value;
   const moves = TRACK_POINTS[category] > 0 && track.length > 1;
   const source = e.sources[0]!;
+  const title = plainText(e.title);
   return {
     id: e.id,
     category,
-    title: e.title,
-    ...parseTitle(e.title, category),
+    title,
+    ...parseTitle(title, category),
     startedAt: new Date(first.date).toISOString(),
     updatedAt: new Date(last.date).toISOString(),
     lon: last.coordinates[0],

@@ -5,7 +5,7 @@
 //   - every reference value carries the page it came from;
 //   - comparisons are for picturing a number, never for drama. Energy is
 //     compared with natural events, not weapons.
-import { EARTH_RADIUS_KM, LIGHT_SPEED_KMS } from './constants.ts';
+import { EARTH_RADIUS_KM, LIGHT_SPEED_KMS, LUNAR_DISTANCE_KM } from './constants.ts';
 
 // --- Reference values ------------------------------------------------------
 
@@ -144,6 +144,16 @@ export const REFERENCE = {
     source: 'https://science.nasa.gov/solar-system/asteroids/tunguska/',
   },
   /**
+   * The Smithsonian: "There are typically 40-50 continuing eruptions, and out
+   * of those generally around 20 will be actively erupting on any particular day."
+   */
+  continuingEruptions: {
+    low: 40,
+    high: 50,
+    activePerDay: 20,
+    source: 'https://volcano.si.edu/gvp_currenteruptions.cfm',
+  },
+  /**
    * Below about this size, NASA says a space rock "will most likely burn up"
    * in the atmosphere "and cause little or no damage".
    */
@@ -151,6 +161,104 @@ export const REFERENCE = {
     value: 25,
     source: 'https://www.nasa.gov/solar-system/asteroids/asteroid-fast-facts/',
   },
+} as const;
+
+/** Places whose area people can picture. Sorted smallest to largest. */
+export interface AreaLandmark {
+  id: 'football-pitch' | 'central-park' | 'manhattan' | 'greater-london' | 'luxembourg' | 'jamaica';
+  /** With article, for "about the size of \u2026". */
+  name: string;
+  km2: number;
+  source: string;
+}
+
+export const AREA_LANDMARKS: readonly AreaLandmark[] = [
+  {
+    // 105 m x 68 m, the size used for international matches.
+    id: 'football-pitch',
+    name: 'a football pitch',
+    km2: 0.00714,
+    source: 'https://www.theifab.com/laws/latest/the-field-of-play/',
+  },
+  {
+    // 843 acres.
+    id: 'central-park',
+    name: 'Central Park in New York',
+    km2: 3.41,
+    source: 'https://www.centralparknyc.org/park-history',
+  },
+  {
+    // Land area, 22.66 square miles.
+    id: 'manhattan',
+    name: 'Manhattan',
+    km2: 58.7,
+    source: 'https://en.wikipedia.org/wiki/Manhattan',
+  },
+  {
+    id: 'greater-london',
+    name: 'Greater London',
+    km2: 1569,
+    source: 'https://en.wikipedia.org/wiki/Greater_London',
+  },
+  {
+    id: 'luxembourg',
+    name: 'Luxembourg',
+    km2: 2586,
+    source: 'https://en.wikipedia.org/wiki/Luxembourg',
+  },
+  {
+    id: 'jamaica',
+    name: 'Jamaica',
+    km2: 10_991,
+    source: 'https://en.wikipedia.org/wiki/Jamaica',
+  },
+];
+
+/** Journeys people can picture, for distances travelled on Earth. Sorted shortest first. */
+export interface Journey {
+  id: 'london-paris' | 'new-york-los-angeles' | 'new-york-london' | 'around-earth';
+  /** Fits after "the distance" or "of the distance": "from London to Paris". */
+  name: string;
+  km: number;
+  source: string;
+}
+
+export const JOURNEYS: readonly Journey[] = [
+  {
+    id: 'london-paris',
+    name: 'from London to Paris',
+    km: 348,
+    source: 'https://www.greatcirclemapper.net/en/great-circle-mapper.html?route=LHR-CDG',
+  },
+  {
+    id: 'new-york-los-angeles',
+    name: 'from New York to Los Angeles',
+    km: 3983,
+    source: 'https://www.greatcirclemapper.net/en/great-circle-mapper.html?route=JFK-LAX',
+  },
+  {
+    id: 'new-york-london',
+    name: 'from New York to London',
+    km: 5570,
+    source: 'https://www.greatcirclemapper.net/en/great-circle-mapper.html?route=JFK-LHR',
+  },
+  {
+    id: 'around-earth',
+    name: 'around the Earth',
+    km: 2 * Math.PI * 6378.137,
+    source: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html',
+  },
+];
+
+/**
+ * The Saffir-Simpson Hurricane Wind Scale: the lowest 1-minute sustained wind,
+ * in km/h, for each category. Below the first is a tropical storm, and below
+ * `tropicalStormKmh` a tropical depression.
+ */
+export const STORM_SCALE = {
+  tropicalStormKmh: 63,
+  categoryMinKmh: [119, 154, 178, 209, 252],
+  source: 'https://www.nhc.noaa.gov/aboutsshws.php',
 } as const;
 
 // --- Small formatting helpers ----------------------------------------------
@@ -295,4 +403,109 @@ export function energyComparison(megatons: number): string {
     return 'in the range estimated for the 1908 Tunguska airburst';
   }
   return `about ${roughCount(ratio)} times the 2013 Chelyabinsk airburst`;
+}
+
+// --- Earth: areas, journeys, wind and the view from the EPIC camera --------
+
+/** "about half", "about twice", "about 4 times": how `ratio` reads next to one of something. */
+function ratioWords(ratio: number): { words: string; whole: boolean } {
+  if (ratio >= 0.8 && ratio <= 1.25) return { words: 'about', whole: true };
+  if (ratio > 1.25 && ratio < 1.75) return { words: 'about one and a half times', whole: false };
+  if (ratio >= 1.75 && ratio < 2.5) return { words: 'about twice', whole: false };
+  if (ratio >= 2.5) return { words: `about ${roughCount(ratio)} times`, whole: false };
+  if (ratio >= 0.6) return { words: 'about two-thirds', whole: false };
+  if (ratio >= 0.4) return { words: 'about half', whole: false };
+  if (ratio >= 0.29) return { words: 'about a third', whole: false };
+  return { words: `about a ${ordinalFraction(ratio)}`, whole: false };
+}
+
+/** The entry whose size is nearest in proportion: 3 is nearer to 2 than to 10. */
+function nearest<T>(items: readonly T[], size: (item: T) => number, value: number): T {
+  let best = items[0] as T;
+  for (const item of items) {
+    if (Math.abs(Math.log(value / size(item))) < Math.abs(Math.log(value / size(best)))) {
+      best = item;
+    }
+  }
+  return best;
+}
+
+export interface AreaComparison {
+  landmark: AreaLandmark;
+  ratio: number;
+  /** "about the size of Luxembourg", "about 3 times the size of Central Park in New York" */
+  text: string;
+}
+
+/** Compare an area in km\u00b2 with the place nearest to it in size. */
+export function areaComparison(km2: number): AreaComparison {
+  const landmark = nearest(AREA_LANDMARKS, (l) => l.km2, km2);
+  const ratio = km2 / landmark.km2;
+  const { words } = ratioWords(ratio);
+  return { landmark, ratio, text: `${words} the size of ${landmark.name}` };
+}
+
+export interface JourneyComparison {
+  journey: Journey;
+  ratio: number;
+  /** "about the distance from New York to London", "about half of the distance from \u2026" */
+  text: string;
+}
+
+/** Compare a distance travelled on Earth with a journey people know. */
+export function journeyComparison(km: number): JourneyComparison {
+  const journey = nearest(JOURNEYS, (j) => j.km, km);
+  const ratio = km / journey.km;
+  const { words, whole: same } = ratioWords(ratio);
+  let text: string;
+  if (journey.id !== 'around-earth') {
+    text = same ? `about the distance ${journey.name}` : `${words} the distance ${journey.name}`;
+  } else if (same) text = 'about once around the Earth';
+  else if (ratio > 1) text = `${words} around the Earth`;
+  else text = `${words} of the way around the Earth`;
+  return { journey, ratio, text };
+}
+
+export interface StormClass {
+  /** 0 below hurricane strength, otherwise the Saffir-Simpson category 1 to 5. */
+  category: 0 | 1 | 2 | 3 | 4 | 5;
+  /** "Category 4", "Tropical storm strength", "Below tropical storm strength" */
+  label: string;
+  /** Wind as a share of the speed at which a hurricane begins. */
+  ratio: number;
+  /** A sentence fragment for under the number. */
+  text: string;
+}
+
+/**
+ * Where a sustained wind sits on the hurricane wind scale. Storms in other
+ * oceans use other names and local scales; this places them on the one most
+ * people have heard of, by wind speed alone.
+ */
+export function stormClass(kmh: number): StormClass {
+  const mins = STORM_SCALE.categoryMinKmh;
+  const category = mins.filter((min) => kmh >= min).length as StormClass['category'];
+  const ratio = kmh / mins[0];
+  if (category > 0) {
+    const times = ratio < 1.15 ? 'just over' : `about ${ratio.toFixed(1)} times`;
+    return {
+      category,
+      ratio,
+      label: `Category ${category}`,
+      text: `Category ${category} of 5 on the hurricane wind scale: ${times} the wind speed at which a hurricane begins`,
+    };
+  }
+  const share = `about ${Math.round((ratio * 100) / 5) * 5}% of the wind speed at which a hurricane begins`;
+  const label =
+    kmh >= STORM_SCALE.tropicalStormKmh
+      ? 'Tropical storm strength'
+      : 'Below tropical storm strength';
+  return { category, ratio, label, text: `${label}: ${share}` };
+}
+
+/** A distance in space against the Moon's: "3.6 times as far as the Moon". */
+export function timesMoonDistance(km: number): { ratio: number; text: string } {
+  const ratio = km / LUNAR_DISTANCE_KM;
+  const n = ratio < 10 ? ratio.toFixed(1) : roughCount(ratio);
+  return { ratio, text: `${n} times as far as the Moon` };
 }

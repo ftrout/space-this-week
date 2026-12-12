@@ -74,12 +74,18 @@ describe('normalizeEonet', () => {
     });
     // 1,088 acres
     expect(burn.areaKm2).toBe(4.4);
-    expect(eventTitle(burn)).toBe('Planned burn near Pend Oreille, Washington');
+    expect(eventTitle(burn)).toBe('Planned burn, Pend Oreille, Washington');
 
     const wild = byTitle('Wildfire Dugger');
     expect(wild).toMatchObject({ planned: false, name: 'Dugger', place: 'Cleburne, Alabama' });
-    expect(eventTitle(wild)).toBe('Dugger fire, Cleburne, Alabama');
+    expect(eventTitle(wild)).toBe('Wildfire, Cleburne, Alabama');
     expect(data.events.filter((e) => e.planned)).toHaveLength(18);
+  });
+
+  it('turns HTML entities in titles back into plain characters', () => {
+    // Recorded as "Holly Springs 119-1 &amp; 84-2 RX"
+    expect(byTitle('Holly Springs').name).toContain('119-1 & 84-2');
+    expect(JSON.stringify(data)).not.toContain('&amp;');
   });
 
   it('reads a volcano and an iceberg', () => {

@@ -25,14 +25,17 @@ export interface TourFormat {
 }
 
 export interface TourStop {
-  id: 'overview' | 'closest' | 'largest' | 'fastest' | 'hazardous' | 'new' | 'handoff';
+  /** Names the stop: 'overview', 'closest', 'handoff' and so on. */
+  id: string;
   /** Short label above the caption, e.g. "Closest this week". */
   label: string;
   caption: string;
-  /** Asteroid to fly the camera to, or null for the wide view. */
+  /** The thing to fly the camera to, or null for the wide view. */
   focusId: string | null;
   /** Moment to set the timeline to, or null to leave it alone. */
   timeMs: number | null;
+  /** On a page with more than one view, the view this stop is about. */
+  view?: 'globe' | 'photo';
 }
 
 const moonDistances = (f: Flyby): string => {

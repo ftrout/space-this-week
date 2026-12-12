@@ -44,6 +44,46 @@ export const GLOSSARY = {
     body: 'How close each asteroid comes, how fast it moves and when it passes are JPL\u2019s numbers. The direction each one arrives from is illustrative: the close-approach table does not include it, so each path is drawn at a fixed, made-up angle.',
     source: 'https://ssd-api.jpl.nasa.gov/doc/cad.html',
   },
+  openEvent: {
+    term: 'Open event',
+    body: 'EONET is NASA\u2019s running list of natural events, gathered from other agencies. An event is \u201copen\u201d while its source still reports it as going on; once it ends it gets a closing date and drops off this page. The list is a selection, not a record of everything happening on Earth.',
+    source: 'https://eonet.gsfc.nasa.gov/docs/v3',
+  },
+  plannedBurn: {
+    term: 'Planned burn (prescribed fire)',
+    body: 'A fire lit on purpose by trained crews, in weather they choose, to clear dry brush and dead wood so that later wildfires have less to burn. The US Forest Service calls it \u201ca planned fire used to meet management objectives\u201d. Here planned burns are drawn as outlines and wildfires as solid squares.',
+    source: 'https://www.fs.usda.gov/managing-land/prescribed-fire',
+  },
+  fireCoverage: {
+    term: 'Why only fires in the United States?',
+    body: 'Every fire in NASA\u2019s list comes from IRWIN, the reporting system shared by US fire agencies. Fires in the rest of the world are not in this feed, so an empty map elsewhere does not mean nothing is burning there.',
+    source: 'https://eonet.gsfc.nasa.gov/api/v3/sources',
+  },
+  stormScale: {
+    term: 'Hurricane wind scale',
+    body: 'Hurricanes, typhoons and tropical cyclones are the same kind of storm under different local names. The Saffir-Simpson scale sorts them by sustained wind: Category 1 starts at 119 km/h (74 mph) and Category 5 at 252 km/h (157 mph). The scale describes wind only, not rain or flooding; forecasters report that wind in knots, and one knot is 1.852 km/h.',
+    source: 'https://www.nhc.noaa.gov/aboutsshws.php',
+  },
+  icebergNames: {
+    term: 'How icebergs get their names',
+    body: 'The US National Ice Center tracks Antarctic icebergs at least 10 nautical miles (18.5 km) long or 20 square nautical miles (about 69 km\u00b2) in area. A name starts with a letter for the part of Antarctica where the iceberg was first seen, followed by a number. A letter at the end, as in A76C, marks a piece that broke off a larger iceberg.',
+    source: 'https://usicecenter.gov/Products/AntarcIcebergs',
+  },
+  listedVolcano: {
+    term: 'What puts a volcano on the list?',
+    body: 'NASA\u2019s list takes volcanoes from the Smithsonian Global Volcanism Program. Being listed means activity was reported recently, such as ash, lava or explosions; it does not say how large the eruption is. The Smithsonian counts 40 to 50 eruptions under way around the world at any time, about 20 of them active on a given day.',
+    source: 'https://volcano.si.edu/gvp_currenteruptions.cfm',
+  },
+  epicPhoto: {
+    term: 'About the photo',
+    body: 'EPIC is a camera on the DSCOVR spacecraft, which sits at a balance point between Earth and the Sun called L1 and always faces the sunlit side. It photographs the whole disc every 60 to 100 minutes. Pictures reach NASA\u2019s public archive a day or two after they are taken, so the latest photo is never from today.',
+    source: 'https://epic.gsfc.nasa.gov/about/epic',
+  },
+  globeReal: {
+    term: 'What is real on the globe',
+    body: 'Positions, sizes, wind speeds and dates are as reported to NASA. The brighter half of the globe is where it is daytime right now, worked out from today\u2019s date and time; it stays put when you move the timeline. The land is a simplified drawing, not a photo, and clouds are not shown.',
+    source: 'https://aa.usno.navy.mil/faq/sun_approx',
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

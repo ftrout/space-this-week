@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   formatDistance,
   formatSize,
+  formatArea,
+  formatKm,
   formatSpeed,
+  formatWind,
   quantityText,
   sig,
 } from '../../src/shared/units.ts';
@@ -41,5 +44,23 @@ describe('units', () => {
     expect(quantityText(formatSpeed(7.4198, 'metric'))).toBe('7.42 km/s');
     expect(quantityText(formatSpeed(7.4198, 'imperial'))).toBe('16,600 mph');
     expect(quantityText(formatSpeed(15.908, 'metric'))).toBe('15.9 km/s');
+  });
+
+  it('formats distances on Earth and wind', () => {
+    expect(quantityText(formatKm(2337, 'metric'))).toBe('2,340 km');
+    expect(quantityText(formatKm(2337, 'imperial'))).toBe('1,450 mi');
+    expect(quantityText(formatWind(232, 'metric'))).toBe('232 km/h');
+    expect(quantityText(formatWind(232, 'imperial'))).toBe('144 mph');
+    expect(quantityText(formatWind(46, 'imperial'))).toBe('29 mph');
+  });
+
+  it('formats areas: acres for small US figures, as fire agencies report them', () => {
+    expect(quantityText(formatArea(4.4, 'metric'))).toBe('4.4 km\u00b2');
+    expect(quantityText(formatArea(10.93, 'metric'))).toBe('10.9 km\u00b2');
+    expect(quantityText(formatArea(2401, 'metric'))).toBe('2,400 km\u00b2');
+    // The fixture's planned burn was reported as 1,088 acres
+    expect(quantityText(formatArea(4.4, 'imperial'))).toBe('1,090 acres');
+    expect(quantityText(formatArea(30, 'imperial'))).toBe('12 sq mi');
+    expect(quantityText(formatArea(2401, 'imperial'))).toBe('927 sq mi');
   });
 });

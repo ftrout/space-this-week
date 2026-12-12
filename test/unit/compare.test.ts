@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   airlinerTime,
+  AREA_LANDMARKS,
+  areaComparison,
   earthDiameters,
   energyComparison,
   impactEnergyMt,
   impactSpeedKms,
+  journeyComparison,
+  JOURNEYS,
   LANDMARKS,
   lightTime,
   likelyBurnsUp,
@@ -12,7 +16,10 @@ import {
   plainEnergy,
   REFERENCE,
   sizeComparison,
+  STORM_SCALE,
+  stormClass,
   timesAroundEarth,
+  timesMoonDistance,
   tripAtSpeed,
 } from '../../src/shared/compare.ts';
 import { LUNAR_DISTANCE_KM } from '../../src/shared/constants.ts';
@@ -126,5 +133,75 @@ describe('hypothetical impact energy', () => {
   it('knows which rocks NASA says most likely burn up', () => {
     expect(likelyBurnsUp(10)).toBe(true);
     expect(likelyBurnsUp(25)).toBe(false);
+  });
+});
+
+describe('Earth comparisons', () => {
+  it('keeps every reference place and journey sourced and in order', () => {
+    for (const list of [AREA_LANDMARKS.map((l) => l.km2), JOURNEYS.map((j) => j.km)]) {
+      expect([...list].sort((a, b) => a - b)).toEqual(list);
+    }
+    for (const item of [...AREA_LANDMARKS, ...JOURNEYS]) {
+      expect(item.source).toMatch(/^https:\/\//);
+    }
+    expect(STORM_SCALE.source).toMatch(/^https:\/\/www\.nhc\.noaa\.gov\//);
+    expect(REFERENCE.continuingEruptions.source).toMatch(/^https:\/\/volcano\.si\.edu\//);
+    // 105 m by 68 m
+    expect(AREA_LANDMARKS[0]!.km2).toBeCloseTo((105 * 68) / 1e6, 5);
+    // The equator
+    expect(JOURNEYS.at(-1)!.km).toBeCloseTo(40_075, 0);
+  });
+
+  it('compares an area with the place nearest to it in size', () => {
+    expect(areaComparison(0.02).text).toBe('about 3 times the size of a football pitch');
+    expect(areaComparison(1.2).text).toBe('about a third the size of Central Park in New York');
+    expect(areaComparison(4.4).text).toBe(
+      'about one and a half times the size of Central Park in New York',
+    );
+    expect(areaComparison(30).text).toBe('about half the size of Manhattan');
+    expect(areaComparison(60).text).toBe('about the size of Manhattan');
+    expect(areaComparison(800).text).toBe('about half the size of Greater London');
+    expect(areaComparison(2401)).toMatchObject({
+      text: 'about the size of Luxembourg',
+      landmark: { id: 'luxembourg' },
+    });
+    expect(areaComparison(20_000).text).toBe('about twice the size of Jamaica');
+  });
+
+  it('compares a distance on Earth with a journey people know', () => {
+    expect(journeyComparison(350).text).toBe('about the distance from London to Paris');
+    expect(journeyComparison(2337).text).toBe(
+      'about half the distance from New York to Los Angeles',
+    );
+    expect(journeyComparison(5600).text).toBe('about the distance from New York to London');
+    expect(journeyComparison(12_000).text).toBe('about twice the distance from New York to London');
+    expect(journeyComparison(40_075).text).toBe('about once around the Earth');
+    expect(journeyComparison(90_000).text).toBe('about twice around the Earth');
+  });
+
+  it('places a wind on the hurricane scale at the published thresholds', () => {
+    // 74, 96, 111, 130 and 157 mph
+    expect([118, 119, 153, 154, 178, 209, 251, 252].map((v) => stormClass(v).category)).toEqual([
+      0, 1, 1, 2, 3, 4, 4, 5,
+    ]);
+    expect(stormClass(232)).toMatchObject({
+      category: 4,
+      label: 'Category 4',
+      text: 'Category 4 of 5 on the hurricane wind scale: about 1.9 times the wind speed at which a hurricane begins',
+    });
+    expect(stormClass(119).text).toContain('just over the wind speed at which a hurricane begins');
+  });
+
+  it('does not call a weaker storm a hurricane', () => {
+    expect(stormClass(46)).toMatchObject({ category: 0, label: 'Below tropical storm strength' });
+    expect(stormClass(63).label).toBe('Tropical storm strength');
+    expect(stormClass(100).text).toBe(
+      'Tropical storm strength: about 85% of the wind speed at which a hurricane begins',
+    );
+  });
+
+  it('measures a distance in space against the Moon', () => {
+    expect(timesMoonDistance(1_383_000).text).toBe('3.6 times as far as the Moon');
+    expect(timesMoonDistance(LUNAR_DISTANCE_KM * 12.4).text).toBe('12 times as far as the Moon');
   });
 });

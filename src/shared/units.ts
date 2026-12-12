@@ -11,6 +11,8 @@ export interface Quantity {
 export const quantityText = (q: Quantity): string => `${q.value} ${q.unit}`;
 
 const KM_PER_MILE = 1.609344;
+const KM2_PER_SQUARE_MILE = KM_PER_MILE ** 2;
+const ACRES_PER_SQUARE_MILE = 640;
 const M_PER_FOOT = 0.3048;
 
 /** Round to `figures` significant figures. */
@@ -61,4 +63,33 @@ export function formatSize(minM: number, maxM: number, system: UnitSystem): Quan
 export function formatSpeed(kms: number, system: UnitSystem): Quantity {
   if (system === 'metric') return { value: group(sig(kms, 3), 2), unit: 'km/s' };
   return { value: group(sig((kms * 3600) / KM_PER_MILE, 3)), unit: 'mph' };
+}
+
+/** A distance on Earth: "2,340 km", "1,450 mi". */
+export function formatKm(km: number, system: UnitSystem): Quantity {
+  return system === 'metric'
+    ? { value: group(sig(km, 3)), unit: 'km' }
+    : { value: group(sig(km / KM_PER_MILE, 3)), unit: 'mi' };
+}
+
+/** Wind speed: "232 km/h" or "144 mph". */
+export function formatWind(kmh: number, system: UnitSystem): Quantity {
+  return system === 'metric'
+    ? { value: group(sig(kmh, 3)), unit: 'km/h' }
+    : { value: group(sig(kmh / KM_PER_MILE, 3)), unit: 'mph' };
+}
+
+/**
+ * An area: "4.4 km\u00b2" or "2,400 km\u00b2"; in US units "1,090 acres" for
+ * anything under 10 square miles (how US fire agencies report) and
+ * "927 sq mi" above.
+ */
+export function formatArea(km2: number, system: UnitSystem): Quantity {
+  if (system === 'metric') {
+    return { value: group(sig(km2, 3), km2 < 100 ? 2 : 0), unit: 'km\u00b2' };
+  }
+  const squareMiles = km2 / KM2_PER_SQUARE_MILE;
+  return squareMiles < 10
+    ? { value: group(sig(squareMiles * ACRES_PER_SQUARE_MILE, 3)), unit: 'acres' }
+    : { value: group(sig(squareMiles, 3)), unit: 'sq mi' };
 }
