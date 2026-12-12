@@ -46,6 +46,8 @@
   --scene-path-opacity: 0.2;
   --scene-star-opacity: 0.55;
   --scene-atmosphere-opacity: 0.55;
+  --scene-globe-night: 0.5; /* brightness of the map on the night side of the globe */
+  --scene-globe-day: 1.34; /* and where the Sun is overhead */
   --scene-globe-glow-opacity: 0.32; /* the glow around the large globe on the Earth page */
   --scene-track-opacity: 0.5; /* paths of storms and icebergs on the globe */
 
@@ -95,6 +97,7 @@
   --home-intro-max: 44rem;
   --home-max: 64rem;
   --home-card-min: 20rem;
+  --home-headline-lines: 5; /* lines kept free for a headline on a home card */
   --entry-row-size: 3.75rem; /* estimated height of a list row before it is drawn */
   --tap: 44px;
   --hairline-width: 1px;

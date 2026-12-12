@@ -92,11 +92,7 @@ export function renderEventList(ul: HTMLElement, events: EarthEvent[], ctx: List
     // With everything showing, a small heading separates the kinds.
     if (ctx.filter === 'all') {
       items.push(
-        h(
-          'li',
-          { class: 'listing__group', role: 'presentation' },
-          `${CATEGORY_LABEL[category].many} · ${group.length}`,
-        ),
+        h('li', { class: 'listing__group' }, `${CATEGORY_LABEL[category].many} · ${group.length}`),
       );
     }
     items.push(...group.map((e) => row(e, ctx)));

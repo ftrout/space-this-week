@@ -7,17 +7,14 @@
 // never while the tab is hidden, the canvas is off screen, or the photo is
 // showing instead.
 import {
-  AmbientLight,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
-  DirectionalLight,
   Line,
   LineBasicMaterial,
   LineSegments,
   Mesh,
-  MeshStandardMaterial,
   PerspectiveCamera,
   Points,
   Quaternion,
@@ -81,6 +78,29 @@ const OPENING_OFFSET_DEG = 38;
 const FLIGHT_MS = 1400;
 /** The camera never looks straight down a pole: "up" must stay meaningful. */
 const MAX_VIEW_LATITUDE = 62;
+
+const EARTH_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldNormal;
+  void main() {
+    vUv = uv;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const EARTH_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec3 uSun;
+  uniform float uNight;
+  uniform float uDay;
+  varying vec2 vUv;
+  varying vec3 vWorldNormal;
+  void main() {
+    float light = uNight + (uDay - uNight) * max(dot(normalize(vWorldNormal), uSun), 0.0);
+    gl_FragColor = vec4(texture2D(uMap, vUv).rgb * light, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
 
 /** Marker shape and size in CSS pixels, by category. */
 const SHAPE: Record<EventCategory, { shape: number; size: number }> = {
@@ -192,9 +212,8 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
   };
 
   // --- Sunlight: where the Sun is overhead at this moment -------------------
-  const sun = new DirectionalLight(ink, 2.6);
-  // Enough fill light that coastlines can still be read on the night side.
-  scene.add(sun, new AmbientLight(ink, 1.6));
+  /** Unit vector from the Earth's centre towards the Sun. */
+  const sunDirection = new Vector3();
   const sunPoint = (): LatLon => {
     const now = Date.now();
     return {
@@ -202,12 +221,27 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
       lon: subsolarLongitudeDeg(now),
     };
   };
-  const placeSun = (): void => void vec(sunPoint(), 10, sun.position);
+  const placeSun = (): void => void vec(sunPoint(), 1, sunDirection);
   placeSun();
 
   // --- Earth ----------------------------------------------------------------
   // The map is drawn in its own step during start-up (see "First frame").
-  const earthMaterial = track(new MeshStandardMaterial({ roughness: 1, metalness: 0 }));
+  // Day and night need one dot product per pixel, so the globe has its own
+  // small shader. three.js's lit materials did the same job with a program
+  // that took a quarter of a second to compile on a mid-range phone.
+  const earthMaterial = track(
+    new ShaderMaterial({
+      vertexShader: EARTH_VERTEX,
+      fragmentShader: EARTH_FRAGMENT,
+      uniforms: {
+        uMap: { value: null as CanvasTexture | null },
+        uSun: { value: sunDirection },
+        // Enough light at night that coastlines can still be read.
+        uNight: { value: number('--scene-globe-night') },
+        uDay: { value: number('--scene-globe-day') },
+      },
+    }),
+  );
   const drawEarthMap = (): void => {
     const map = track(
       new CanvasTexture(
@@ -223,7 +257,7 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
     );
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    earthMaterial.map = map;
+    earthMaterial.uniforms['uMap']!.value = map;
   };
   const earth = new Mesh(track(new SphereGeometry(1, 96, 64)), earthMaterial);
   // three.js wraps a map with 0 degrees east on +X; a quarter turn puts it on
@@ -460,6 +494,16 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
     controls.rotateSpeed = Math.min(0.7, Math.max(0.12, (camera.position.length() - 1) / 5));
     const moving = controls.update();
     fadeFarSide();
+    if (firstFrame) {
+      // The first time a shader is used, three.js asks the graphics process
+      // about it and waits for the answer. Asked after the globe is drawn,
+      // that wait is as long as drawing a globe that fills the screen for the
+      // first time: half a second on slow graphics. So the small things go
+      // first, on their own; this pass is drawn over before anyone sees it.
+      earth.visible = false;
+      renderer.render(scene, camera);
+      earth.visible = true;
+    }
     renderer.render(scene, camera);
     placeLabels();
     if (firstFrame) {
