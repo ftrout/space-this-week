@@ -13,7 +13,9 @@ export {}; // top-level await needs this file to be a module
 const args = process.argv.slice(2);
 const portFlag = args.indexOf('--port');
 const port = portFlag >= 0 ? args[portFlag + 1] : '8787';
-const job = args.find((arg, i) => !arg.startsWith('--') && i !== portFlag + 1);
+// The first argument that is neither a flag nor the value of --port.
+const portValueAt = portFlag >= 0 ? portFlag + 1 : -1;
+const job = args.find((arg, i) => !arg.startsWith('--') && i !== portValueAt);
 
 const url = new URL(`http://127.0.0.1:${port}/cdn-cgi/handler/scheduled`);
 if (job) url.searchParams.set('cron', `job:${job}`);
