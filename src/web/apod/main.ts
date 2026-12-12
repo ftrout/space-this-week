@@ -110,6 +110,8 @@ async function start(): Promise<void> {
         ]
       : ['The latest was posted ', posted, '. A new one arrives each day.']),
   );
+  byId('archive').hidden = false;
+  byId('panel-footer').hidden = false;
   byId('archive-title').textContent =
     entries.length === 1 ? 'The latest day' : `The last ${entries.length} days`;
   byId('list-note').textContent =
@@ -278,6 +280,28 @@ async function start(): Promise<void> {
         const cover = !WIDE.matches && !tourCard.hidden ? tourCard : hero;
         return cover.getBoundingClientRect().bottom - sceneEl.getBoundingClientRect().top + 12;
       };
+      const GAP = 12;
+      const rightInset = (): number =>
+        WIDE.matches ? detailEl.closest('.panel')!.clientWidth + GAP : 0;
+      /**
+       * On a wide screen the legend, and the tour card while it is open, sit
+       * bottom left. The pictures go above the card or beside it, whichever
+       * leaves them more room (the fan is about half as wide again as tall).
+       */
+      const around = (): { left: number; bottom: number } => {
+        const legend = byId('legend');
+        if (!WIDE.matches) return { left: 0, bottom: legend.offsetHeight + 20 };
+        const box = sceneEl.getBoundingClientRect();
+        const legendTop = legend.getBoundingClientRect().top;
+        const underLegend = box.bottom - legendTop + GAP;
+        if (tourCard.hidden) return { left: 0, bottom: underLegend };
+        const card = tourCard.getBoundingClientRect();
+        const above = { left: 0, bottom: box.bottom - Math.min(legendTop, card.top) + GAP };
+        const beside = { left: card.right - box.left + GAP, bottom: underLegend };
+        const room = (at: { left: number; bottom: number }): number =>
+          Math.min((box.width - rightInset() - at.left) / 1.5, box.height - top() - at.bottom);
+        return room(beside) > room(above) ? beside : above;
+      };
       scene = createGalleryScene({
         container: sceneEl,
         labels: byId('scene-labels'),
@@ -287,18 +311,11 @@ async function start(): Promise<void> {
           (isVideo(entry) ? ' \u00b7 video' : ''),
         reducedMotion,
         // On wide screens the panel floats over the right edge of the scene.
-        insetRight: () => (WIDE.matches ? detailEl.closest('.panel')!.clientWidth + 16 : 0),
+        insetRight: rightInset,
+        insetLeft: () => around().left,
         // Bright pictures would make the headline unreadable, so they stay below it.
         insetTop: top,
-        insetBottom: () => {
-          if (!WIDE.matches) return byId('legend').offsetHeight + 20;
-          // On a wide screen the legend, and the tour card while it is open, sit bottom left.
-          const legendTop = byId('legend').getBoundingClientRect().top;
-          const top = tourCard.hidden
-            ? legendTop
-            : Math.min(legendTop, tourCard.getBoundingClientRect().top);
-          return window.innerHeight - top + 12;
-        },
+        insetBottom: () => around().bottom,
         keepClear: () => hero.getBoundingClientRect(),
         onPick: (date) => {
           timeline.pause();

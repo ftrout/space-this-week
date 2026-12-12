@@ -44,6 +44,8 @@ export interface GalleryOptions {
   reducedMotion: boolean;
   /** Pixels on the right covered by the panel (wide screens). */
   insetRight: () => number;
+  /** Pixels on the left covered by the tour card, when the pictures sit beside it. */
+  insetLeft: () => number;
   /** Pixels at the top covered by the headline or the tour card. */
   insetTop: () => number;
   /** Pixels at the bottom covered by the legend or the timeline. */
@@ -172,6 +174,8 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
     group.add(mesh, outline);
     scene.add(group);
     const label = h('span', { class: 'scene-label scene-label--frame' }, o.labelOf(entry, i));
+    // Out of sight until the first frame has put it beside its picture.
+    label.hidden = true;
     o.labels.append(label);
     return {
       entry,
@@ -488,10 +492,12 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
     width = Math.round(rect.width);
     height = Math.round(rect.height);
     const inset = Math.min(width * 0.6, Math.max(0, o.insetRight()));
+    // Whatever the page reports, a quarter of the width stays free too.
+    const insetLeft = Math.min(Math.max(0, width * 0.75 - inset), Math.max(0, o.insetLeft()));
     const insetTop = Math.min(height * 0.5, Math.max(0, o.insetTop()));
     // Whatever the page reports, a fifth of the height stays free for the pictures.
     const insetBottom = Math.min(height * 0.8 - insetTop, Math.max(0, o.insetBottom()));
-    freeX = (width - inset) / width;
+    freeX = (width - inset - insetLeft) / width;
     freeY = (height - insetTop - insetBottom) / height;
     renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
     renderer.setSize(width, height, false);
@@ -499,8 +505,9 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
     // Shift the picture so the gallery is centred in the part of the view that
     // the panel, headline and timeline do not cover.
     const shiftY = (insetBottom - insetTop) / 2;
-    if (inset > 0 || shiftY !== 0) {
-      camera.setViewOffset(width, height, inset / 2, shiftY, width, height);
+    const shiftX = (inset - insetLeft) / 2;
+    if (shiftX !== 0 || shiftY !== 0) {
+      camera.setViewOffset(width, height, shiftX, shiftY, width, height);
     } else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     reframe();

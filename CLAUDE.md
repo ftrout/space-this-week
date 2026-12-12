@@ -181,6 +181,11 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - One placeholder texture is shared by every frame, so one shader serves all seven; pictures are
   swapped in as they arrive, after the first frame. `#scene` carries `data-pictures`,
   `data-failed` and `data-view` (`week`, a date, or `moving`) for the browser tests.
+- On a wide screen with the tour card open, the pictures sit beside the card rather than above it
+  when that leaves them more room (`around()` in `main.ts`); above it, a laptop left them a strip
+  150 px high.
+- The list of days and the panel footer are `hidden` until the picture card above them is drawn.
+  Shown empty, they sat on screen and then jumped down (layout shift 0.12 in Lighthouse).
 - A picture that fails to load is never a hole: the frame keeps its outline and label ("not
   loaded"), and the panel shows NASA's description of it and a link to NASA's page.
 - A video day shows its still frame. The video element is created, and the file requested, only
@@ -218,7 +223,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   `--remote-debugging-port` and `--use-angle=swiftshader`, and run `npx lighthouse <url> --port=<n>
 --form-factor=mobile --screenEmulation.mobile`. The first page loaded in a fresh browser scores
   20 to 30 points lower on any route (cold graphics start-up), so load one page first and take the
-  median of three. Warm, all four routes score 99 or 100 for performance.
+  median of three. Warm, the four older routes score 98 to 100 for performance and the picture page
+  94 to 100 (it also loads seven pictures from NASA, so its score moves with their server).
 
 ## Decisions and why
 

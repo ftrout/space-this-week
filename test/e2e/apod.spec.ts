@@ -49,6 +49,14 @@ test('loads with a real headline, a rendered gallery, today’s picture and no c
   await expectSceneRendered(page, GALLERY_DRAW_CALLS);
   await expect(scene(page)).toHaveAttribute('data-pictures', '7');
   await expect(scene(page)).toHaveAttribute('data-failed', '0');
+  // The list and the footer wait for the picture above them, so they never jump.
+  await expect(page.locator('#archive')).toBeVisible();
+  await expect(page.locator('#panel-footer')).toBeVisible();
+  // A selected row keeps readable small print on its tint.
+  await expect(page.locator(`${rows}[aria-pressed="true"] .entry__meta`)).toHaveCSS(
+    'color',
+    'rgb(242, 244, 248)',
+  );
 
   const freshness = page.locator('#freshness');
   await expect(freshness).toHaveAttribute('data-state', 'fresh');
