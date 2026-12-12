@@ -10,7 +10,7 @@
     "directory": "./dist",
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
 
   // Normalized upstream data. Local dev uses a simulated namespace, so the id
@@ -25,8 +25,8 @@
   // Upstream base URLs are vars so a dead address can be swapped in locally
   // (see .dev.vars.example) to exercise the stale-data fallback.
   "vars": {
-    "JPL_SSD_BASE": "https://ssd-api.jpl.nasa.gov"
+    "JPL_SSD_BASE": "https://ssd-api.jpl.nasa.gov",
   },
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 }

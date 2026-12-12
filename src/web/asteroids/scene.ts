@@ -482,6 +482,8 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
     placeLabels();
     if (firstFrame) {
       firstFrame = false;
+      // Read by the browser tests to confirm something was actually drawn.
+      container.dataset['drawCalls'] = String(renderer.info.render.calls);
       container.dataset['ready'] = 'true';
     }
     if (moving || flight || controls.autoRotate) schedule();

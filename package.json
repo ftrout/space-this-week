@@ -20,7 +20,9 @@
     "test:e2e": "playwright test",
     "fixtures:record": "node scripts/record-fixtures.ts",
     "size": "node scripts/check-size.ts",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
+    "kv:seed": "node scripts/seed-local-kv.ts",
+    "e2e:serve": "npm run build && node scripts/seed-local-kv.ts --persist-to .wrangler/e2e && wrangler dev --port 8788 --persist-to .wrangler/e2e --show-interactive-dev-session=false"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
