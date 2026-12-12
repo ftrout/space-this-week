@@ -312,3 +312,40 @@ a file on the same server, its address.
 - The resizer was checked at the two sizes the page uses, `w=400&h=400` and `w=1024&h=1024`
   (HEAD, 2026-12-12: 200, `image/jpeg`, `Access-Control-Allow-Origin: *`). The 400 form is the
   one the feed's own HTML points at, for all 27 pictures; a unit test checks that ours match.
+
+## CelesTrak, the space station's orbit — `celestrak/iss.tle`, `celestrak/iss.json`
+
+`GET https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE` (no key). Recorded
+2026-12-12T22:3xZ: HTTP 200, `text/plain`, three lines, 0.2 KB. `FORMAT=JSON` gives the same
+orbit as one object in an array (the OMM field names), 0.4 KB.
+Documented at <https://celestrak.org/NORAD/documentation/gp-data-formats.php>; the recording
+matches it. 25544 is the catalogue number of the International Space Station.
+
+| Field                   | TLE (line, columns) | JSON                | Recorded value               | Notes                                                    |
+| ----------------------- | ------------------- | ------------------- | ---------------------------- | -------------------------------------------------------- |
+| Name                    | line 0              | `OBJECT_NAME`       | `ISS (ZARYA)`                | Padded with spaces in the TLE                            |
+| Catalogue number        | 1 and 2, 3-7        | `NORAD_CAT_ID`      | `25544`                      | Must be 25544 on both lines, or the refresh is refused   |
+| Epoch                   | 1, 19-32            | `EPOCH`             | `2026-12-12T10:05:20.064768` | UTC. TLE form is 2-digit year + day of year `26346.42…`  |
+| Inclination             | 2, 9-16             | `INCLINATION`       | `51.6310` degrees            | Sets how far north and south the ground track reaches    |
+| Mean motion             | 2, 53-63            | `MEAN_MOTION`       | `15.49849155` orbits a day   | One orbit is 92.9 minutes                                |
+| Eccentricity            | 2, 27-33            | `ECCENTRICITY`      | `0.0007195`                  | Leading "0." is implied in the TLE                       |
+| Orbit number at epoch   | 2, 64-68            | `REV_AT_EPOCH`      | `59938`                      | Five digits in the TLE; it wraps at 100,000              |
+| Drag term               | 1, 54-61            | `BSTAR`             | `0.00012695`                 | Used by the model, not shown                             |
+| Checksum                | 1 and 2, 69         | (none)              | `6`, `6`                     | Sum of digits, minus signs count 1, modulo 10            |
+
+What this means for us:
+
+- **The feed is an orbit, not a position.** Where the station is at any moment is worked out
+  from these numbers with the standard SGP4 model (the `satellite.js` package, 7.2.0), in the
+  browser, once a second. With the recorded orbit, at 2026-12-12T20:00:00Z that gives 26.20° N,
+  88.39° W (over the Gulf of Mexico), 413.6 km up, 7.669 km/s. The TLE and the JSON give the
+  same position to the metre.
+- **The elements were 12.5 hours old when recorded**, and CelesTrak updates them a few times a
+  day. A position worked out from them drifts by a few kilometres a day, and is wrong by more
+  after the station fires its engines until new elements arrive. The page gives the age of the
+  orbit data, not only the time we fetched it.
+- We store the two TLE lines (they are what SGP4 is defined on) after checking both checksums,
+  the catalogue number, and that inclination, mean motion and eccentricity are those of the
+  station (51 to 52.5 degrees, 15.3 to 15.8 orbits a day, under 0.01).
+- CelesTrak asks clients not to fetch more often than the data changes and blocks those that
+  hammer it. One fetch every two hours is 12 a day.

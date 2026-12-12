@@ -145,6 +145,20 @@ const targets: Target[] = [
     url: 'https://science.nasa.gov/feed/apod-basic/',
     text: true,
   },
+  {
+    // The space station's orbit from CelesTrak, as the classic two-line element set. No key.
+    // CelesTrak asks for no more than one fetch per update of the data (about every 2 hours).
+    id: 'celestrak-iss-tle',
+    file: 'celestrak/iss.tle',
+    url: 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE',
+    text: true,
+  },
+  {
+    // The same orbit as JSON (the OMM fields), which names every number.
+    id: 'celestrak-iss-json',
+    file: 'celestrak/iss.json',
+    url: 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON',
+  },
 ];
 
 const scrub = (text: string): string => {
