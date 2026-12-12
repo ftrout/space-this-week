@@ -103,3 +103,37 @@ export const formatCalendarDayNumber = (date: string): string =>
 export const formatCalendarLong = (date: string): string => calendarLong.format(noonUtc(date));
 /** "Dec 12, 2026" */
 export const formatCalendarDate = (date: string): string => calendarFull.format(noonUtc(date));
+
+export interface ZonedClock {
+  /** "6:01 AM" on the clocks of the zone. */
+  time(ms: number): string;
+  /** "today", "tomorrow" or "Monday", by the calendar of the zone. */
+  dayWord(ms: number, nowMs: number): string;
+}
+
+/**
+ * Clock times and day names in a place's own time zone (an IANA name), or in
+ * the visitor's when the zone is null or unknown to this browser.
+ */
+export function zonedClock(zone: string | null): ZonedClock {
+  const make = (locale: string | undefined, options: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Intl.DateTimeFormat(locale, zone ? { ...options, timeZone: zone } : options);
+    } catch {
+      return new Intl.DateTimeFormat(locale, options);
+    }
+  };
+  const clock = make(undefined, { hour: 'numeric', minute: '2-digit' });
+  const longDay = make(undefined, { weekday: 'long' });
+  // en-CA writes a date as 2026-12-13, which can be compared as a day.
+  const calendar = make('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const dayIndex = (ms: number): number =>
+    Math.round(Date.parse(`${calendar.format(ms)}T00:00:00Z`) / 86_400_000);
+  return {
+    time: (ms) => clock.format(ms),
+    dayWord(ms, nowMs) {
+      const days = dayIndex(ms) - dayIndex(nowMs);
+      return days === 0 ? 'today' : days === 1 ? 'tomorrow' : longDay.format(ms);
+    },
+  };
+}

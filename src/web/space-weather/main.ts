@@ -21,7 +21,6 @@ import {
 } from '../../shared/cme-motion.ts';
 import { geomagneticStorm } from '../../shared/compare.ts';
 import { KP_WINDOW_MS, MS_PER_DAY } from '../../shared/constants.ts';
-import type { LatLon } from '../../shared/geo.ts';
 import { GLOSSARY } from '../../shared/glossary.ts';
 import { customPlace } from '../../shared/places.ts';
 import { buildSpaceTour } from '../../shared/space-tour.ts';
@@ -47,6 +46,14 @@ import {
   type Freshness,
 } from '../lib/chrome.ts';
 import { byId, h } from '../lib/dom.ts';
+import {
+  bindPlaceForm,
+  deviceZone,
+  initialPlace,
+  nameForSpot,
+  savePlace,
+  type PlaceChoice,
+} from '../lib/place.ts';
 import { getUnits, markTourSeen, prefersReducedMotion, setUnits, tourSeen } from '../lib/prefs.ts';
 import {
   formatDateTime,
@@ -61,17 +68,6 @@ import { afterPaint, hasWebGL } from '../lib/webgl.ts';
 import { moveChartCursor, renderKpChart } from './chart.ts';
 import { liveLine, renderEruptionDetail } from './detail.ts';
 import { markSelected, renderEruptionList } from './list.ts';
-import {
-  deviceZone,
-  findPlace,
-  guessedPlace,
-  initialPlace,
-  nameForSpot,
-  placeLabel,
-  placeOptions,
-  savePlace,
-  type PlaceChoice,
-} from './place.ts';
 import type { SpaceSceneApi, SpaceView } from './scene.ts';
 
 const FEATURE = 'space-weather';
@@ -241,26 +237,15 @@ async function start(): Promise<void> {
       : '');
 
   // --- Aurora answer -------------------------------------------------------------
-  const placeInput = byId<HTMLInputElement>('place-input');
-  const placeNote = byId('place-note');
-  const ORIGIN_NOTE: Record<PlaceChoice['origin'], string> = {
-    guess:
-      'Guessed from your device’s time zone. Change it to anywhere: type a city, or tap the globe in the Aurora tonight view. Nothing about where you are leaves this device.',
-    fallback:
-      'We could not tell where you are from your device’s time zone, so this starts in Reykjavík. Type a city, or tap the globe in the Aurora tonight view.',
-    chosen: 'Your choice is remembered on this device only.',
-    device: 'From your device’s location, rounded to about 10 km and kept on this device only.',
-  };
+  const placeForm = bindPlaceForm({
+    current: () => state.choice,
+    onChoose: (choice, from) => setPlace(choice, from),
+    tapHint: 'tap the globe in the Aurora tonight view',
+  });
   function drawAurora(): void {
-    const { place, origin } = state.choice;
+    const { place } = state.choice;
     byId('aurora-eyebrow').textContent = `Aurora chance tonight · ${place.name}`;
-    placeInput.value = placeLabel(place);
-    const reset =
-      origin === 'chosen' || origin === 'device'
-        ? h('button', { type: 'button', class: 'linklike', id: 'place-reset' }, 'Back to the guess')
-        : null;
-    reset?.addEventListener('click', () => setPlace(guessedPlace(), 'form'));
-    placeNote.replaceChildren(ORIGIN_NOTE[origin], ...(reset ? [' ', reset] : []));
+    placeForm.show(state.choice);
     if (!kp) {
       byId('aurora-title').textContent = 'No answer yet';
       byId('aurora-reason').textContent =
@@ -558,47 +543,6 @@ async function start(): Promise<void> {
       });
     }
   }
-  byId('place-options').replaceChildren(...placeOptions());
-  const choosePlace = (): void => {
-    const typed = placeInput.value;
-    if (typed.trim() === placeLabel(state.choice.place)) return;
-    const found = findPlace(typed);
-    if (found) setPlace({ place: found, origin: 'chosen' }, 'form');
-    else {
-      placeNote.textContent =
-        'That place is not in the list. Pick one from the suggestions, or tap the globe in the Aurora tonight view.';
-    }
-  };
-  placeInput.addEventListener('change', choosePlace);
-  placeInput.addEventListener('focus', () => placeInput.select());
-  byId<HTMLFormElement>('place-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    choosePlace();
-  });
-  const locate = byId<HTMLButtonElement>('place-locate');
-  if (!('geolocation' in navigator)) locate.hidden = true;
-  // The browser asks for permission only when this button is pressed.
-  locate.addEventListener('click', () => {
-    locate.disabled = true;
-    placeNote.textContent = 'Asking your browser where you are…';
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        locate.disabled = false;
-        const spot: LatLon = { lat: position.coords.latitude, lon: position.coords.longitude };
-        setPlace(
-          { place: customPlace(spot.lat, spot.lon, nameForSpot(spot)), origin: 'device' },
-          'device',
-        );
-      },
-      () => {
-        locate.disabled = false;
-        placeNote.textContent =
-          'Your browser did not share a location. That is fine: type a city instead, or tap the globe in the Aurora tonight view.';
-      },
-      { maximumAge: 3_600_000, timeout: 15_000 },
-    );
-  });
-
   bindUnits(byId('units'), state.units, (units) => {
     state.units = units;
     setUnits(units);
