@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sortFlybys } from '../../src/web/asteroids/list.ts';
-import { decodeRings, type Topology } from '../../src/web/lib/topo.ts';
+import { decodeRings, splitAtMapEdge, type Ring, type Topology } from '../../src/web/lib/topo.ts';
 import { fixtureAsteroids } from './fixtures.ts';
 
 describe('browser bundle', () => {
@@ -70,6 +70,38 @@ describe('decodeRings', () => {
   it('reads polygons and multi-polygons and ignores other shapes', () => {
     expect(decodeRings(topology, 'land')).toHaveLength(3);
     expect(decodeRings(topology, 'missing')).toEqual([]);
+  });
+});
+
+describe('splitAtMapEdge', () => {
+  it('leaves a ring that stays on one side of the map alone', () => {
+    const ring: Ring = [
+      [10, 0],
+      [20, 0],
+      [20, 10],
+      [10, 0],
+    ];
+    expect(splitAtMapEdge(ring)).toEqual([ring]);
+  });
+
+  it('cuts a ring that straddles 180 degrees into its two halves', () => {
+    // An island drawn across the edge of the map: east half, then west half.
+    const ring: Ring = [
+      [178, -16],
+      [180, -16],
+      [-180, -17],
+      [-178, -17],
+      [-180, -18],
+      [180, -18],
+      [178, -18],
+    ];
+    const pieces = splitAtMapEdge(ring);
+    expect(pieces).toHaveLength(2);
+    for (const piece of pieces) {
+      const lons = piece.map(([lon]) => lon);
+      expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(10);
+    }
+    expect(pieces.flat()).toHaveLength(ring.length);
   });
 });
 

@@ -48,3 +48,32 @@ export function decodeRings(topology: Topology, objectName: string): Ring[] {
   }
   return rings;
 }
+
+/**
+ * Cut a ring where it steps from one side of the map to the other (Fiji and
+ * the far east of Russia straddle 180 degrees), so no line is drawn straight
+ * across the world between the two halves.
+ */
+export function splitAtMapEdge(ring: Ring): Ring[] {
+  const jumps: number[] = [];
+  ring.forEach(([lon], i) => {
+    const [next] = ring[(i + 1) % ring.length]!;
+    if (Math.abs(next - lon) > 180) jumps.push(i);
+  });
+  if (jumps.length === 0) return [ring];
+  // Start just after a jump, so every piece is one unbroken run.
+  const start = jumps[0]! + 1;
+  const turned = [...ring.slice(start), ...ring.slice(0, start)];
+  const pieces: Ring[] = [];
+  let piece: Ring = [];
+  turned.forEach((point, i) => {
+    piece.push(point);
+    const [next] = turned[(i + 1) % turned.length]!;
+    if (Math.abs(next - point[0]) > 180) {
+      pieces.push(piece);
+      piece = [];
+    }
+  });
+  if (piece.length) pieces.push(piece);
+  return pieces.filter((p) => p.length > 1);
+}
