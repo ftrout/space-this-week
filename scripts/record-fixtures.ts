@@ -102,6 +102,12 @@ const targets: Target[] = [
     url: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
   },
   {
+    // Observed, estimated and predicted Kp in one list: the 3-day forecast.
+    id: 'swpc-forecast',
+    file: 'swpc/planetary-k-index-forecast.json',
+    url: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
+  },
+  {
     id: 'apod',
     file: 'apod/today.json',
     url: `https://api.nasa.gov/planetary/apod?api_key=${key}`,
@@ -144,10 +150,10 @@ for (const t of selected) {
       status: res.status,
     };
     recorded++;
-    console.log(`ok    ${t.id.padEnd(10)} ${(bytes.length / 1024).toFixed(1)} KB -> ${t.file}`);
+    console.log(`ok    ${t.id.padEnd(14)} ${(bytes.length / 1024).toFixed(1)} KB -> ${t.file}`);
   } catch (err) {
     failed++;
-    console.error(`FAIL  ${t.id.padEnd(10)} ${(err as Error).message}`);
+    console.error(`FAIL  ${t.id.padEnd(14)} ${(err as Error).message}`);
   }
 }
 

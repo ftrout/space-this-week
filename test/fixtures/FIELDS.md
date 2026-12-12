@@ -143,24 +143,85 @@ must not call upstream anyway, so the Worker copies each JPEG into KV
 A file is stored only if the download succeeded, is under 3 MB and starts
 with the JPEG magic bytes.
 
-## NASA DONKI CME (`donki/cme-7d.json`) — feature 3
+## NASA DONKI CME (`donki/cme-7d.json`) — space weather
 
-`GET https://api.nasa.gov/DONKI/CME?startDate=…&endDate=…&api_key=…`
+`GET https://api.nasa.gov/DONKI/CME?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD&api_key=…`
 
-Expected to depend on: `[].activityID`, `.startTime`, `.sourceLocation`,
-`.note`, `.link`, and from the `cmeAnalyses[]` entry with
-`isMostAccurate: true`: `.speed` (km/s), `.halfAngle`, `.type`, `.latitude`,
-`.longitude`. `cmeAnalyses` and `linkedEvents` can be `null`.
+Needs an api.nasa.gov key (`DEMO_KEY` allows about 10 calls an hour per address).
+An array of eruptions (coronal mass ejections), oldest first. 15 in the recorded week.
 
-`DONKI/FLR` (solar flares) returned 404 on 2026-12-12 and is not used.
+| Field                                 | Example                         | Use                                                    |
+| ------------------------------------- | ------------------------------- | ------------------------------------------------------ |
+| `[].activityID`                       | `"2026-12-12T00:48:00-CME-001"` | id                                                     |
+| `[].startTime`                        | `"2026-12-12T00:48Z"`           | first seen leaving the Sun (UTC, minutes, with `Z`)    |
+| `[].sourceLocation`                   | `"N15W74"` or `""`              | where on the Sun's face it came from, when known       |
+| `[].activeRegionNum`                  | `14590` or `null`               | sunspot region number                                  |
+| `[].note`                             | free text                       | shown as "What NASA's forecasters wrote"               |
+| `[].link`                             | DONKI page URL                  | source link                                            |
+| `[].cmeAnalyses[]`                    | may be `null`                   | measurements; we take the one with `isMostAccurate`    |
+| `…cmeAnalyses[].speed`                | `673`                           | km/s                                                   |
+| `…cmeAnalyses[].halfAngle`            | `37`                            | half the width of the cone, degrees                    |
+| `…cmeAnalyses[].latitude/.longitude`  | `33`, `74` (longitude may be `null`) | direction, degrees (see below)                    |
+| `…cmeAnalyses[].type`                 | `"C"`                           | speed class S, C, O, R or ER                           |
+| `…cmeAnalyses[].time21_5`             | `"2026-12-12T06:06Z"`           | when the front passed 21.5 solar radii                 |
+| `…cmeAnalyses[].enlilList[]`          | may be `null` or empty          | runs of NASA's WSA-ENLIL solar wind model              |
+| `…enlilList[].modelCompletionTime`    | `"2026-12-12T02:53Z"`           | we take the newest run                                 |
+| `…enlilList[].estimatedShockArrivalTime` | `"2026-12-14T18:00Z"` or `null` | predicted arrival at Earth; `null` = not expected   |
+| `…enlilList[].isEarthGB`              | `true`                          | "glancing blow" at Earth                               |
+| `…enlilList[].isEarthMinorImpact`     | `true`                          | "minor impact" at Earth                                |
+| `…enlilList[].impactList[]`           | `{location, arrivalTime, isGlancingBlow, isMinorImpact}` | other places it reaches (Mars, spacecraft); may be `null` |
 
-## NOAA SWPC planetary K index (`swpc/planetary-k-index.json`) — feature 3
+Notes:
 
-`GET https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json` (no key).
+- **Direction.** Longitude 0 points at Earth and positive is west, as seen from Earth: the
+  fixture has `sourceLocation: "N15W74"` with `longitude: 74`, and `"N16E43"` with `-46`. CCMC
+  notifications call this "Heliocentric Earth Equatorial coordinates". So Earth never moves in
+  this frame. `longitude` is `null` for 5 of 15 (direction not measured); those are listed but
+  not drawn.
+- **Speed classes** (CCMC's SCORE scale, checked 2026-12-12 at
+  <https://ccmc.gsfc.nasa.gov/DONKI/guide/data-reference/>): S under 500 km/s, C (common)
+  500–999, O (occasional) 1,000–1,999, R (rare) 2,000–2,999, ER (extremely rare) above 3,000.
+- **Earth impact.** In the fixture, a non-null `estimatedShockArrivalTime` always comes with
+  `isEarthGB` or `isEarthMinorImpact`; both false always comes with a `null` arrival. We read:
+  arrival time and neither flag = direct, `isEarthGB` = glancing, `isEarthMinorImpact` = minor,
+  no arrival = not expected at Earth, no model run = not modelled. No official field reference
+  for these was reachable on 2026-12-12 (the record pages refused connections), so this reading
+  rests on the field names and the recorded data.
+- **Not used:** `kp_18`, `kp_90`, `kp_135`, `kp_180` (model Kp estimates; their exact meaning
+  could not be confirmed from documentation), `linkedEvents`, `instruments`, keyword lists.
+- CCMC states that DONKI is research-quality and that NOAA SWPC is the official source of US
+  space weather forecasts (<https://ccmc.gsfc.nasa.gov/tools/DONKI/>). The page says so.
+- `DONKI/FLR` (solar flares) returned 404 again on 2026-12-12 (19:36 UTC) and is not used.
 
-An array of objects, `{ time_tag, Kp, a_running, station_count }`, oldest
-first, one per 3 hours. Older documentation describes a header row followed by
-arrays; that is no longer the shape. `time_tag` is UTC without a `Z`.
+## NOAA SWPC planetary K index (`swpc/planetary-k-index.json`, `swpc/planetary-k-index-forecast.json`) — space weather
+
+No key. Both recorded in the same minute, 2026-12-12 19:40 UTC.
+
+`GET https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json`
+
+An array of objects, oldest first, one per 3 hours, about 7 days:
+`{ time_tag, Kp, a_running, station_count }`. Older documentation describes a header row
+followed by arrays; that is no longer the shape. `time_tag` is the **start** of the 3-hour
+window, UTC, without a `Z` (`"2026-12-12T15:00:00"`). `Kp` is a number in thirds (0.33, 2.67).
+We use `time_tag` and `Kp`.
+
+`GET https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json`
+
+An array of objects, oldest first: `{ time_tag, kp, observed, noaa_scale }` (note the lower-case
+`kp`). `observed` is `"observed"`, `"estimated"` or `"predicted"`; in the fixture 62, 2 and 17
+rows, reaching 2026-12-15 00:00 UTC. `noaa_scale` is `null` or a storm level such as `"G1"`
+(not used; we derive the level from Kp). The 62 observed rows equal the first product's rows
+exactly. We use `time_tag`, `kp` and `observed`.
+
+The job fetches both. Measured values come from the first product when it answers, and
+everything later from the forecast. Either one alone is enough to refresh; if the forecast is
+missing, the predictions already stored are kept.
+
+Reference facts used with these numbers (each opened and checked on 2026-12-12; the values and
+links live in `src/shared/compare.ts`): Kp 5 = G1 … Kp 9 = G5; the aurora zone's edge sits near
+66° magnetic latitude at Kp 0 and moves about 2° towards the equator per Kp step; with a clear
+view aurora can be seen from about 1,000 km away; the geomagnetic north pole is at 80.85°N,
+72.76°W (IGRF-14, 2025).
 
 ## NASA APOD — feature 4, no fixture yet
 
