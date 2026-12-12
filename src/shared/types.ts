@@ -290,6 +290,8 @@ const nasaAsset = (extensions: string): RegExp =>
 export const ApodEntrySchema = z.object({
   /** NASA's calendar day for this picture: "2026-12-12". Not an instant. */
   date: z.iso.date(),
+  /** When NASA posted it (UTC). In the recording, 05:05 UTC on all but one day. */
+  publishedAt: z.iso.datetime(),
   title: z.string().min(1).max(300),
   /** This day's page at NASA. */
   pageUrl: z

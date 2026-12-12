@@ -20,6 +20,7 @@ import { runScheduled } from '../../src/worker/jobs.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import {
   decodeEntities,
+  dropTeaser,
   htmlToRichText,
   normalizeApodFeed,
 } from '../../src/worker/sources/apod-feed.ts';
@@ -90,6 +91,7 @@ describe('the recorded feed', () => {
     const latest = data.entries[0]!;
     expect(latest).toMatchObject({
       title: "Phaethon's Brood",
+      publishedAt: '2026-12-12T05:05:00.000Z',
       pageUrl: 'https://science.nasa.gov/image-article/apod-2026-december-12-phaethons-brood/',
       imageUrl:
         'https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/MSato_Phaethon-and-Geminids-v1.jpg',
@@ -277,6 +279,38 @@ describe('a feed that is wrong', () => {
   it('keeps the entry nearer the top when a day appears twice', () => {
     const data = normalizeApodFeed(feedOf(item({ title: 'First' }), item({ title: 'Second' })));
     expect(data.entries.map((e) => e.title)).toEqual(['First']);
+  });
+});
+
+describe('the "Tomorrow\u2019s picture" teaser', () => {
+  it('is cut from every recorded explanation', () => {
+    expect(xml.match(/Tomorrow(&#039;|')s (picture|image)|Tomorrow: /gi)!.length).toBeGreaterThan(
+      29,
+    );
+    const texts = fixtureApod().entries.map((e) => richToText(e.explanation));
+    for (const text of texts) expect(text).not.toMatch(/Tomorrow(['\u2019]s \w+)?\s*:/i);
+    // One day ends on a link ("Watch: Geminid Meteor Shower"); the rest end a sentence.
+    expect(texts.filter((text) => /[.!?)\u201d"]$/.test(text))).toHaveLength(29);
+    expect(texts[0]).toMatch(/Watch: Geminid Meteor Shower$/);
+  });
+
+  it('keeps links and words before it, and leaves other text alone', () => {
+    expect(
+      dropTeaser([
+        { text: 'See the ' },
+        { text: 'Moon', href: 'https://a.test/' },
+        { text: '. Tomorrow\u2019s picture: ' },
+        { text: 'open space', href: 'https://b.test/' },
+      ]),
+    ).toEqual([{ text: 'See the ' }, { text: 'Moon', href: 'https://a.test/' }, { text: '.' }]);
+    expect(dropTeaser([{ text: 'Stars. Tomorrow: Gaia planets' }])).toEqual([{ text: 'Stars.' }]);
+    const plain = [
+      {
+        text: 'Tomorrow never knows. Tomorrow: the word appears early, then much more is said about the sky, far more than a teaser would ever hold, so nothing is cut here at all. The end.',
+      },
+    ];
+    expect(dropTeaser(plain)).toEqual(plain);
+    expect(dropTeaser([{ text: 'No teaser here.' }])).toEqual([{ text: 'No teaser here.' }]);
   });
 });
 

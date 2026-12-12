@@ -137,6 +137,30 @@ const ItemSchema = z.object({
   page: z.string().nullable(),
 });
 
+/**
+ * NASA's page ends every explanation with a teaser for the next day
+ * ("Tomorrow's picture: open space"). In an archive "tomorrow" is wrong, so
+ * it is cut: everything from that word on, when it comes in the last few words.
+ */
+const TEASER = /\s*\bTomorrow(?:['\u2019]s\s+\w+)?\s*:.*$/is;
+const TEASER_MAX_CHARS = 120;
+
+export function dropTeaser(runs: RichText): RichText {
+  const text = runs.map((run) => run.text).join('');
+  const tailStart = Math.max(0, text.length - TEASER_MAX_CHARS);
+  const found = TEASER.exec(text.slice(tailStart));
+  if (!found) return runs;
+  const kept: RichText = [];
+  let room = tailStart + found.index;
+  for (const run of runs) {
+    if (room <= 0) break;
+    const part = run.text.slice(0, room);
+    room -= part.length;
+    kept.push({ ...run, text: part });
+  }
+  return kept.filter((run) => run.text !== '');
+}
+
 const ASSET = /^https:\/\/assets\.science\.nasa\.gov\/content\/dam\/[^\s"'<>\\?#]+$/i;
 const VIDEO_SOURCE = /<video\b[\s\S]*?<source\b[^>]*?\bsrc\s*=\s*"([^"]+)"/i;
 
@@ -156,7 +180,7 @@ function toEntry(item: z.infer<typeof ItemSchema>): ApodEntry | null {
     videoUrl = playable ? src : null;
   }
 
-  const explanation = htmlToRichText(item.explanation);
+  const explanation = dropTeaser(htmlToRichText(item.explanation));
   // The feed starts every explanation with the word itself.
   if (explanation[0]) {
     explanation[0].text = explanation[0].text.replace(/^Explanation:\s*/i, '');
@@ -164,6 +188,7 @@ function toEntry(item: z.infer<typeof ItemSchema>): ApodEntry | null {
   }
   return {
     date: published.toISOString().slice(0, 10),
+    publishedAt: published.toISOString(),
     title: plain(item.title),
     pageUrl,
     imageUrl,
