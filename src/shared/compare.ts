@@ -207,6 +207,11 @@ export const REFERENCE = {
     high: 18,
     source: 'https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections',
   },
+  /** The day of the first Astronomy Picture of the Day (opened and read 2026-12-12). */
+  apodFirstDay: {
+    value: '1995-06-16',
+    source: 'https://science.nasa.gov/image-article/apod-1995-june-16-neutron-star-earth',
+  },
   /** NASA's model notices give arrival times "plus minus 7 hours". */
   cmeArrivalErrorHours: { value: 7, source: 'https://ccmc.gsfc.nasa.gov/scoreboards/cme/earth/' },
 } as const;
@@ -679,4 +684,32 @@ export function cmeWidthAtEarth(halfAngleDeg: number): {
   const km = 2 * AU_KM * Math.tan(half);
   const earths = km / (2 * EARTH_RADIUS_KM);
   return { km, earths, text: `about ${roughCount(earths)} Earths side by side` };
+}
+
+// --- Picture of the day ------------------------------------------------------
+
+export interface ApodSeries {
+  /** 1 for 16 June 1995. A handful of early days had no picture, so "about". */
+  dayNumber: number;
+  /** Whole years since the first one. */
+  years: number;
+  /** How long looking at every one for a minute would take: "8 days". */
+  viewing: string;
+  text: string;
+}
+
+/** Where a day ("2026-12-12") falls in the daily series that began in 1995. */
+export function apodSeries(date: string): ApodSeries {
+  const first = REFERENCE.apodFirstDay.value;
+  const dayNumber = Math.round((Date.parse(date) - Date.parse(first)) / 86_400_000) + 1;
+  let years = Number(date.slice(0, 4)) - Number(first.slice(0, 4));
+  if (date.slice(5) < first.slice(5)) years--;
+  const span = years >= 1 ? plural(String(years), 'year') : plural(String(dayNumber), 'day');
+  const viewing = plainDuration(dayNumber * 60);
+  return {
+    dayNumber,
+    years,
+    viewing,
+    text: `One a day for ${span}. At one picture a minute, looking through them all would take about ${viewing}`,
+  };
 }

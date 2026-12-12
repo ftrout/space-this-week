@@ -124,6 +124,21 @@ export const GLOSSARY = {
     body: 'The bright band is where NOAA\u2019s rule of thumb puts the aurora zone for the Kp at the time on the timeline, following Earth\u2019s real magnetic field; the thin line outside it is how far away it may be seen low on the horizon. The band\u2019s width is illustrative, and the real aurora is patchier and leans towards the night side: NOAA\u2019s 30-minute forecast maps it properly. Day and night on this globe follow the timeline.',
     source: 'https://www.swpc.noaa.gov/products/aurora-30-minute-forecast',
   },
+  apod: {
+    term: 'Astronomy Picture of the Day',
+    body: 'A NASA website that has shown a different image or video of the universe each day since June 16, 1995, each with a short explanation written by a professional astronomer. Astronomers Robert Nemiroff and Jerry Bonnell have written it since 1995. The explanations and links on this page are theirs, unchanged.',
+    source: 'https://science.nasa.gov/apod/apod-about',
+  },
+  apodRights: {
+    term: 'Whose pictures are these?',
+    body: 'Each picture belongs to whoever is credited under it. NASA\u2019s own images are in the public domain, but many of these are by photographers and observatories who keep their copyright, so ask the owner before reusing one. This site keeps no copies: your browser loads each picture and video straight from NASA\u2019s server.',
+    source: 'https://science.nasa.gov/apod/apod-about',
+  },
+  galleryReal: {
+    term: 'What is real in the gallery',
+    body: 'The pictures, their dates and their order are real: the newest hangs in front and each one behind it is a day older. Where they hang means nothing: this is a gallery, not a map of the sky, and the stars behind are decoration. Pictures are shown smaller than NASA\u2019s originals so they load quickly on a phone; each one links to the full-size file.',
+    source: 'https://science.nasa.gov/apod/archive/',
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof GLOSSARY;
