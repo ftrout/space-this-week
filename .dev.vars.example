@@ -1,12 +1,15 @@
 # Local secrets for `wrangler dev`. Copy this file to `.dev.vars` (which is
 # git-ignored) and put your own key in it.
 #
+# Not needed for the asteroid tracker (JPL's APIs take no key). It is used by
+# the space weather and picture-of-the-day features.
+#
 # Get a free key in a minute at https://api.nasa.gov (1,000 requests/hour).
 # DEMO_KEY works for a first run only: it allows about 10 requests an hour
 # per IP address, which the scheduled refresh will exhaust quickly.
 NASA_API_KEY=DEMO_KEY
 
 # Optional: point an upstream at a dead address to see the "data as of ..."
-# fallback. Uncomment, restart `wrangler dev`, and trigger the cron handler.
-# NEOWS_BASE=http://127.0.0.1:9
-# CAD_BASE=http://127.0.0.1:9
+# fallback. Uncomment, restart the dev server, and trigger a refresh
+# (see README, "Trying the stale-data fallback").
+# JPL_SSD_BASE=http://127.0.0.1:9

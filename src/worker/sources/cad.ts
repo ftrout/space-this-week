@@ -106,6 +106,14 @@ export function displayName(des: string, fullname: string | undefined): string {
   return bare?.[1] ?? full;
 }
 
+/** Round to `digits` decimals: stored numbers should not claim false precision. */
+const round = (n: number, digits = 0): number => {
+  const f = 10 ** digits;
+  return Math.round(n * f) / f;
+};
+const roundOrNull = (n: number | null, digits: number): number | null =>
+  n === null ? null : round(n, digits);
+
 function toFlyby(row: CadRow, hazardous: Set<string>, sentry: Set<string> | null): Flyby {
   const measuredM = row.diameter != null ? row.diameter * 1000 : null;
   const h = row.h ?? null;
@@ -115,14 +123,14 @@ function toFlyby(row: CadRow, hazardous: Set<string>, sentry: Set<string> | null
     jplUrl: `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(row.des)}`,
     approachAt: jdTdbToIsoUtc(row.jd),
     timeUncertaintyMin: parseTimeSigmaMinutes(row.t_sigma_f),
-    missKm: row.dist * AU_KM,
-    missMinKm: row.dist_min * AU_KM,
-    missMaxKm: row.dist_max * AU_KM,
-    missLd: (row.dist * AU_KM) / LUNAR_DISTANCE_KM,
-    speedKms: row.v_rel,
+    missKm: round(row.dist * AU_KM),
+    missMinKm: round(row.dist_min * AU_KM),
+    missMaxKm: round(row.dist_max * AU_KM),
+    missLd: round((row.dist * AU_KM) / LUNAR_DISTANCE_KM, 4),
+    speedKms: round(row.v_rel, 3),
     absMagH: h,
-    diameterMinM: measuredM ?? (h != null ? diameterFromH(h, ALBEDO_BRIGHT) : null),
-    diameterMaxM: measuredM ?? (h != null ? diameterFromH(h, ALBEDO_DARK) : null),
+    diameterMinM: roundOrNull(measuredM ?? (h != null ? diameterFromH(h, ALBEDO_BRIGHT) : null), 1),
+    diameterMaxM: roundOrNull(measuredM ?? (h != null ? diameterFromH(h, ALBEDO_DARK) : null), 1),
     diameterMeasured: measuredM != null,
     hazardous: hazardous.has(row.des),
     sentry: sentry ? sentry.has(row.des) : null,

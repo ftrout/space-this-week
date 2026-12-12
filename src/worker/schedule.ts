@@ -1,0 +1,53 @@
+// Which source refreshes when.
+//
+// The Worker has ONE cron trigger, every 10 minutes (the free plan allows 5
+// triggers per account, so we spend one). That gives 144 slots a day, all in
+// UTC. Each job owns the slots where `slot % every === offset`.
+//
+// Rules, enforced by test/unit/schedule.test.ts:
+//   - at most one job per slot: a cron invocation gets 10 ms of CPU on the
+//     free plan, so each run handles one source;
+//   - upstream calls per day are fixed by this table and nothing else, so
+//     visitor traffic can never reach NASA or JPL.
+//
+// Slots reserved for features that have not shipped yet:
+//   kp (every 30 min)  every 3, offset 1      eonet (2 h)  every 12, offset 2
+//   cme (2 h)          every 12, offset 8     epic (6 h)   every 36, offset 5
+//   apod (2 h)         every 12, offset 3
+
+export const SLOT_MINUTES = 10;
+export const SLOTS_PER_DAY = (24 * 60) / SLOT_MINUTES;
+
+export type JobName = 'asteroids' | 'sentry';
+
+export interface JobSpec {
+  name: JobName;
+  /** Run every N slots. */
+  every: number;
+  /** ...at this slot within each cycle. */
+  offset: number;
+  /** Upstream HTTP requests one run makes. */
+  upstreamCalls: number;
+}
+
+export const JOBS: readonly JobSpec[] = [
+  // 00:00, 03:00, 06:00 ... UTC. Two calls: all flybys, and hazardous only.
+  { name: 'asteroids', every: 18, offset: 0, upstreamCalls: 2 },
+  // 23:50 UTC, so the midnight asteroid run sees today's watch list.
+  { name: 'sentry', every: 144, offset: 143, upstreamCalls: 1 },
+];
+
+/** Minutes between runs of a job. */
+export const cadenceMinutes = (name: JobName): number =>
+  JOBS.find((j) => j.name === name)!.every * SLOT_MINUTES;
+
+/** The 10-minute slot (0..143) a UTC timestamp falls in. */
+export function slotOf(epochMs: number): number {
+  const d = new Date(epochMs);
+  return Math.floor((d.getUTCHours() * 60 + d.getUTCMinutes()) / SLOT_MINUTES);
+}
+
+/** The job that owns a slot, if any. */
+export function jobForSlot(slot: number): JobName | null {
+  return JOBS.find((j) => slot % j.every === j.offset)?.name ?? null;
+}

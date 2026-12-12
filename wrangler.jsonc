@@ -25,8 +25,7 @@
   // Upstream base URLs are vars so a dead address can be swapped in locally
   // (see .dev.vars.example) to exercise the stale-data fallback.
   "vars": {
-    "NEOWS_BASE": "https://api.nasa.gov/neo/rest/v1",
-    "CAD_BASE": "https://ssd-api.jpl.nasa.gov"
+    "JPL_SSD_BASE": "https://ssd-api.jpl.nasa.gov"
   },
 
   "observability": { "enabled": true }
