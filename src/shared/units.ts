@@ -73,6 +73,13 @@ export function formatSpeedPerHour(kms: number, system: UnitSystem): Quantity {
     : { value: group(sig(kmh / KM_PER_MILE, 3)), unit: 'mph' };
 }
 
+/** The same speed by the second: "7.67 km/s" or "4.77 mi/s". */
+export function formatSpeedPerSecond(kms: number, system: UnitSystem): Quantity {
+  return system === 'metric'
+    ? { value: group(sig(kms, 3), 2), unit: 'km/s' }
+    : { value: group(sig(kms / KM_PER_MILE, 3), 2), unit: 'mi/s' };
+}
+
 /** A distance on Earth: "2,340 km", "1,450 mi". */
 export function formatKm(km: number, system: UnitSystem): Quantity {
   return system === 'metric'

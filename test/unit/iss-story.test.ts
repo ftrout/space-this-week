@@ -53,7 +53,7 @@ import {
   type PassWindow,
 } from '../../src/shared/orbit.ts';
 import { placeForTimeZone, type Place } from '../../src/shared/places.ts';
-import { formatSpeedPerHour, quantityText } from '../../src/shared/units.ts';
+import { formatSpeedPerHour, formatSpeedPerSecond, quantityText } from '../../src/shared/units.ts';
 import { fixtureIss } from './fixtures.ts';
 
 const ALARMIST = /danger|threat|doom|killer|terrif|catastroph|devastat|warning|!/i;
@@ -244,6 +244,30 @@ describe('passes', () => {
     expect(compassWord(w.endAzimuthDeg)).toBe('north-east');
   });
 
+  it('agrees with an independent predictor for the recorded week', () => {
+    // Heavens-Above's visible passes for New York (40.7128 N, 74.0060 W), read
+    // on 2026-12-12: start, highest point and end, with the height at the
+    // highest point. https://heavens-above.com/PassSummary.aspx?satid=25544
+    // Its 53-second pass on the 15th at 04:30 is shorter than we list.
+    const theirs = [
+      ['2026-12-13T11:01:52Z', '2026-12-13T11:05:13Z', '2026-12-13T11:08:34Z', 83],
+      ['2026-12-14T10:16:11Z', '2026-12-14T10:17:00Z', '2026-12-14T10:20:13Z', 45],
+      ['2026-12-15T11:03:47Z', '2026-12-15T11:05:29Z', '2026-12-15T11:08:39Z', 38],
+    ] as const;
+    const ours = findPasses(orbit, { lat: 40.7128, lon: -74.006 }, NOW)
+      .map((p) => p.visible)
+      .filter((w) => w !== null);
+    expect(ours).toHaveLength(theirs.length);
+    theirs.forEach(([start, peak, end, height], i) => {
+      const w = ours[i]!;
+      // We step in 5 seconds; they print whole seconds and whole degrees.
+      expect(Math.abs(w.startMs - Date.parse(start))).toBeLessThanOrEqual(10_000);
+      expect(Math.abs(w.peakMs - Date.parse(peak))).toBeLessThanOrEqual(10_000);
+      expect(Math.abs(w.endMs - Date.parse(end))).toBeLessThanOrEqual(10_000);
+      expect(Math.abs(w.peakElevationDeg - height)).toBeLessThanOrEqual(1);
+    });
+  });
+
   it('says why a pass cannot be seen', () => {
     const sydney = findPasses(orbit, city('Australia/Sydney'), NOW);
     expect(sydney.every((p) => p.visible === null)).toBe(true);
@@ -303,6 +327,8 @@ describe('comparisons', () => {
     expect(issOccupied(Date.parse('2026-10-31T00:00:00Z')).years).toBe(25);
     expect(quantityText(formatSpeedPerHour(7.669, 'metric'))).toBe('27,600 km/h');
     expect(quantityText(formatSpeedPerHour(7.669, 'imperial'))).toBe('17,200 mph');
+    expect(quantityText(formatSpeedPerSecond(7.669, 'metric'))).toBe('7.67 km/s');
+    expect(quantityText(formatSpeedPerSecond(7.669, 'imperial'))).toBe('4.77 mi/s');
   });
 
   it('gives a source for every reference value it uses', () => {

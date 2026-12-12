@@ -37,7 +37,7 @@ import type { IssData } from '../../shared/types.ts';
 import {
   formatKm,
   formatSize,
-  formatSpeed,
+  formatSpeedPerSecond,
   formatSpeedPerHour,
   quantityText,
   type Quantity,
@@ -250,7 +250,7 @@ async function start(): Promise<void> {
       stat(
         'Speed',
         formatSpeedPerHour(point.speedKms, state.units),
-        quantityText(formatSpeed(point.speedKms, state.units)),
+        quantityText(formatSpeedPerSecond(point.speedKms, state.units)),
         speedComparison(point.speedKms),
       ),
       stat(

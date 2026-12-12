@@ -51,6 +51,7 @@ test('loads with a live headline, a rendered globe, the next sighting and no con
   await expect(stats.nth(0)).toContainText('26.2°N, 88.4°W');
   await expect(stats.nth(0)).toContainText('About the distance from London to Paris, straight up');
   await expect(stats.nth(1)).toContainText('17,200 mph');
+  await expect(stats.nth(1)).toContainText('4.77 mi/s');
   await expect(stats.nth(1)).toContainText('New York to London in 12 minutes');
   await expect(stats.nth(2)).toContainText('92.9 min');
   await expect(stats.nth(2)).toContainText('15.5 laps of the Earth a day');
