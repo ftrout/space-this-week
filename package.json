@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node scripts/ensure-dist.ts && concurrently -k -n api,web -c gray,cyan \"wrangler dev --test-scheduled --port 8787\" \"vite\"",
+    "dev": "node scripts/ensure-dist.ts && concurrently --kill-others-on-fail -n api,web,data -c gray,cyan,green \"wrangler dev --test-scheduled --port 8787\" \"vite\" \"node scripts/dev-first-data.ts\"",
     "build": "vite build",
     "preview": "npm run build && wrangler dev --test-scheduled --port 8787",
     "cron": "node scripts/trigger-cron.ts",

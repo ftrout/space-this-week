@@ -1,12 +1,37 @@
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 const root = resolve(import.meta.dirname, 'src/web');
+
+/**
+ * In production Cloudflare serves /asteroids from asteroids/index.html
+ * (`html_handling: "drop-trailing-slash"` in wrangler.jsonc). This makes the
+ * Vite dev server answer the same addresses, so links behave the same in dev.
+ */
+function cleanUrls(): Plugin {
+  return {
+    name: 'stw-clean-urls',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const [path = '', query] = (req.url ?? '').split('?');
+        const isPage = /^\/[\w-]+(\/[\w-]+)*$/.test(path);
+        if (isPage && existsSync(resolve(root, `.${path}`, 'index.html'))) {
+          req.url = `${path}/index.html${query ? `?${query}` : ''}`;
+        }
+        next();
+      });
+    },
+  };
+}
 
 // Multi-page build: one HTML entry per route, no client-side router.
 // Add a route by adding its index.html here.
 export default defineConfig({
   root,
+  // Unknown addresses are a 404, not the home page.
+  appType: 'mpa',
+  plugins: [cleanUrls()],
   publicDir: resolve(root, 'public'),
   build: {
     outDir: resolve(import.meta.dirname, 'dist'),
