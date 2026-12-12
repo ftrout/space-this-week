@@ -12,6 +12,7 @@
     "dev": "node scripts/ensure-dist.ts && concurrently -k -n api,web -c gray,cyan \"wrangler dev --test-scheduled --port 8787\" \"vite\"",
     "build": "vite build",
     "preview": "npm run build && wrangler dev --test-scheduled --port 8787",
+    "cron": "node scripts/trigger-cron.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
