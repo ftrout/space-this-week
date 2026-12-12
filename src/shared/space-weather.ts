@@ -117,18 +117,18 @@ export function spaceWeatherHeadline(
     parts.push(
       n === 0
         ? 'No eruptions have left the Sun in the past 7 days.'
-        : `The Sun launched ${count(n, 'eruption', 'eruptions')} in the past 7 days.`,
+        : `The Sun launched ${count(n, 'eruption', 'eruptions')} in 7 days.`,
     );
     const due = upcomingArrivals(cme.eruptions, nowMs);
     if (due.length > 0) {
       const gentle = due.every((e) => e.earth !== 'direct');
       const first = due[0]!;
-      const verb = gentle ? 'brush past' : 'reach';
+      const verb = gentle ? 'brushing past' : 'reaching';
       const day = weekday?.(first.earthArrivalAt!);
       parts.push(
         due.length === 1
-          ? `NASA\u2019s model expects one of them to ${verb} Earth ${day ? `around ${day}` : 'in the next few days'}.`
-          : `NASA\u2019s model expects ${due.length} of them to ${verb} Earth${day ? `, the first around ${day}` : ' in the next few days'}.`,
+          ? `NASA\u2019s model has one ${verb} Earth ${day ? `around ${day}` : 'in the next few days'}.`
+          : `NASA\u2019s model has ${due.length} ${verb} Earth${day ? `, the first around ${day}` : ' in the next few days'}.`,
       );
     } else if (cme.eruptions.some((e) => e.earth !== 'not-modelled')) {
       parts.push('None is expected to reach Earth in the coming days.');
@@ -136,11 +136,11 @@ export function spaceWeatherHeadline(
   }
   const now = kp && latestMeasured(kp.readings);
   if (now) {
-    const scale = `Kp ${formatKp(now.kp)} on a scale of 0 to 9`;
+    const scale = `Kp ${formatKp(now.kp)} out of 9`;
     parts.push(
       now.storm
-        ? `${kpWords(now.kp).replace(/^an? /, (a) => a.charAt(0).toUpperCase() + a.slice(1))} in Earth\u2019s magnetic field is under way (${scale}).`
-        : `Earth\u2019s magnetic field is ${kpWords(now.kp)} (${scale}).`,
+        ? `${kpWords(now.kp).replace(/^an? /, (a) => a.charAt(0).toUpperCase() + a.slice(1))} in Earth\u2019s magnetic field is under way: ${scale}.`
+        : `Earth\u2019s magnetic field is ${kpWords(now.kp)}: ${scale}.`,
     );
   }
   return parts.join(' ');

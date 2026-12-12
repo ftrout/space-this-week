@@ -180,6 +180,14 @@ export const REFERENCE = {
     source: 'https://www.swpc.noaa.gov/content/tips-viewing-aurora',
   },
   /**
+   * Typical width of the band where aurora appears: "approximately 6° (~660 km)
+   * wide". Used only to draw the zone; the chance is worked out from its edge.
+   */
+  auroraBandWidthDeg: {
+    value: 6,
+    source: 'https://en.wikipedia.org/wiki/Aurora#Auroral_zone',
+  },
+  /**
    * How far below the horizon the Sun must be before we call the sky dark
    * enough for aurora: the end of nautical twilight, 12 degrees.
    */
@@ -201,6 +209,21 @@ export const REFERENCE = {
   },
   /** NASA's model notices give arrival times "plus minus 7 hours". */
   cmeArrivalErrorHours: { value: 7, source: 'https://ccmc.gsfc.nasa.gov/scoreboards/cme/earth/' },
+} as const;
+
+/**
+ * Average distance of the inner planets from the Sun, in units of Earth's
+ * distance: 57.9, 108.2, 149.6 and 228.0 million km in NASA's fact sheet.
+ * Drawn as rings in the Sun to Earth view, to give the eruptions a scale.
+ */
+export const ORBITS = {
+  rings: [
+    { name: 'Mercury', au: 57.9 / 149.6 },
+    { name: 'Venus', au: 108.2 / 149.6 },
+    { name: 'Earth', au: 1 },
+    { name: 'Mars', au: 228.0 / 149.6 },
+  ],
+  source: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/',
 } as const;
 
 /**

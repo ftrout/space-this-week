@@ -167,13 +167,13 @@ describe('space weather summary and routes', () => {
     );
     await runScheduled(env, deps, KP_SLOT, CRON);
     expect(summaryIn(store).spaceWeather?.headline).toBe(
-      'Earth\u2019s magnetic field is calm (Kp 1 on a scale of 0 to 9).',
+      'Earth\u2019s magnetic field is calm: Kp 1 out of 9.',
     );
     clearMemo();
     await runScheduled(env, deps, CME_SLOT, CRON);
     const summary = summaryIn(store);
     expect(summary.spaceWeather?.headline).toBe(
-      'The Sun launched 15 eruptions in the past 7 days. NASA\u2019s model expects 2 of them to brush past Earth in the next few days. Earth\u2019s magnetic field is calm (Kp 1 on a scale of 0 to 9).',
+      'The Sun launched 15 eruptions in 7 days. NASA\u2019s model has 2 brushing past Earth in the next few days. Earth\u2019s magnetic field is calm: Kp 1 out of 9.',
     );
     expect(summary.spaceWeather?.staleAfter).toBe('2026-12-13T00:10:00.000Z');
     expect(summary.earth?.headline).toBe('kept');

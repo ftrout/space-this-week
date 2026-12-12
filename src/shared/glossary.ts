@@ -84,6 +84,46 @@ export const GLOSSARY = {
     body: 'Positions, sizes, wind speeds and dates are as reported to NASA. The brighter half of the globe is where it is daytime right now, worked out from today\u2019s date and time; it stays put when you move the timeline. The land is a simplified drawing, not a photo, and clouds are not shown.',
     source: 'https://aa.usno.navy.mil/faq/sun_approx',
   },
+  cme: {
+    term: 'Eruption (coronal mass ejection, CME)',
+    body: 'A huge cloud of electrically charged gas and magnetic field thrown off by the Sun. NOAA describes them as \u201clarge expulsions of plasma and magnetic field from the Sun\u2019s corona\u201d that can carry billions of tons of material. Most miss Earth; one that arrives can shake Earth\u2019s magnetic field for a while, which is what makes aurora spread.',
+    source: 'https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections',
+  },
+  kp: {
+    term: 'Kp index',
+    body: 'A number from 0 to 9 that says how disturbed Earth\u2019s magnetic field is, worked out for every three hours from instruments around the world. Below 5 is ordinary; 5 and above is called a geomagnetic storm, which NOAA grades from G1 (minor, Kp 5) to G5 (extreme, Kp 9). The higher Kp goes, the farther from the poles aurora can be seen.',
+    source: 'https://www.swpc.noaa.gov/products/planetary-k-index',
+  },
+  magneticLatitude: {
+    term: 'Magnetic latitude',
+    body: 'Aurora forms in rings around Earth\u2019s magnetic poles, which are not where the geographic poles are. Magnetic latitude measures how far a place is from the magnetic equator along Earth\u2019s real magnetic field, so the map can mislead: Toronto is at about 52\u00b0 magnetic, while Paris, farther north on the map, is at about 44\u00b0. This page works it out from the International Geomagnetic Reference Field.',
+    source: 'https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field',
+  },
+  auroraRule: {
+    term: 'How the aurora chance is worked out',
+    body: 'NOAA\u2019s rule of thumb: the edge of the aurora zone sits near 66\u00b0 magnetic latitude when Kp is 0 and moves about 2\u00b0 towards the equator for each step of Kp. This page says \u201cgood chance\u201d when that edge reaches your place and \u201cpossible\u201d when it is within 500 km, half the 1,000 km NOAA gives for a perfect view. Only hours with the Sun at least 12\u00b0 below the horizon count, and clouds, moonlight and city lights are not known to this page.',
+    source: 'https://www.swpc.noaa.gov/content/tips-viewing-aurora',
+  },
+  arrivalForecast: {
+    term: 'How sure is the arrival time?',
+    body: 'It comes from WSA-ENLIL, a computer model of the solar wind that NASA runs for eruptions it has measured, and NASA quotes its arrival times as give or take 7 hours. Whether an arrival brings aurora also depends on the cloud\u2019s magnetic field, which is not known until it is nearly here. These are research forecasts: NOAA\u2019s Space Weather Prediction Center issues the official ones.',
+    source: 'https://ccmc.gsfc.nasa.gov/tools/DONKI/',
+  },
+  speedClass: {
+    term: 'Speed classes',
+    body: 'NASA\u2019s forecasters sort eruptions by speed: S under 500 km/s, C (common) 500 to 999, O (occasional) 1,000 to 1,999, R (rare) 2,000 to 2,999 and ER (extremely rare) above that. NOAA gives the full range as slower than 250 km/s to nearly 3,000 km/s.',
+    source: 'https://ccmc.gsfc.nasa.gov/DONKI/guide/data-reference/',
+  },
+  sunViewReal: {
+    term: 'What is real in the Sun to Earth view',
+    body: 'Each shell is one eruption, pointing the way NASA measured it and as wide as measured, moving at a steady pace: to NASA\u2019s predicted arrival time when there is one, otherwise at its measured speed. Real clouds change speed and shape on the way, and the model\u2019s cloud is more ragged than a neat cone, so a \u201cglancing blow\u201d can look like a miss here. The Sun and Earth are drawn far larger than life, the view turns with Earth so that Earth stays put, and eruptions whose direction was not measured are listed but not drawn.',
+    source: 'https://ccmc.gsfc.nasa.gov/tools/DONKI/',
+  },
+  auroraViewReal: {
+    term: 'What is real in the aurora view',
+    body: 'The bright band is where NOAA\u2019s rule of thumb puts the aurora zone for the Kp at the time on the timeline, following Earth\u2019s real magnetic field; the thin line outside it is how far away it may be seen low on the horizon. The band\u2019s width is illustrative, and the real aurora is patchier and leans towards the night side: NOAA\u2019s 30-minute forecast maps it properly. Day and night on this globe follow the timeline.',
+    source: 'https://www.swpc.noaa.gov/products/aurora-30-minute-forecast',
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

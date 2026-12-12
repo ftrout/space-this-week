@@ -26,6 +26,10 @@ const KM_PER_DEGREE = (2 * Math.PI * EARTH_RADIUS_KM) / 360;
 
 /** How near the zone's edge must be before we say "possible". */
 export const HORIZON_REACH_KM = REFERENCE.auroraSeenFromKm.value / 2;
+/** The same reach as degrees of latitude. */
+export const HORIZON_REACH_DEG = HORIZON_REACH_KM / KM_PER_DEGREE;
+/** How wide the aurora zone is drawn, in degrees of magnetic latitude. */
+export const AURORA_BAND_DEG = REFERENCE.auroraBandWidthDeg.value;
 
 const dot = (a: readonly number[], b: readonly number[]): number =>
   a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
@@ -81,6 +85,32 @@ export function auroraEdgeCity(kp: number): string {
   const north = cities.findLast((c) => c.magLat > edge);
   if (north && south) return `between ${north.name} and ${south.name}`;
   return north ? `south of ${north.name}` : `north of ${south!.name}`;
+}
+
+/**
+ * The line of equal magnetic latitude around one magnetic pole, as points on
+ * the map: one per `stepDeg` of longitude, west to east from 180° W. Used to
+ * draw the aurora zone. `magLatDeg` is positive; `south` picks the hemisphere.
+ */
+export function magneticLatitudeLine(magLatDeg: number, south: boolean, stepDeg = 3): LatLon[] {
+  const sign = south ? -1 : 1;
+  const target = Math.abs(magLatDeg);
+  const out: LatLon[] = [];
+  for (let lon = -180; lon < 180; lon += stepDeg) {
+    // Walk from the equator towards the pole until the line is crossed.
+    let previous = sign * magneticLatitudeDeg({ lat: 0, lon });
+    let lat = 90;
+    for (let step = 1; step <= 90; step++) {
+      const here = sign * magneticLatitudeDeg({ lat: sign * step, lon });
+      if (here >= target) {
+        lat = step - 1 + (here > previous ? (target - previous) / (here - previous) : 0);
+        break;
+      }
+      previous = here;
+    }
+    out.push({ lat: sign * Math.min(90, Math.max(0, lat)), lon });
+  }
+  return out;
 }
 
 /** The point on Earth where the Sun is overhead at a moment. */

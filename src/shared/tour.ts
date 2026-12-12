@@ -35,7 +35,7 @@ export interface TourStop {
   /** Moment to set the timeline to, or null to leave it alone. */
   timeMs: number | null;
   /** On a page with more than one view, the view this stop is about. */
-  view?: 'globe' | 'photo';
+  view?: 'globe' | 'photo' | 'sun' | 'aurora';
 }
 
 const moonDistances = (f: Flyby): string => {
