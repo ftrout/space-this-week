@@ -94,7 +94,9 @@ test('home carries the space station headline and links to the globe', async ({ 
     'Data as of Sat, Dec 12, 2:40 PM EST',
   );
   await expect(page.locator('.home__footer')).toContainText('CelesTrak');
-  await expect(page.getByRole('link', { name: 'Space station', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'ISS, the International Space Station', exact: true }),
+  ).toBeVisible();
   expect(outside).toEqual([]);
 
   await card.click();
