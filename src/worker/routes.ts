@@ -3,9 +3,11 @@ import {
   KV_KEYS,
   type ApiResponse,
   type AsteroidsData,
+  type CmeData,
   type EarthEventsData,
   type EarthPhotosData,
   type Envelope,
+  type KpData,
   type SummaryData,
 } from '../shared/types.ts';
 import type { Env } from './env.ts';
@@ -69,6 +71,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         return await envelopeRoute<EarthEventsData>(env, KV_KEYS.earthEvents);
       case '/api/earth/photos':
         return await envelopeRoute<EarthPhotosData>(env, KV_KEYS.earthPhotos);
+      case '/api/space-weather/kp':
+        return await envelopeRoute<KpData>(env, KV_KEYS.spaceWeatherKp);
+      case '/api/space-weather/eruptions':
+        return await envelopeRoute<CmeData>(env, KV_KEYS.spaceWeatherCme);
       case '/api/summary': {
         const summary = (await readJson<SummaryData>(env, KV_KEYS.summary)) ?? {};
         const empty = Object.keys(summary).length === 0;

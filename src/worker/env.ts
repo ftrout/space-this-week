@@ -15,7 +15,14 @@ export interface Env {
   EONET_BASE: string;
   /** Base URL of NASA's EPIC camera site (photo list and image archive). */
   EPIC_BASE: string;
-  /** api.nasa.gov key. Unused by the asteroid tracker and the Earth page. */
+  /** Base URL of NOAA's Space Weather Prediction Center data service. */
+  SWPC_BASE: string;
+  /** Base URL of api.nasa.gov (DONKI). */
+  NASA_API_BASE: string;
+  /**
+   * api.nasa.gov key, a secret. Only the eruption list (DONKI) needs it.
+   * Without one the job uses DEMO_KEY, which allows about 10 calls an hour.
+   */
   NASA_API_KEY?: string;
 }
 

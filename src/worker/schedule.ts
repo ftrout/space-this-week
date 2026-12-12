@@ -10,8 +10,7 @@
 //   - upstream calls per day are fixed by this table and nothing else, so
 //     visitor traffic can never reach NASA or JPL.
 //
-// Slots reserved for features that have not shipped yet:
-//   kp (every 30 min)  every 3, offset 1      cme (2 h)    every 12, offset 8
+// Slot reserved for a feature that has not shipped yet:
 //   apod (2 h)         every 12, offset 3
 
 export const SLOT_MINUTES = 10;
@@ -24,7 +23,7 @@ export const SLOTS_PER_DAY = (24 * 60) / SLOT_MINUTES;
  */
 export const EPIC_PHOTOS_PER_RUN = 6;
 
-export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic';
+export type JobName = 'asteroids' | 'sentry' | 'eonet' | 'epic' | 'kp' | 'cme';
 
 export interface JobSpec {
   name: JobName;
@@ -45,6 +44,11 @@ export const JOBS: readonly JobSpec[] = [
   { name: 'eonet', every: 12, offset: 2, upstreamCalls: 1 },
   // 00:50, 03:50 ... UTC. The photo list, plus up to EPIC_PHOTOS_PER_RUN new images.
   { name: 'epic', every: 18, offset: 5, upstreamCalls: 1 + EPIC_PHOTOS_PER_RUN },
+  // 00:10, 01:10 ... UTC. Two calls to NOAA: measured Kp, and the 3-day forecast.
+  // Kp is a 3-hour index, so an hourly look is plenty.
+  { name: 'kp', every: 6, offset: 1, upstreamCalls: 2 },
+  // 01:20, 03:20 ... UTC. The week's eruptions on the Sun, from NASA DONKI.
+  { name: 'cme', every: 12, offset: 8, upstreamCalls: 1 },
 ];
 
 /** Minutes between runs of a job. */

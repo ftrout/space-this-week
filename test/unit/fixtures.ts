@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { normalizeCad } from '../../src/worker/sources/cad.ts';
+import { normalizeDonkiCme } from '../../src/worker/sources/donki.ts';
 import { normalizeEonet } from '../../src/worker/sources/eonet.ts';
 import { normalizeSentry } from '../../src/worker/sources/sentry.ts';
-import type { AsteroidsData, EarthEventsData } from '../../src/shared/types.ts';
+import { normalizeKp } from '../../src/worker/sources/swpc.ts';
+import type { AsteroidsData, CmeData, EarthEventsData, KpData } from '../../src/shared/types.ts';
 
 const dir = new URL('../fixtures/', import.meta.url);
 
@@ -38,4 +40,28 @@ export const EVENT_WINDOW = {
 /** The recorded open events, normalized exactly as the Worker would. */
 export function fixtureEvents(): EarthEventsData {
   return normalizeEonet(fixtureJson('eonet/events-open-30d.json'), EVENT_WINDOW);
+}
+
+/** When the two NOAA Kp fixtures were recorded: the "now" of the space weather tests. */
+export const SPACE_NOW = '2026-12-12T19:40:00.000Z';
+
+/** The days the eruption fixture was asked for. */
+export const CME_WINDOW = {
+  windowStart: '2026-12-05T00:00:00.000Z',
+  windowEnd: '2026-12-13T00:00:00.000Z',
+};
+
+/** The recorded Kp index and forecast, normalized exactly as the Worker would. */
+export function fixtureKp(): KpData {
+  return normalizeKp({
+    observed: fixtureJson('swpc/planetary-k-index.json'),
+    forecast: fixtureJson('swpc/planetary-k-index-forecast.json'),
+    previous: null,
+    now: new Date(SPACE_NOW),
+  });
+}
+
+/** The recorded week of eruptions, normalized exactly as the Worker would. */
+export function fixtureEruptions(): CmeData {
+  return normalizeDonkiCme(fixtureJson('donki/cme-7d.json'), CME_WINDOW);
 }

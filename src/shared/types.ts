@@ -179,6 +179,85 @@ export const EarthPhotosDataSchema = z.object({
 export type EarthPhotosData = z.infer<typeof EarthPhotosDataSchema>;
 export const EarthPhotosEnvelopeSchema = envelopeSchema(EarthPhotosDataSchema);
 
+// --- Space weather ---------------------------------------------------------
+
+/** How NOAA labels a Kp value: measured, a running estimate, or forecast. */
+export const KpKindSchema = z.enum(['observed', 'estimated', 'predicted']);
+export type KpKind = z.infer<typeof KpKindSchema>;
+
+export const KpReadingSchema = z.object({
+  /** Start of the 3-hour window the value is for (UTC). */
+  at: isoUtc,
+  /** Planetary K index, 0 to 9, in thirds (2.33, 2.67). */
+  kp: z.number().min(0).max(9),
+  kind: KpKindSchema,
+  /** NOAA geomagnetic storm level, 1 (minor) to 5 (extreme); null below storm level. */
+  storm: z.number().int().min(1).max(5).nullable(),
+});
+export type KpReading = z.infer<typeof KpReadingSchema>;
+
+export const KpDataSchema = z.object({
+  /** About 7 days of measurements, then NOAA's forecast. Oldest first, one per 3 hours. */
+  readings: z.array(KpReadingSchema).min(1),
+  /** When the forecast part was fetched; null when there is no forecast. */
+  forecastFetchedAt: isoUtc.nullable(),
+});
+export type KpData = z.infer<typeof KpDataSchema>;
+export const KpEnvelopeSchema = envelopeSchema(KpDataSchema);
+
+/**
+ * What NASA's solar wind model says an eruption does at Earth. "none": it was
+ * modelled and is not expected to arrive. "not-modelled": no model run exists.
+ */
+export const EarthImpactSchema = z.enum(['direct', 'glancing', 'minor', 'none', 'not-modelled']);
+export type EarthImpact = z.infer<typeof EarthImpactSchema>;
+
+/** An eruption on the Sun (a coronal mass ejection), from NASA's DONKI. */
+export const EruptionSchema = z.object({
+  /** DONKI activity id, e.g. "2026-12-12T00:48:00-CME-001". */
+  id: z.string().min(1),
+  /** When it was first seen leaving the Sun (UTC). */
+  startAt: isoUtc,
+  /** Measured speed, km/s. Null when no measurement has been published. */
+  speedKms: z.number().positive().nullable(),
+  /** Half the width of the cloud's cone, degrees. */
+  halfAngleDeg: z.number().positive().max(180).nullable(),
+  /** Direction, degrees north of the Sun's equator. */
+  latDeg: z.number().min(-90).max(90).nullable(),
+  /** Direction, degrees west of the line from the Sun to Earth. Null: not measured. */
+  lonDeg: z.number().min(-180).max(180).nullable(),
+  /** When the front passed 21.5 Sun-radii, where the measurement is made. */
+  measuredAt: isoUtc.nullable(),
+  /** Where on the Sun's face it came from, as written by forecasters: "N15W74". */
+  sourceLocation: z.string().min(1).nullable(),
+  /** Number of the sunspot region it came from. */
+  activeRegion: z.number().int().positive().nullable(),
+  /** The forecasters' own note, plain text. */
+  note: z.string(),
+  /** This eruption's page in DONKI. */
+  link: z.url(),
+  earth: EarthImpactSchema,
+  /** Predicted arrival at Earth (UTC), when the model expects one. */
+  earthArrivalAt: isoUtc.nullable(),
+  /** When that model run finished. */
+  modelledAt: isoUtc.nullable(),
+  /** Other places the model has it reaching: Mars, spacecraft. */
+  reaches: z.array(
+    z.object({ place: z.string().min(1), arrivalAt: isoUtc, glancing: z.boolean() }),
+  ),
+});
+export type Eruption = z.infer<typeof EruptionSchema>;
+
+export const CmeDataSchema = z.object({
+  /** The days asked for (UTC): start of the first, end of the last. */
+  windowStart: isoUtc,
+  windowEnd: isoUtc,
+  /** Sorted by `startAt`, oldest first. A quiet week can have none. */
+  eruptions: z.array(EruptionSchema),
+});
+export type CmeData = z.infer<typeof CmeDataSchema>;
+export const CmeEnvelopeSchema = envelopeSchema(CmeDataSchema);
+
 // --- Home page summary -----------------------------------------------------
 
 export const FeatureSummarySchema = z.object({
@@ -193,6 +272,7 @@ export type FeatureSummary = z.infer<typeof FeatureSummarySchema>;
 export const SummaryDataSchema = z.object({
   asteroids: FeatureSummarySchema.optional(),
   earth: FeatureSummarySchema.optional(),
+  spaceWeather: FeatureSummarySchema.optional(),
 });
 export type SummaryData = z.infer<typeof SummaryDataSchema>;
 
@@ -206,5 +286,7 @@ export const KV_KEYS = {
   earthPhotos: 'v1:earth:epic',
   /** Prefix: one key per stored JPEG, `v1:earth:epic:img:<photo id>`. */
   earthPhotoImage: 'v1:earth:epic:img:',
+  spaceWeatherKp: 'v1:space-weather:kp',
+  spaceWeatherCme: 'v1:space-weather:cme',
   summary: 'v1:summary',
 } as const;

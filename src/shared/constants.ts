@@ -39,6 +39,18 @@ export const KM_PER_NAUTICAL_MILE = 1.852;
 /** Square kilometres in one acre (exact: 4,046.8564224 m²). */
 export const KM2_PER_ACRE = 0.0040468564224;
 
+/**
+ * The Sun's radius in km (IAU 2015 nominal solar radius, also NASA's Sun Fact Sheet).
+ * https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html
+ */
+export const SUN_RADIUS_KM = 695_700;
+
+/** How far back the space weather page looks for eruptions on the Sun, in days. */
+export const CME_WINDOW_DAYS = 7;
+
+/** Length of one Kp reading: NOAA publishes the index for 3-hour windows. */
+export const KP_WINDOW_MS = 3 * 3_600_000;
+
 /** How far back the Earth page looks for open natural events, in days. */
 export const EVENT_WINDOW_DAYS = 30;
 

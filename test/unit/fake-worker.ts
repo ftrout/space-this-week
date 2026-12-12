@@ -7,6 +7,8 @@ import { FIXTURE_NOW } from './fixtures.ts';
 export const JPL = 'https://jpl.test';
 export const EONET = 'https://eonet.test';
 export const EPIC = 'https://epic.test';
+export const SWPC = 'https://swpc.test';
+export const NASA_API = 'https://nasa-api.test';
 
 export function fakeEnv() {
   /** JSON values, as the strings KV holds. */
@@ -32,7 +34,14 @@ export function fakeEnv() {
       files.delete(key);
     },
   } as KvLike;
-  const env: Env = { JPL_SSD_BASE: JPL, EONET_BASE: EONET, EPIC_BASE: EPIC, STW_CACHE: kv };
+  const env: Env = {
+    JPL_SSD_BASE: JPL,
+    EONET_BASE: EONET,
+    EPIC_BASE: EPIC,
+    SWPC_BASE: SWPC,
+    NASA_API_BASE: NASA_API,
+    STW_CACHE: kv,
+  };
   return { env, store, files, ops };
 }
 

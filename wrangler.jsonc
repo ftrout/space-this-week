@@ -28,6 +28,8 @@
     "JPL_SSD_BASE": "https://ssd-api.jpl.nasa.gov",
     "EONET_BASE": "https://eonet.gsfc.nasa.gov",
     "EPIC_BASE": "https://epic.gsfc.nasa.gov",
+    "SWPC_BASE": "https://services.swpc.noaa.gov",
+    "NASA_API_BASE": "https://api.nasa.gov",
   },
 
   "observability": { "enabled": true },

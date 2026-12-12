@@ -2,6 +2,7 @@
 // write KV. If anything before the write throws, KV is not touched and the
 // site keeps serving the last good data.
 import {
+  CME_WINDOW_DAYS,
   EVENT_WINDOW_DAYS,
   FLYBY_MAX_DISTANCE_AU,
   MS_PER_DAY,
@@ -9,17 +10,22 @@ import {
 } from '../shared/constants.ts';
 import { earthHeadline } from '../shared/earth.ts';
 import { asteroidHeadline } from '../shared/headline.ts';
+import { spaceWeatherHeadline } from '../shared/space-weather.ts';
 import {
   AsteroidsEnvelopeSchema,
+  CmeEnvelopeSchema,
   EarthEventsEnvelopeSchema,
   EarthPhotosEnvelopeSchema,
+  KpEnvelopeSchema,
   KV_KEYS,
   SentryEnvelopeSchema,
   SummaryDataSchema,
+  type CmeData,
   type EarthPhoto,
   type EarthPhotosData,
   type Envelope,
   type FeatureSummary,
+  type KpData,
   type SentryData,
   type SummaryData,
 } from '../shared/types.ts';
@@ -33,10 +39,12 @@ import {
   type JobName,
 } from './schedule.ts';
 import { CAD_SOURCE, normalizeCad } from './sources/cad.ts';
+import { DONKI_SOURCE, normalizeDonkiCme } from './sources/donki.ts';
 import { EONET_SOURCE, normalizeEonet } from './sources/eonet.ts';
 import { EPIC_SOURCE, looksLikeJpeg, normalizeEpicList } from './sources/epic.ts';
 import { UpstreamShapeError } from './sources/errors.ts';
 import { normalizeSentry, SENTRY_SOURCE } from './sources/sentry.ts';
+import { normalizeKp, SWPC_SOURCE } from './sources/swpc.ts';
 import { fetchBytes, fetchJson, fetchText } from './upstream.ts';
 
 /** Data is called stale after two missed refreshes, plus some slack. */
@@ -199,11 +207,89 @@ export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
   return `${added.length} new photos, ${photos.length} held`;
 }
 
+/**
+ * The space weather card on the home page is one sentence from two sources.
+ * Whichever job has just run rewrites it, with the other half read from KV.
+ */
+async function writeSpaceWeatherSummary(
+  env: Env,
+  now: Date,
+  kp: KpData | null,
+  cme: CmeData | null,
+  fresh: { fetchedAt: string; staleAfter: string },
+): Promise<void> {
+  await writeSummary(env, now, 'spaceWeather', {
+    headline: spaceWeatherHeadline(kp, cme, now.getTime()),
+    ...fresh,
+  });
+}
+
+/**
+ * NOAA's Kp index: the measured values and the 3-day forecast. Either file
+ * alone is enough to refresh; with neither, KV is left as it is.
+ */
+export async function refreshKp(env: Env, deps: Deps): Promise<string> {
+  const now = deps.now();
+  const base = `${env.SWPC_BASE}/products`;
+  const [observed, forecast, previous, cme] = await Promise.all([
+    fetchJson(deps, `${base}/noaa-planetary-k-index.json`).catch(() => null),
+    fetchJson(deps, `${base}/noaa-planetary-k-index-forecast.json`).catch(() => null),
+    readJson<Envelope<KpData>>(env, KV_KEYS.spaceWeatherKp, now.getTime()),
+    readJson<Envelope<CmeData>>(env, KV_KEYS.spaceWeatherCme, now.getTime()),
+  ]);
+  if (observed === null && forecast === null) {
+    throw new UpstreamShapeError('NOAA Kp: neither the index nor the forecast could be fetched');
+  }
+  const data = normalizeKp({ observed, forecast, previous: previous?.data ?? null, now });
+  const envelope = KpEnvelopeSchema.parse({
+    schemaVersion: 1,
+    fetchedAt: now.toISOString(),
+    staleAfter: staleAfter('kp', now),
+    source: [SWPC_SOURCE],
+    data,
+  });
+  await writeJson(env, KV_KEYS.spaceWeatherKp, envelope);
+  await writeSpaceWeatherSummary(env, now, data, cme?.data ?? null, envelope);
+  const predicted = data.readings.filter((r) => r.kind === 'predicted').length;
+  return `${data.readings.length - predicted} measured, ${predicted} forecast`;
+}
+
+/** The week's eruptions on the Sun, from NASA DONKI. The one job that sends a key. */
+export async function refreshCme(env: Env, deps: Deps): Promise<string> {
+  const now = deps.now();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const start = new Date(today.getTime() - CME_WINDOW_DAYS * MS_PER_DAY);
+  // DEMO_KEY is for a first look only: about 10 calls an hour per address.
+  const key = env.NASA_API_KEY?.trim() || 'DEMO_KEY';
+  const raw = await fetchJson(
+    deps,
+    `${env.NASA_API_BASE}/DONKI/CME?startDate=${isoDay(start)}&endDate=${isoDay(today)}` +
+      `&api_key=${encodeURIComponent(key)}`,
+  );
+  const data = normalizeDonkiCme(raw, {
+    windowStart: start.toISOString(),
+    windowEnd: new Date(today.getTime() + MS_PER_DAY).toISOString(),
+  });
+  const envelope = CmeEnvelopeSchema.parse({
+    schemaVersion: 1,
+    fetchedAt: now.toISOString(),
+    staleAfter: staleAfter('cme', now),
+    source: [DONKI_SOURCE],
+    data,
+  });
+  await writeJson(env, KV_KEYS.spaceWeatherCme, envelope);
+  const kp = await readJson<Envelope<KpData>>(env, KV_KEYS.spaceWeatherKp, now.getTime());
+  await writeSpaceWeatherSummary(env, now, kp?.data ?? null, data, envelope);
+  return `${data.eruptions.length} eruptions`;
+}
+
 const RUNNERS: Record<JobName, (env: Env, deps: Deps) => Promise<string>> = {
   asteroids: refreshAsteroids,
   sentry: refreshSentry,
   eonet: refreshEonet,
   epic: refreshEpic,
+  kp: refreshKp,
+  cme: refreshCme,
 };
 const isJobName = (s: string): s is JobName => Object.hasOwn(RUNNERS, s);
 
@@ -213,9 +299,11 @@ const KEY_OF: Record<JobName, string> = {
   sentry: KV_KEYS.sentry,
   eonet: KV_KEYS.earthEvents,
   epic: KV_KEYS.earthPhotos,
+  kp: KV_KEYS.spaceWeatherKp,
+  cme: KV_KEYS.spaceWeatherCme,
 };
 /** Order in which an empty cache is filled, one job per idle slot. */
-const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic'];
+const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme'];
 
 export interface RunResult {
   job: JobName | null;
@@ -230,7 +318,11 @@ export async function runJob(job: JobName, env: Env, deps: Deps): Promise<RunRes
     console.log(JSON.stringify({ event: 'refresh', job, ok: true, detail }));
     return { job, ok: true, detail };
   } catch (err) {
-    const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    // A key must never reach the logs, whatever an error message quotes.
+    const detail = (err instanceof Error ? `${err.name}: ${err.message}` : String(err)).replace(
+      /api_key=[^&\s"']+/g,
+      'api_key=(hidden)',
+    );
     console.error(JSON.stringify({ event: 'refresh', job, ok: false, detail }));
     return { job, ok: false, detail };
   }

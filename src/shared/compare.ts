@@ -5,7 +5,7 @@
 //   - every reference value carries the page it came from;
 //   - comparisons are for picturing a number, never for drama. Energy is
 //     compared with natural events, not weapons.
-import { EARTH_RADIUS_KM, LIGHT_SPEED_KMS, LUNAR_DISTANCE_KM } from './constants.ts';
+import { AU_KM, EARTH_RADIUS_KM, LIGHT_SPEED_KMS, LUNAR_DISTANCE_KM } from './constants.ts';
 
 // --- Reference values ------------------------------------------------------
 
@@ -161,6 +161,95 @@ export const REFERENCE = {
     value: 25,
     source: 'https://www.nasa.gov/solar-system/asteroids/asteroid-fast-facts/',
   },
+  /**
+   * NOAA: "At Kp = 0, the equator ward edge of the auroral oval is
+   * approximately 66 degrees" of magnetic latitude.
+   */
+  auroraEdgeAtKp0Deg: {
+    value: 66,
+    source: 'https://www.swpc.noaa.gov/content/tips-viewing-aurora',
+  },
+  /** NOAA: "it moves equatorward about 2 degrees for each level of Kp", to 48 degrees at Kp 9. */
+  auroraEdgeStepDeg: { value: 2, source: 'https://www.swpc.noaa.gov/content/tips-viewing-aurora' },
+  /**
+   * NOAA: from a good viewpoint "a person can see aurora even when it is
+   * 1000 km (600 miles) further north".
+   */
+  auroraSeenFromKm: {
+    value: 1000,
+    source: 'https://www.swpc.noaa.gov/content/tips-viewing-aurora',
+  },
+  /**
+   * How far below the horizon the Sun must be before we call the sky dark
+   * enough for aurora: the end of nautical twilight, 12 degrees.
+   */
+  darkSunAltitudeDeg: {
+    value: -12,
+    source: 'https://www.timeanddate.com/astronomy/different-types-twilight.html',
+  },
+  /** NOAA: eruptions leave the Sun "slower than 250 ... to as fast as near 3000 km/s". */
+  cmeSpeedKms: {
+    low: 250,
+    high: 3000,
+    source: 'https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections',
+  },
+  /** NOAA: the fastest "can reach our planet in as little as 15-18 hours". */
+  cmeFastestArrivalHours: {
+    low: 15,
+    high: 18,
+    source: 'https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections',
+  },
+  /** NASA's model notices give arrival times "plus minus 7 hours". */
+  cmeArrivalErrorHours: { value: 7, source: 'https://ccmc.gsfc.nasa.gov/scoreboards/cme/earth/' },
+} as const;
+
+/**
+ * NOAA's geomagnetic storm scale: G1 at Kp 5 up to G5 at Kp 9. Kp comes in
+ * thirds and NOAA files each value under the nearest whole number, except that
+ * G5 is Kp 9 exactly ("Kp = 8, including a 9-" is G4).
+ */
+export const GEOMAGNETIC_SCALE = {
+  firstKp: 5,
+  names: ['minor', 'moderate', 'strong', 'severe', 'extreme'],
+  source: 'https://www.swpc.noaa.gov/noaa-scales-explanation',
+} as const;
+
+/**
+ * NASA's forecasters sort eruptions by speed (the SCORE scale). Each class
+ * runs up to, not including, `belowKms`. They give the S class no word; "slow" is ours.
+ */
+export const CME_SPEED_CLASSES = {
+  classes: [
+    { letter: 'S', word: 'slow', belowKms: 500 },
+    { letter: 'C', word: 'common', belowKms: 1000 },
+    { letter: 'O', word: 'occasional', belowKms: 2000 },
+    { letter: 'R', word: 'rare', belowKms: 3000 },
+    { letter: 'ER', word: 'extremely rare', belowKms: Infinity },
+  ],
+  source: 'https://ccmc.gsfc.nasa.gov/DONKI/guide/data-reference/',
+} as const;
+
+/**
+ * Cities used to say how far the aurora zone reaches ("about level with
+ * Winnipeg"), north to south by magnetic latitude. Coordinates as listed in
+ * the IANA time zone database.
+ */
+export const AURORA_CITIES = {
+  cities: [
+    { name: 'Dawson City', lat: 64.07, lon: -139.42 },
+    { name: 'Reykjav\u00edk', lat: 64.15, lon: -21.85 },
+    { name: 'Whitehorse', lat: 60.72, lon: -135.05 },
+    { name: 'Anchorage', lat: 61.22, lon: -149.9 },
+    { name: 'Edmonton', lat: 53.55, lon: -113.47 },
+    { name: 'Winnipeg', lat: 49.88, lon: -97.15 },
+    { name: 'Oslo', lat: 59.92, lon: 10.75 },
+    { name: 'Vancouver', lat: 49.27, lon: -123.12 },
+    { name: 'Toronto', lat: 43.65, lon: -79.38 },
+    { name: 'Chicago', lat: 41.85, lon: -87.65 },
+    { name: 'New York', lat: 40.71, lon: -74.01 },
+    { name: 'London', lat: 51.51, lon: -0.13 },
+  ],
+  source: 'https://data.iana.org/time-zones/tzdb/zone.tab',
 } as const;
 
 /** Places whose area people can picture. Sorted smallest to largest. */
@@ -508,4 +597,63 @@ export function timesMoonDistance(km: number): { ratio: number; text: string } {
   const ratio = km / LUNAR_DISTANCE_KM;
   const n = ratio < 10 ? ratio.toFixed(1) : roughCount(ratio);
   return { ratio, text: `${n} times as far as the Moon` };
+}
+
+// --- Space weather: eruptions on the Sun and the Kp index -------------------
+
+export interface GeomagneticStorm {
+  /** 0 below storm level, otherwise NOAA's G level, 1 to 5. */
+  level: 0 | 1 | 2 | 3 | 4 | 5;
+  /** "G2", or "" below storm level. */
+  code: string;
+  /** "moderate", or "" below storm level. */
+  name: string;
+}
+
+/** Where a Kp value sits on NOAA's geomagnetic storm scale. */
+export function geomagneticStorm(kp: number): GeomagneticStorm {
+  const nearest = Math.round(kp);
+  const level = (
+    kp >= 9 ? 5 : nearest < GEOMAGNETIC_SCALE.firstKp ? 0 : Math.min(4, nearest - 4)
+  ) as GeomagneticStorm['level'];
+  return level === 0
+    ? { level, code: '', name: '' }
+    : { level, code: `G${level}`, name: GEOMAGNETIC_SCALE.names[level - 1]! };
+}
+
+export type CmeSpeedClass = (typeof CME_SPEED_CLASSES.classes)[number];
+
+/** The speed class NASA's forecasters would give an eruption. */
+export function cmeSpeedClass(kms: number): CmeSpeedClass {
+  return CME_SPEED_CLASSES.classes.find((c) => kms < c.belowKms)!;
+}
+
+/**
+ * How long the trip from the Sun to Earth takes at a steady speed:
+ * "about 2.5 days", "about 17 hours". Real eruptions change speed on the way.
+ */
+export function sunToEarthTime(kms: number): { hours: number; text: string } {
+  const hours = AU_KM / kms / 3600;
+  const days = Math.round((hours / 24) * 2) / 2;
+  const text =
+    hours < 36
+      ? `about ${Math.round(hours)} hours`
+      : `about ${days} ${days === 1 ? 'day' : 'days'}`;
+  return { hours, text };
+}
+
+/**
+ * How wide a cloud with this half-angle has grown by the time it is as far
+ * from the Sun as Earth is: "about 18,000 Earths side by side".
+ */
+export function cmeWidthAtEarth(halfAngleDeg: number): {
+  km: number;
+  earths: number;
+  text: string;
+} {
+  // Past 80 degrees a cone stops being a useful picture; the cloud is all around.
+  const half = Math.min(80, halfAngleDeg) * (Math.PI / 180);
+  const km = 2 * AU_KM * Math.tan(half);
+  const earths = km / (2 * EARTH_RADIUS_KM);
+  return { km, earths, text: `about ${roughCount(earths)} Earths side by side` };
 }

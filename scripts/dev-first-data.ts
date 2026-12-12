@@ -1,7 +1,8 @@
 // Part of `npm run dev`. A fresh checkout has an empty local cache, and
 // Wrangler does not fire cron triggers on its own, so the first page would
 // say "no data yet". This waits for the local Worker and runs, once, the
-// refresh job of every feature whose cache is empty. None of them needs a key.
+// refresh job of every feature whose cache is empty. Only the list of
+// eruptions needs a key (it falls back to DEMO_KEY for a first look).
 export {};
 
 const BASE = 'http://127.0.0.1:8787';
@@ -28,6 +29,13 @@ const FEATURES: Feature[] = [
     api: '/api/earth/photos',
     jobs: ['epic'],
     note: 'the 6 newest photos from EPIC, about 1.5 MB',
+  },
+  { name: 'Kp index', api: '/api/space-weather/kp', jobs: ['kp'], note: '2 requests to NOAA' },
+  {
+    name: 'eruptions on the Sun',
+    api: '/api/space-weather/eruptions',
+    jobs: ['cme'],
+    note: '1 request to NASA DONKI, with the key in .dev.vars or DEMO_KEY',
   },
 ];
 
@@ -60,7 +68,7 @@ if (!up) {
       tag(`Local cache has ${feature.name} as of ${have}.`);
       continue;
     }
-    tag(`No ${feature.name} in the local cache. Fetching (${feature.note}, no key needed)...`);
+    tag(`No ${feature.name} in the local cache. Fetching (${feature.note})...`);
     for (const job of feature.jobs) {
       await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=job:${job}`).catch(() => undefined);
     }

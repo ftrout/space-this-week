@@ -9,8 +9,19 @@ import {
 import { runScheduled } from '../../src/worker/jobs.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import { handleApi } from '../../src/worker/routes.ts';
-import { CRON, EONET, EPIC, fakeDeps, fakeEnv, get, JPL, type Reply } from './fake-worker.ts';
-import { FIXTURE_NOW, fixtureBytes, fixtureText } from './fixtures.ts';
+import {
+  CRON,
+  EONET,
+  EPIC,
+  fakeDeps,
+  fakeEnv,
+  get,
+  JPL,
+  NASA_API,
+  SWPC,
+  type Reply,
+} from './fake-worker.ts';
+import { FIXTURE_NOW, fixtureBytes, fixtureText, SPACE_NOW } from './fixtures.ts';
 
 const BASE = JPL;
 
@@ -21,9 +32,16 @@ const good: Record<string, Reply> = {
   [EONET]: { body: fixtureText('eonet/events-open-30d.json') },
   [`${EPIC}/api/natural`]: { body: fixtureText('epic/natural.json') },
   [`${EPIC}/archive`]: { body: fixtureBytes('epic/sample-thumb.jpg') },
+  [`${SWPC}/products/noaa-planetary-k-index.json`]: {
+    body: fixtureText('swpc/planetary-k-index.json'),
+  },
+  [`${SWPC}/products/noaa-planetary-k-index-forecast.json`]: {
+    body: fixtureText('swpc/planetary-k-index-forecast.json'),
+  },
+  [NASA_API]: { body: fixtureText('donki/cme-7d.json') },
 };
 const ASTEROID_SLOT = Date.parse('2026-12-12T03:00:00Z');
-const IDLE_SLOT = Date.parse('2026-12-12T03:10:00Z');
+const IDLE_SLOT = Date.parse('2026-12-12T00:30:00Z');
 
 beforeEach(() => {
   clearMemo();
@@ -121,29 +139,22 @@ describe('asteroid refresh', () => {
 describe('scheduling', () => {
   it('fills an empty cache on idle slots, one job per run', async () => {
     const { env, store } = fakeEnv();
-    const { deps, calls } = fakeDeps(good);
-
-    expect(await runScheduled(env, deps, IDLE_SLOT, CRON)).toMatchObject({
-      job: 'sentry',
-      ok: true,
-    });
-    expect(calls).toHaveLength(1);
-    clearMemo();
-    expect(await runScheduled(env, deps, IDLE_SLOT + 600_000, CRON)).toMatchObject({
-      job: 'asteroids',
-    });
-    clearMemo();
-    expect(await runScheduled(env, deps, IDLE_SLOT + 1_200_000, CRON)).toMatchObject({
-      job: 'eonet',
-    });
-    clearMemo();
-    expect(await runScheduled(env, deps, IDLE_SLOT + 1_800_000, CRON)).toMatchObject({
-      job: 'epic',
-    });
-    clearMemo();
-    expect(await runScheduled(env, deps, IDLE_SLOT + 3_000_000, CRON)).toMatchObject({ job: null });
-    // 1 Sentry + 2 asteroid + 1 EONET + 1 EPIC list + 6 photos.
-    expect(calls).toHaveLength(11);
+    const { deps, calls } = fakeDeps(good, SPACE_NOW);
+    // Slots no job owns: 00:30, 00:40, 01:30, 01:40, 02:30, 02:40, 03:30 UTC.
+    const idle = ['00:30', '00:40', '01:30', '01:40', '02:30', '02:40', '03:30'].map((t) =>
+      Date.parse(`2026-12-12T${t}:00Z`),
+    );
+    const ran: (string | null)[] = [];
+    for (const slot of idle) {
+      const result = await runScheduled(env, deps, slot, CRON);
+      expect(result.ok, result.detail).toBe(true);
+      ran.push(result.job);
+      if (ran.length === 1) expect(calls).toHaveLength(1);
+      clearMemo();
+    }
+    expect(ran).toEqual(['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', null]);
+    // 1 Sentry + 2 asteroid + 1 EONET + 1 EPIC list + 6 photos + 2 Kp + 1 eruption list.
+    expect(calls).toHaveLength(14);
     expect([...store.keys()].sort()).toEqual(
       [
         KV_KEYS.asteroids,
@@ -151,6 +162,8 @@ describe('scheduling', () => {
         KV_KEYS.summary,
         KV_KEYS.earthEvents,
         KV_KEYS.earthPhotos,
+        KV_KEYS.spaceWeatherKp,
+        KV_KEYS.spaceWeatherCme,
       ].sort(),
     );
   });

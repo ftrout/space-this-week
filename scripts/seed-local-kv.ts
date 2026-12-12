@@ -19,6 +19,12 @@ const arg = (name: string): string | undefined => {
 };
 /** The moment the fixtures were recorded. */
 const now = arg('--now') ?? '2026-12-12T08:10:00.000Z';
+/**
+ * The Kp fixtures were recorded later the same day and hold measurements up
+ * to then, so the space weather jobs run at that moment instead.
+ */
+const spaceNow = arg('--space-now') ?? '2026-12-12T19:40:00.000Z';
+let clock = now;
 const persistTo = arg('--persist-to');
 
 const fixtureBytes = (path: string): Buffer =>
@@ -41,10 +47,12 @@ const env: Env = {
   JPL_SSD_BASE: 'https://jpl.fixtures.invalid',
   EONET_BASE: 'https://eonet.fixtures.invalid',
   EPIC_BASE: 'https://epic.fixtures.invalid',
+  SWPC_BASE: 'https://swpc.fixtures.invalid',
+  NASA_API_BASE: 'https://nasa-api.fixtures.invalid',
   STW_CACHE: kv,
 };
 const deps: Deps = {
-  now: () => new Date(now),
+  now: () => new Date(clock),
   fetch: async (input) => {
     const url = String(input);
     // Every stored photo is the same small recorded thumbnail.
@@ -61,7 +69,13 @@ const deps: Deps = {
             ? fixture('eonet/events-open-30d.json')
             : url.includes('/api/natural')
               ? fixture('epic/natural.json')
-              : null;
+              : url.includes('k-index-forecast')
+                ? fixture('swpc/planetary-k-index-forecast.json')
+                : url.includes('planetary-k-index')
+                  ? fixture('swpc/planetary-k-index.json')
+                  : url.includes('/DONKI/CME')
+                    ? fixture('donki/cme-7d.json')
+                    : null;
     if (body === null) throw new Error(`no fixture for ${url}`);
     return new Response(body);
   },
@@ -70,6 +84,11 @@ const deps: Deps = {
 // The photo job copies a few photos per run: three runs hold the whole recorded day.
 for (const job of ['sentry', 'asteroids', 'eonet', 'epic', 'epic', 'epic']) {
   const result = await runScheduled(env, deps, Date.parse(now), `job:${job}`);
+  if (!result.ok) throw new Error(`${job} failed: ${result.detail}`);
+}
+clock = spaceNow;
+for (const job of ['kp', 'cme']) {
+  const result = await runScheduled(env, deps, Date.parse(spaceNow), `job:${job}`);
   if (!result.ok) throw new Error(`${job} failed: ${result.detail}`);
 }
 
@@ -93,7 +112,7 @@ try {
   const args = [wrangler, 'kv', 'bulk', 'put', file, '--binding', 'STW_CACHE', '--local'];
   if (persistTo) args.push('--persist-to', persistTo);
   execFileSync(process.execPath, args, { stdio: 'inherit' });
-  console.log(`Seeded ${store.size} keys (data as of ${now}).`);
+  console.log(`Seeded ${store.size} keys (data as of ${now}; space weather as of ${spaceNow}).`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
