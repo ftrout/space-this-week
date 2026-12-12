@@ -88,3 +88,27 @@ A table that teachers and students can open in a spreadsheet.
 - **Files:** `src/web/asteroids/list.ts`, a small pure `toCsv` function in `src/shared/` with a unit test.
 - **Done when:** the file opens cleanly in a spreadsheet and the function is tested, including a
   name that contains a comma.
+
+## 9. Pin down two of NASA's arrival flags
+
+The eruption list reads two yes/no fields from NASA's model results, `isEarthGB` ("glancing blow")
+and `isEarthMinorImpact`. We could not find a page that defines them, so what we show rests on
+their names and on how they line up with the arrival times in the data
+(see `test/fixtures/FIELDS.md`).
+
+- **Do:** find where NASA's CCMC documents these fields (or ask them), add the link to
+  `FIELDS.md`, and adjust the wording in `src/shared/space-weather.ts` and
+  `src/web/space-weather/detail.ts` if it turns out to be off.
+- **Done when:** each flag has a cited definition, and the tests still pass.
+
+## 10. More places for the aurora answer
+
+The place picker offers one city per time zone (about 420), which leaves out a lot of good aurora
+towns: Tromsø, Fairbanks, Yellowknife, Kiruna, Dunedin.
+
+- **Do:** add a short hand-kept list of extra places (name, country code, latitude, longitude,
+  each with a source) next to the generated one, and merge the two in `allPlaces()`.
+- **Files:** `src/shared/places.ts`, `scripts/build-places.ts` (leave the generated file
+  generated), `test/unit/space-story.test.ts`.
+- **Done when:** the new places can be typed into the picker, the list stays sorted and free of
+  duplicates, and the time-zone guess still picks the zone's own city.

@@ -10,7 +10,7 @@ The rules below are the parts of the original project brief that must keep holdi
 ```sh
 npm install && npm run dev      # Vite on :5173, Worker + API on :8787; fills an empty local cache from JPL
 npm run preview                 # production build served by wrangler dev on :8787
-npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic)
+npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic | kp | cme)
 npm run check                   # lint + typecheck + unit tests + build + bundle budget
 npm test                        # Vitest, fixtures only
 npm run test:e2e                # Playwright, desktop + phone, against a fixture-seeded Worker on :8788
@@ -22,8 +22,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 ## How to work here
 
 - Features ship one at a time, in this order: asteroids (done), Earth right now (EONET + EPIC;
-  built, all gates pass, waiting for the owner's review), space weather (DONKI CME + NOAA Kp), APOD.
-  Stretch: ISS. **Each must pass every gate before the
+  done), space weather (DONKI CME + NOAA Kp; built, all gates pass, waiting for the owner's
+  review), APOD. Stretch: ISS. **Each must pass every gate before the
   next starts, and the owner sees it before the next one begins.**
 - **Before writing client code for a data source:** fetch it once, save the response under
   `test/fixtures/`, and write the fields you depend on into `test/fixtures/FIELDS.md`. If a source
@@ -48,7 +48,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - The UI always shows "Data as of ..." near the headline, promotes it to a notice after
   `staleAfter`, and falls back to the copy in localStorage if the API is unreachable. Never a blank
   screen or raw error.
-- Free-tier budget today: at most 85 upstream calls and 97 KV writes a day (about 70 in practice);
+- Free-tier budget today: at most 145 upstream calls and 169 KV writes a day (about 140 in practice);
   one KV read per API call at most (60 s in-isolate memo, `max-age=300`).
 - Earth photos are binary KV values (`v1:earth:epic:img:<id>`, newest 24 kept, about 265 KB each),
   served by `/api/earth/photo/<id>.jpg` as immutable. The id is checked against a pattern before
@@ -66,8 +66,12 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   browser bundle. `test/unit/web.test.ts` fails on a value import; helpers the browser needs
   (such as `earthPhotoPath`) live in other `src/shared/` files.
 - Shared by every feature page: `lib/timeline.ts` (one control, swappable modes),
-  `lib/scene-parts.ts` (stars, glow, tokens), `styles/feature.css` (layout), `styles/panel.css`
-  (detail card, tags, stats, list).
+  `lib/scene-parts.ts` (stars, glow, tokens), `styles/feature.css` (layout, the two-view switch,
+  flat-map colours), `styles/panel.css` (detail card, tags, stats, list). Shared by the pages that
+  show the Earth: `lib/globe.ts` (the sphere, its day/night shader and the map drawn onto it) and
+  `lib/flat-land.ts` (land outline for the 2D maps).
+- `createTourUi` is called again whenever captions change (units, place). The earlier one still
+  listens to the same buttons, so every handler in it must do nothing unless its tour is showing.
 - No UI framework and no client-side router. One HTML entry per route, listed in `vite.config.ts`.
   Script tags use root-relative paths (`/asteroids/main.ts`) so pages work with or without a
   trailing slash.
@@ -120,6 +124,36 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   codes. Planned burns are always labelled. EONET's fire source is US only; the page says so.
 - Photo age is given in hours under two days ("about 34 hours ago"): "yesterday" can be wrong.
 
+## Space weather page notes (`src/web/space-weather/`)
+
+- Two views, one switch: "Sun to Earth" (the week's eruptions) and "Aurora tonight" (a globe with
+  the aurora zone). Each view has its own timeline mode and camera pose. The globe is prepared
+  (map drawn, shaders compiled) only when that view is first shown.
+- **Aurora rule** (`src/shared/aurora.ts`): the zone's edge is at 66° magnetic latitude for Kp 0
+  and 2° lower per Kp step (NOAA's guide). "Good chance" when the edge reaches the place,
+  "possible" within 500 km, dark means the Sun is more than 12° down. "Tonight" uses the highest
+  Kp NOAA forecasts for the dark hours that come next at that place. Never worded as a promise.
+- **Magnetic latitude is a generated table** (`src/shared/magnetic-grid.ts`, from
+  `scripts/build-magnetic-grid.ts`: IGRF-14 field lines traced to their apex, epoch 2027, 5° by
+  10° grid, bilinear). A tilted bar magnet is wrong by 3 to 5° over Europe; do not swap it in.
+  Rebuild every few years. `src/shared/places-data.ts` is generated too
+  (`scripts/build-places.ts`, one city per IANA time zone). Both scripts call the network.
+- **Privacy:** the starting place is the city of the device's time zone. Nothing about the place
+  is sent anywhere. Geolocation is asked for only by the "Use my location" button; tapped and
+  shared spots are rounded to 0.1° before they are used or stored (`stw.place`).
+- **Eruption motion** (`src/shared/cme-motion.ts`): steady pace from the Sun's surface to 21.5
+  solar radii at NASA's measured time, then to 1 AU at the model's arrival time when there is one,
+  else at the measured speed. Scene axes: Earth on +X, solar north +Y, solar west on -Z. Sun and
+  Earth are drawn larger than life and the legend says so. 10 of the 15 fixture eruptions have a
+  measured direction; the rest are listed, not drawn, and say why.
+- The headline names a weekday only in the browser ("around Sunday"); the Worker's copy for the
+  home page says "in the next few days" because it does not know the visitor's time zone.
+- Scene labels avoid each other: ring names hide under the headline or a body, and a shell's label
+  steps down a line rather than cover "Sun" or "Earth".
+- NOAA is the official source and NASA's DONKI is research data; the footer says both.
+- Without `NASA_API_KEY` the eruption job uses `DEMO_KEY` and often gets HTTP 429. The page then
+  runs on the Kp index alone (aurora view only), which is a tested state.
+
 ## Testing notes
 
 - Unit tests use recorded fixtures and a fake fetch and KV. Never live APIs.
@@ -132,12 +166,15 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   processes, which restart it) running and holding the port. Check the port before starting another.
 - To prove the stale-data fallback without touching `.dev.vars`: `wrangler dev --port 8788
 --persist-to .wrangler/e2e --var EONET_BASE:http://127.0.0.1:9`, then
-  `node scripts/trigger-cron.ts eonet --port 8788`.
+  `node scripts/trigger-cron.ts eonet --port 8788`. For space weather the variables are
+  `SWPC_BASE` and `NASA_API_BASE`, and the jobs `kp` and `cme`.
+- Space weather fixtures were recorded at 2026-12-12T19:40Z, later than the others (08:10Z), so
+  its browser tests pin the clock to `SPACE_NOW` (20:00Z) instead of `FIXTURE_NOW`.
 - Lighthouse: serve with `npm run e2e:serve`, start Playwright's `chrome-headless-shell` with
   `--remote-debugging-port` and `--use-angle=swiftshader`, and run `npx lighthouse <url> --port=<n>
 --form-factor=mobile --screenEmulation.mobile`. The first page loaded in a fresh browser scores
   20 to 30 points lower on any route (cold graphics start-up), so load one page first and take the
-  median of three. Warm, all three routes score 100 for performance.
+  median of three. Warm, all four routes score 99 or 100 for performance.
 
 ## Decisions and why
 
@@ -158,8 +195,15 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - **The CIA World Factbook has been discontinued**, so country areas in `compare.ts` cite Wikipedia.
   The Earth reference values (areas, journeys, hurricane scale, eruption counts) were each opened
   and checked on 2026-12-12; the asteroid ones still have not been (good first issue 1).
-- **DONKI FLR returned 404 and APOD returned 503** when checked on 2026-12-12. Re-check both
-  before building on them, and tell the owner what you find.
+- **DONKI FLR (solar flares) is dropped:** it returned 404 on 2026-12-12 and again when space
+  weather was built. **APOD returned 503** on 2026-12-12. Re-check it before building on it, and
+  tell the owner what you find.
+- **Space weather choices (owner's):** "tonight" uses NOAA's Kp forecast for the dark hours, with
+  the latest measured Kp beside it; the place is guessed from the time zone and can be changed,
+  with no permission prompt unless the visitor presses "Use my location"; two views, one switch.
+- **What NASA's `isEarthGB` and `isEarthMinorImpact` mean rests on their names and the data**, not
+  on a definition we could cite (`FIELDS.md`, good first issue 9). The page words them as "glancing
+  blow" and "minor brush", and attributes them to NASA's model.
 - **Do not use the Mars Rover Photos API.** Its backend is gone.
 - `REPO_URL` in `src/web/lib/site.ts` assumes `github.com/ftrout/space-this-week`. The repo has not
   been created or pushed yet; confirm the address when it is.

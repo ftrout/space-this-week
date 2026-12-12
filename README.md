@@ -9,23 +9,26 @@ Built for curious people on phones: a live 3D scene and one headline within seco
 
 ![Earth right now: a globe with this month's storms, volcanoes, icebergs and fires, and one storm selected](docs/screenshot-earth.png)
 
+![Space weather: this week's eruptions leaving the Sun, the Kp index, and a plain answer about aurora tonight](docs/screenshot-space-weather.png)
+
 <!-- TODO: replace the screenshots with a short GIF of the guided tour (docs/demo.gif). -->
 
 ## What it shows
 
-| Page             | Status  | What you get                                                                                                                           |
-| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/asteroids`     | Shipped | Every asteroid passing within 0.5 AU of Earth in the next 7 days, in 3D, with a timeline, a guided tour, a sortable list and a 2D view |
-| `/`              | Shipped | This week's headline for each feature                                                                                                  |
-| `/earth`         | Shipped | Open storms, volcanoes, icebergs and fires (NASA EONET) on a globe with real day and night, plus the latest whole-Earth photos (EPIC)  |
-| `/space-weather` | Planned | Solar eruptions (DONKI) and the Kp index (NOAA), as a plain "chance of aurora"                                                         |
-| `/apod`          | Planned | Astronomy Picture of the Day                                                                                                           |
+| Page             | Status  | What you get                                                                                                                            |
+| ---------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/asteroids`     | Shipped | Every asteroid passing within 0.5 AU of Earth in the next 7 days, in 3D, with a timeline, a guided tour, a sortable list and a 2D view  |
+| `/`              | Shipped | This week's headline for each feature                                                                                                   |
+| `/earth`         | Shipped | Open storms, volcanoes, icebergs and fires (NASA EONET) on a globe with real day and night, plus the latest whole-Earth photos (EPIC)   |
+| `/space-weather` | Shipped | This week's eruptions on the Sun (NASA DONKI) on their way out, the Kp index (NOAA), and a plain "aurora chance tonight" for your place |
+| `/apod`          | Planned | Astronomy Picture of the Day                                                                                                            |
 
 House rules for everything on the site:
 
 - Every number has a unit, a comparison you can picture, and a source.
 - Calm and accurate, never alarmist. Asteroid pages lead with "Will not hit Earth" when that is what the data says.
-  The Earth page is general information, not a warning service, and says so.
+  The Earth page is general information, not a warning service, and says so. The aurora answer is a
+  rule of thumb, not an official forecast, and says that too.
 - The 3D view is never the only way in. Everything works from the keyboard, in a screen reader, with reduced motion, and without WebGL (add `?no3d` to any page to see the 2D view).
 
 ## Quick start
@@ -39,37 +42,41 @@ npm install && npm run dev
 Then open <http://localhost:5173>.
 
 The first run fills a local cache with this week's asteroids from JPL, the open natural events
-from EONET and the latest Earth photos from EPIC (11 requests, no API key needed), so the pages
-have real numbers straight away. `npm run dev` runs two things side by side:
+from EONET, the latest Earth photos from EPIC and the Kp index from NOAA (13 requests, no API key
+needed), so the pages have real numbers straight away. It also asks NASA once for the week's
+eruptions on the Sun; that one needs a key (see [API key](#api-key)). `npm run dev` runs two things side by side:
 the Vite dev server for the frontend and `wrangler dev` for the Worker and its local KV store.
 
 ## Commands
 
-| Command                     | What it does                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| `npm run dev`               | Frontend on :5173 with hot reload, Worker and API on :8787                      |
-| `npm run preview`           | Production build served by the Worker on :8787, exactly as deployed             |
-| `npm run cron -- asteroids` | Run one refresh job on the local Worker: `asteroids`, `sentry`, `eonet`, `epic` |
-| `npm run check`             | Lint, typecheck, unit tests, build and the bundle-size budget                   |
-| `npm test`                  | Unit tests (Vitest), against recorded fixtures only                             |
-| `npm run test:e2e`          | Browser smoke tests (Playwright) at desktop and phone widths                    |
-| `npm run fixtures:record`   | Re-record upstream responses into `test/fixtures/` (this calls live APIs)       |
-| `npm run format`            | Format everything with Prettier                                                 |
+| Command                     | What it does                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| `npm run dev`               | Frontend on :5173 with hot reload, Worker and API on :8787                                   |
+| `npm run preview`           | Production build served by the Worker on :8787, exactly as deployed                          |
+| `npm run cron -- asteroids` | Run one refresh job on the local Worker: `asteroids`, `sentry`, `eonet`, `epic`, `kp`, `cme` |
+| `npm run check`             | Lint, typecheck, unit tests, build and the bundle-size budget                                |
+| `npm test`                  | Unit tests (Vitest), against recorded fixtures only                                          |
+| `npm run test:e2e`          | Browser smoke tests (Playwright) at desktop and phone widths                                 |
+| `npm run fixtures:record`   | Re-record upstream responses into `test/fixtures/` (this calls live APIs)                    |
+| `npm run format`            | Format everything with Prettier                                                              |
 
 The first time you run the browser tests, install the browser: `npx playwright install chromium`.
 
 ## API key
 
-The asteroid tracker and the Earth page need **no key**: JPL, EONET and EPIC are open. The
-upcoming space weather and picture-of-the-day features use `api.nasa.gov`, which does need one.
+The asteroid tracker, the Earth page and the Kp index need **no key**: JPL, EONET, EPIC and NOAA
+are open. The list of eruptions on the space weather page comes from `api.nasa.gov`, which does
+need one, and so will the picture of the day.
 
 1. Get a free key at <https://api.nasa.gov> (it takes a minute; 1,000 requests an hour).
 2. For local development, copy `.dev.vars.example` to `.dev.vars` and put your key in it.
    `.dev.vars` is git-ignored. Never commit a key.
 3. For production, store it as a Worker secret: `npx wrangler secret put NASA_API_KEY`.
 
-`DEMO_KEY` is only good for a first look. It allows about 10 requests an hour per IP address, which
-the scheduled refresh would use up almost at once.
+`DEMO_KEY` is only good for a first look. It allows about 10 requests an hour per IP address,
+shared with everyone else on that address, and it runs out. Without a key the Worker falls back to it, so
+the space weather page still opens: you get the aurora answer and the Kp index, and the list of
+eruptions fills in if NASA accepts the request and says "has not arrived yet" if it does not.
 
 The key lives only in the Worker. The browser never sees it and never calls NASA, JPL or NOAA
 directly.
@@ -83,7 +90,9 @@ flowchart LR
     SENTRY["JPL Sentry watch list"]
     EONET["NASA EONET natural events"]
     EPIC["NASA EPIC Earth photos"]
-    LATER["DONKI, NOAA, APOD (planned)"]
+    SWPC["NOAA SWPC Kp index and forecast"]
+    DONKI["NASA DONKI eruptions on the Sun"]
+    LATER["APOD (planned)"]
   end
 
   subgraph cf["One Cloudflare Worker"]
@@ -102,16 +111,18 @@ flowchart LR
   SENTRY --> JOB
   EONET --> JOB
   EPIC --> JOB
+  SWPC --> JOB
+  DONKI --> JOB
   LATER -.-> JOB
   JOB -- "only if valid" --> KV
   KV --> API
   BROWSER -- "pages" --> ASSETS
-  BROWSER -- "GET /api/asteroids, /api/earth/..." --> API
+  BROWSER -- "GET /api/asteroids, /api/earth/..., /api/space-weather/..." --> API
 ```
 
 - **Visitors never reach upstream.** A cron trigger refreshes each source on a fixed timetable and
   stores small, normalized JSON in KV. `/api/*` only reads KV. Upstream calls per day are the same
-  with one visitor or a million (85 a day at most today; a unit test pins the number).
+  with one visitor or a million (145 a day at most today; a unit test pins the number).
 - **Bad data never reaches the cache.** Upstream responses are parsed with zod, normalized into the
   shapes in [`src/shared/types.ts`](src/shared/types.ts), and parsed again. If anything fails
   (timeout, HTTP error, changed shape, empty list), the refresh logs it and leaves KV alone.
@@ -123,7 +134,7 @@ flowchart LR
   run, the newest 24 kept, about 6 MB) and served from `/api/earth/photo/<id>.jpg` with a one-year
   cache header. A photo is listed only once its bytes are stored.
 - **It fits Cloudflare's free plan.** One cron trigger (of 5 per account), one source per run
-  (10 ms CPU per run), about 70 KV writes a day and never more than 97 (of 1,000), and one KV read
+  (10 ms CPU per run), about 140 KV writes a day and never more than 169 (of 1,000), and one KV read
   per API call at most, with a 60-second in-memory copy and a 5-minute cache header in front of it.
 
 ### Refresh timetable
@@ -137,8 +148,10 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 | `sentry`    | Daily at 23:50 UTC            | 1                       | `v1:asteroids:sentry`                     |
 | `eonet`     | Every 2 hours, from 00:20 UTC | 1                       | `v1:earth:events`, `v1:summary`           |
 | `epic`      | Every 3 hours, from 00:50 UTC | 1 list + up to 6 photos | `v1:earth:epic`, `v1:earth:epic:img:<id>` |
+| `kp`        | Every hour, from 00:10 UTC    | 2                       | `v1:space-weather:kp`, `v1:summary`       |
+| `cme`       | Every 2 hours, from 01:20 UTC | 1                       | `v1:space-weather:cme`, `v1:summary`      |
 
-Slots for the planned features are reserved in comments in that file.
+The slot for the picture of the day is reserved in a comment in that file.
 
 ### Honest pictures
 
@@ -160,18 +173,35 @@ Slots for the planned features are reserved in comments in that file.
   gives its age in hours.
 - An event being "open" means its source has not closed it, not that it is at its worst. A fire's
   size is the size when it was reported.
+- **"Aurora chance tonight" is a rule of thumb from one number.** It takes the highest Kp that NOAA
+  forecasts for the dark hours at your place and NOAA's guide to how far the aurora zone reaches
+  at each Kp, measured in magnetic latitude (worked out from the real magnetic field, IGRF-14).
+  It knows nothing about clouds, moonlight or city lights. NOAA issues the official forecasts.
+- **Your place never leaves your device.** The page starts from the city of your device's time
+  zone; you can type another, tap the globe, or press "Use my location", which is the only thing
+  that asks the browser where you are. A spot you tap or share is rounded to about 10 km, and the
+  choice is kept in the browser's own storage.
+- In the Sun to Earth view each eruption's **direction, width, speed and timing are NASA's**. The
+  shells move at a steady pace, to the model's arrival time when there is one. The Sun and Earth
+  are drawn far larger than life. Eruptions whose direction was not measured are listed, not drawn.
+- **Arrival times come from NASA's research model** (WSA-ENLIL), give or take about 7 hours, and
+  the page says so beside each one.
+- On the aurora globe the band follows the real magnetic field, but its width is illustrative and
+  the real aurora is patchier. **Day and night there do follow the timeline**, unlike the Earth
+  page, and both pages say which they do.
 
 ## Try the "data as of" fallback
 
 1. Run `npm run dev` and load the page once, so the local cache has data.
 2. Copy `.dev.vars.example` to `.dev.vars` and uncomment `JPL_SSD_BASE=http://127.0.0.1:9`
    (an address where nothing is listening). `EONET_BASE` and `EPIC_BASE` do the same for the Earth
-   page. Restart `npm run dev`.
-3. Run `npm run cron -- asteroids` (or `eonet`, `epic`). The `[api]` output shows
+   page, `SWPC_BASE` and `NASA_API_BASE` for space weather. Restart `npm run dev`.
+3. Run `npm run cron -- asteroids` (or `eonet`, `epic`, `kp`, `cme`). The `[api]` output shows
    `{"event":"refresh","job":"asteroids","ok":false,...}`.
 4. Reload the page. The numbers are still there, with the time they were fetched. Once that time is
    more than two missed refreshes old (six and a half hours for asteroids and photos, four and a
-   half for Earth events), the line becomes a notice that the numbers may be out of date.
+   half for Earth events and eruptions, two and a half for the Kp index), the line becomes a notice
+   that the numbers may be out of date.
 
 ## Deploy
 
@@ -180,7 +210,7 @@ You need a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
 1. Sign in: `npx wrangler login`
 2. Create the KV namespace: `npx wrangler kv namespace create STW_CACHE`
 3. Copy the `id` it prints into `wrangler.jsonc`, replacing `REPLACE_WITH_KV_NAMESPACE_ID`.
-4. (Needed from the space weather feature onward) `npx wrangler secret put NASA_API_KEY`
+4. Store your NASA key (see [API key](#api-key)): `npx wrangler secret put NASA_API_KEY`
 5. Build and deploy: `npm run build && npx wrangler deploy`
 
 The cron trigger starts by itself. The first run that finds an empty cache fills it, so allow up to
@@ -195,7 +225,8 @@ src/web/       The site: one HTML entry per route, design tokens, the 3D scene, 
 test/fixtures/ Recorded upstream responses, plus FIELDS.md: every upstream field we depend on.
 test/unit/     Vitest. Normalizers, the schedule, the Worker's failure handling, comparisons.
 test/e2e/      Playwright smoke tests for each route, desktop and phone.
-scripts/       Record fixtures, seed local KV, trigger the cron, check the bundle budget.
+scripts/       Record fixtures, seed local KV, trigger the cron, check the bundle budget, and
+               rebuild the two generated tables (places by time zone, magnetic latitude).
 ```
 
 ## Data and credits
@@ -211,7 +242,16 @@ scripts/       Record fixtures, seed local KV, trigger the cron, check the bundl
 - Land outlines on the globe: [Natural Earth](https://www.naturalearthdata.com/) (public domain),
   via [world-atlas](https://github.com/topojson/world-atlas).
 - Typeface: [Geist](https://vercel.com/font) (SIL Open Font License).
-- Planned features will credit NASA (DONKI, APOD) and NOAA SWPC on their pages.
+- The Kp index and its 3-day forecast: [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/),
+  the official US source for space weather forecasts and alerts.
+- Eruptions on the Sun and their modelled arrivals: [DONKI](https://ccmc.gsfc.nasa.gov/tools/DONKI/),
+  from the NASA Community Coordinated Modeling Center. These are research products, not forecasts.
+- Magnetic latitude: worked out from the
+  [International Geomagnetic Reference Field](https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field)
+  (IGRF-14, IAGA), using the coefficients NOAA publishes.
+- Places to pick from: one city per time zone, from the
+  [IANA time zone database](https://www.iana.org/time-zones) (public domain).
+- The picture of the day will credit NASA APOD and each picture's own author.
 
 This project is not affiliated with or endorsed by NASA, JPL or NOAA.
 

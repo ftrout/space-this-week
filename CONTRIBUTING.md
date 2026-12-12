@@ -11,8 +11,10 @@ You need [Node.js](https://nodejs.org) 24 or newer.
 npm install && npm run dev
 ```
 
-Open <http://localhost:5173>. The first run pulls this week's asteroids, the open natural events
-and the latest Earth photos into a local cache. No account and no API key are needed for that.
+Open <http://localhost:5173>. The first run pulls this week's asteroids, the open natural events,
+the latest Earth photos and the Kp index into a local cache. No account and no API key are needed
+for that. Only the list of eruptions on the space weather page needs a (free) NASA key; without
+one it may say "has not arrived yet" while the rest of that page works. See the README, "API key".
 
 Before you open a pull request:
 
@@ -91,8 +93,9 @@ Do not use NASA's Mars Rover Photos API. Its backend is gone.
 
 1. Create `src/web/<route>/index.html` and its entry script, and list it in `vite.config.ts`.
 2. Reuse `styles/feature.css` for the layout (title, scene, sticky timeline, panel),
-   `styles/panel.css` for the detail card and list, `lib/timeline.ts` for the timeline, and
-   `lib/scene-parts.ts` for stars, glow and reading tokens in a 3D scene.
+   `styles/panel.css` for the detail card and list, `lib/timeline.ts` for the timeline,
+   `lib/scene-parts.ts` for stars, glow and reading tokens in a 3D scene, and `lib/globe.ts` and
+   `lib/flat-land.ts` if the page shows the Earth (3D globe with day and night; flat map for 2D).
 3. Open with a guided tour of 4 to 7 stops built from live data (`src/shared/tour.ts`,
    `src/web/lib/tour-ui.ts`): skippable, keyboard and swipe, first visit only, never automatic with
    reduced motion.
