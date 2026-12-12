@@ -223,8 +223,30 @@ links live in `src/shared/compare.ts`): Kp 5 = G1 … Kp 9 = G5; the aurora zone
 view aurora can be seen from about 1,000 km away; the geomagnetic north pole is at 80.85°N,
 72.76°W (IGRF-14, 2025).
 
-## NASA APOD — feature 4, no fixture yet
+## NASA APOD — feature 4, no fixture yet (and the API has changed)
 
 `GET https://api.nasa.gov/planetary/apod?api_key=…` returned 503 ("upstream
 connect error") three times on 2026-12-12. Record a fixture and fill this
 section in before building feature 4.
+
+Checked again on 2026-12-12, evening: `DEMO_KEY` answered 429 (limit 10 an hour, used up), so
+there is still no real response to read. Do not build on the notes below until a fixture exists.
+
+What NASA's own README (<https://github.com/nasa/apod-api>) says now, which differs from the API
+this project was planned around:
+
+- A notice dated 2026-09-10 says the API now passes calls to a new WordPress endpoint, and that
+  the repository would be archived on 2026-12-01.
+- Listed fields: `date`, `post_id`, `title`, `permalink`, `media_type` ("image, video, or
+  iframe"), `explanation`, `url` ("This matches the permalink", so perhaps no longer the picture
+  itself), `hdurl` ("Full-size featured image URL when available"), `basic_html`,
+  `basic_html_url`. Its samples also show `alt`, `copyright` and `credit`.
+- Parameters: `date`, `start_date` and `end_date` (a JSON array comes back), `count` (at most
+  25, random). `thumbs` was not found in the part that was read.
+
+Rights, from <https://science.nasa.gov/apod/apod-about> (read 2026-12-12): NASA's own pictures are
+in the public domain; for the others "to use these pictures publicly or commercially one must
+write to the owners for permission", and "Neither NASA nor APOD can grant permission to use
+copyrighted images". This decides whether we may copy a picture into our cache.
+
+To record: put a key in `.dev.vars`, then `npm run fixtures:record -- apod` (2 requests).

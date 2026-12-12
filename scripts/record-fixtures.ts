@@ -4,8 +4,9 @@
 //   npm run fixtures:record            # all sources
 //   npm run fixtures:record -- neows   # only sources whose id matches
 //
-// Uses NASA_API_KEY from the environment, or DEMO_KEY (about 10 calls/hour).
-// The key is scrubbed from everything written to disk.
+// Uses NASA_API_KEY from the environment, else the one in .dev.vars, else
+// DEMO_KEY (about 10 calls/hour). The key is scrubbed from everything written
+// to disk and from everything printed.
 //
 // Re-recording changes the data the tests assert on (counts, closest object).
 // Update the expected values in test/unit when you do, and update FIELDS.md
@@ -14,8 +15,25 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const key = process.env.NASA_API_KEY ?? 'DEMO_KEY';
 const fixturesDir = fileURLToPath(new URL('../test/fixtures/', import.meta.url));
+
+/** Where the key came from is printed; the key itself never is. */
+function nasaKey(): { key: string; from: string } {
+  if (process.env.NASA_API_KEY) return { key: process.env.NASA_API_KEY, from: 'the environment' };
+  const file = fileURLToPath(new URL('../.dev.vars', import.meta.url));
+  if (existsSync(file)) {
+    const line = readFileSync(file, 'utf8')
+      .split(/\r?\n/)
+      .find((l) => /^\s*NASA_API_KEY\s*=/.test(l));
+    const value = line
+      ?.slice(line.indexOf('=') + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (value) return { key: value, from: '.dev.vars' };
+  }
+  return { key: 'DEMO_KEY', from: 'nowhere, so DEMO_KEY (about 10 calls an hour)' };
+}
+const { key, from: keyFrom } = nasaKey();
 
 const day = (offset: number): string => {
   const d = new Date(Date.now() + offset * 86_400_000);
@@ -112,10 +130,18 @@ const targets: Target[] = [
     file: 'apod/today.json',
     url: `https://api.nasa.gov/planetary/apod?api_key=${key}`,
   },
+  {
+    // A month in one call: the archive, and enough days to meet a video.
+    id: 'apod-range',
+    file: 'apod/range-30d.json',
+    url: `https://api.nasa.gov/planetary/apod?start_date=${day(-29)}&end_date=${today}&api_key=${key}`,
+  },
 ];
 
-const scrub = (text: string): string =>
-  text.replaceAll(/api_key=[A-Za-z0-9_-]+/g, 'api_key=SCRUBBED');
+const scrub = (text: string): string => {
+  const out = text.replaceAll(/api_key=[A-Za-z0-9_-]+/g, 'api_key=SCRUBBED');
+  return key === 'DEMO_KEY' ? out : out.replaceAll(key, 'SCRUBBED');
+};
 
 const filter = process.argv.slice(2);
 const selected = filter.length
@@ -129,6 +155,9 @@ const manifest: Manifest = existsSync(manifestPath)
   : {};
 let recorded = 0;
 let failed = 0;
+if (selected.some((t) => String(t.url).includes('api.nasa.gov'))) {
+  console.log(`NASA key from ${keyFrom}`);
+}
 
 for (const t of selected) {
   try {
@@ -153,7 +182,7 @@ for (const t of selected) {
     console.log(`ok    ${t.id.padEnd(14)} ${(bytes.length / 1024).toFixed(1)} KB -> ${t.file}`);
   } catch (err) {
     failed++;
-    console.error(`FAIL  ${t.id.padEnd(14)} ${(err as Error).message}`);
+    console.error(`FAIL  ${t.id.padEnd(14)} ${scrub((err as Error).message)}`);
   }
 }
 
