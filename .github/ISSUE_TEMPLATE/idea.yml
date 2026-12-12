@@ -1,0 +1,20 @@
+name: Idea
+description: A feature, a comparison, an explanation that would make the site better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea?
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who is it for, and what would they understand or be able to do?
+      description: The site is for curious non-experts, students and teachers, mostly on phones.
+  - type: textarea
+    id: data
+    attributes:
+      label: Does it need data we do not have yet?
+      description: If so, which public source? A link to its documentation helps.

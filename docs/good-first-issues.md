@@ -1,0 +1,88 @@
+# Good first issues
+
+Ideas that are small, self-contained and useful. Each lists the files involved and what "done"
+looks like. If you pick one, open an issue saying so, so two people do not do the same work.
+
+Before starting, read [CONTRIBUTING.md](../CONTRIBUTING.md) and run `npm install && npm run dev`.
+
+## 1. Check every reference value against its source
+
+`src/shared/compare.ts` holds the heights, lengths, speeds and energies we compare asteroids to
+(a city bus, the Eiffel Tower, the Chelyabinsk meteor and so on), each with a `source` link. The
+values were entered by hand and the links have not been checked one by one.
+
+- **Do:** open each link, confirm the page really states the value we use, and fix any value or
+  link that does not hold up. Prefer primary sources (the operator, NASA, a national mapping agency).
+- **Done when:** every entry has been checked, the pull request lists what changed, and
+  `npm test` passes.
+- **Skills:** careful reading. No code experience needed beyond editing numbers.
+
+## 2. Link straight to one asteroid
+
+Selecting an asteroid does not change the address, so you cannot share "look at this one".
+
+- **Do:** when an asteroid is selected, put its id in the address (`/asteroids?id=...`) with
+  `history.replaceState`; on load, select that asteroid if it is in this week's data, and ignore the
+  parameter quietly if it is not.
+- **Files:** `src/web/asteroids/main.ts`.
+- **Done when:** a Playwright test opens a link with `?id=` and sees that asteroid's details.
+
+## 3. Add a landmark to the size comparisons
+
+Sizes are compared with landmarks drawn to scale. More landmarks from more parts of the world make
+the comparisons mean something to more people.
+
+- **Do:** add one landmark (for example the Sydney Opera House, the Great Pyramid of Giza or the
+  Tokyo Skytree) to `LANDMARKS` in `src/shared/compare.ts` with its height and a source link, and
+  draw its silhouette in `src/web/asteroids/silhouettes.ts`. Silhouettes are simple SVG paths in the
+  secondary ink colour.
+- **Done when:** a unit test in `test/unit/compare.test.ts` shows an asteroid of the right size
+  being compared with it, and the drawing looks right next to a neighbour in the list.
+
+## 4. Remember the sort order
+
+The list forgets how you sorted it when you reload. Units are already remembered.
+
+- **Do:** store the sort key the same way `src/web/lib/prefs.ts` stores units, and read it on load.
+- **Files:** `src/web/lib/prefs.ts`, `src/web/asteroids/main.ts`.
+- **Done when:** the "units are remembered" Playwright test has a twin for sorting.
+
+## 5. Test the time helpers in several time zones
+
+`src/web/lib/time.ts` formats every date on the site in the visitor's time zone, and has no unit
+tests of its own.
+
+- **Do:** add `test/unit/time.test.ts` covering `formatDateTime`, `relativeTime` and
+  `formatUncertainty` for a few zones (for example `Asia/Kolkata`, which is offset by a half hour,
+  and a date either side of a daylight-saving change). Vitest can set the zone with
+  `process.env.TZ` before the module loads.
+- **Done when:** the tests pass on Windows, macOS and Linux (CI runs Linux).
+
+## 6. Automated accessibility check
+
+We test keyboard access by hand-written Playwright steps, but nothing checks contrast or missing
+labels automatically.
+
+- **Do:** add `@axe-core/playwright` as a dev dependency and one spec that runs it on `/` and
+  `/asteroids` (including with the detail panel open), failing on serious or critical findings.
+- **Done when:** the spec passes in CI, or it finds real problems and the pull request fixes them.
+
+## 7. Record the README demo
+
+The README shows a still screenshot where a short GIF of the guided tour should be.
+
+- **Do:** write `scripts/record-demo.ts` that uses Playwright to open `/asteroids` at phone width
+  against the fixture-seeded server (`npm run e2e:serve`), steps through the tour, and saves a
+  video; document how to turn it into `docs/demo.gif` under 3 MB.
+- **Done when:** the README shows the GIF and the script reproduces it.
+
+## 8. Download the list as CSV
+
+A table that teachers and students can open in a spreadsheet.
+
+- **Do:** add a "Download CSV" button under the list that builds the file in the browser from the
+  data already loaded (name, time in UTC, distance in km and LD, speed, size range, hazardous flag),
+  with a header row that includes units and a last line crediting NASA/JPL-Caltech.
+- **Files:** `src/web/asteroids/list.ts`, a small pure `toCsv` function in `src/shared/` with a unit test.
+- **Done when:** the file opens cleanly in a spreadsheet and the function is tested, including a
+  name that contains a comma.

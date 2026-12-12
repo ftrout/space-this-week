@@ -1,0 +1,39 @@
+name: Something is wrong
+description: A number looks off, something is broken, or the page is hard to use
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which page?
+      placeholder: /asteroids
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open /asteroids
+        2. Sort by size
+        3. ...
+  - type: input
+    id: asof
+    attributes:
+      label: The "Data as of" time shown on the page
+      description: This tells us which data you were looking at.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 7, Chrome 142
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots are very welcome.
