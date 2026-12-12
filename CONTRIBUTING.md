@@ -11,8 +11,8 @@ You need [Node.js](https://nodejs.org) 24 or newer.
 npm install && npm run dev
 ```
 
-Open <http://localhost:5173>. The first run pulls this week's asteroid data from JPL into a local
-cache. No account and no API key are needed for that.
+Open <http://localhost:5173>. The first run pulls this week's asteroids, the open natural events
+and the latest Earth photos into a local cache. No account and no API key are needed for that.
 
 Before you open a pull request:
 
@@ -47,7 +47,8 @@ These come from who the site is for: curious non-experts, students and teachers,
   directly, without a build step).
 - Shapes shared by the Worker and the site are zod schemas in
   [`src/shared/types.ts`](src/shared/types.ts). The site imports them with `import type` only, so
-  zod never ships to the browser.
+  zod never ships to the browser (a unit test fails on a value import; put shared helpers in
+  another file under `src/shared/`).
 - **Styling uses design tokens only.** Every colour, size, radius, blur and duration is a CSS custom
   property in [`src/web/styles/tokens.css`](src/web/styles/tokens.css). No hex codes or pixel values
   in other stylesheets or in TypeScript. The 3D scene reads its colours from the same tokens.
@@ -89,7 +90,9 @@ Do not use NASA's Mars Rover Photos API. Its backend is gone.
 ## Adding a page
 
 1. Create `src/web/<route>/index.html` and its entry script, and list it in `vite.config.ts`.
-2. Reuse `styles/feature.css` for the layout (title, scene, sticky timeline, panel).
+2. Reuse `styles/feature.css` for the layout (title, scene, sticky timeline, panel),
+   `styles/panel.css` for the detail card and list, `lib/timeline.ts` for the timeline, and
+   `lib/scene-parts.ts` for stars, glow and reading tokens in a 3D scene.
 3. Open with a guided tour of 4 to 7 stops built from live data (`src/shared/tour.ts`,
    `src/web/lib/tour-ui.ts`): skippable, keyboard and swipe, first visit only, never automatic with
    reduced motion.

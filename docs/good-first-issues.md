@@ -9,7 +9,9 @@ Before starting, read [CONTRIBUTING.md](../CONTRIBUTING.md) and run `npm install
 
 `src/shared/compare.ts` holds the heights, lengths, speeds and energies we compare asteroids to
 (a city bus, the Eiffel Tower, the Chelyabinsk meteor and so on), each with a `source` link. The
-values were entered by hand and the links have not been checked one by one.
+values were entered by hand. The ones added for the Earth page (`AREA_LANDMARKS`, `JOURNEYS`,
+`STORM_SCALE`, `continuingEruptions`) were opened and checked in December 2026; the asteroid
+ones have not been checked one by one.
 
 - **Do:** open each link, confirm the page really states the value we use, and fix any value or
   link that does not hold up. Prefer primary sources (the operator, NASA, a national mapping agency).

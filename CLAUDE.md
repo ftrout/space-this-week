@@ -10,7 +10,7 @@ The rules below are the parts of the original project brief that must keep holdi
 ```sh
 npm install && npm run dev      # Vite on :5173, Worker + API on :8787; fills an empty local cache from JPL
 npm run preview                 # production build served by wrangler dev on :8787
-npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry)
+npm run cron -- asteroids       # run one refresh job on the local Worker (asteroids | sentry | eonet | epic)
 npm run check                   # lint + typecheck + unit tests + build + bundle budget
 npm test                        # Vitest, fixtures only
 npm run test:e2e                # Playwright, desktop + phone, against a fixture-seeded Worker on :8788
@@ -21,8 +21,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 
 ## How to work here
 
-- Features ship one at a time, in this order: asteroids (done), Earth right now (EONET + EPIC),
-  space weather (DONKI CME + NOAA Kp), APOD. Stretch: ISS. **Each must pass every gate before the
+- Features ship one at a time, in this order: asteroids (done), Earth right now (EONET + EPIC;
+  built, all gates pass, waiting for the owner's review), space weather (DONKI CME + NOAA Kp), APOD.
+  Stretch: ISS. **Each must pass every gate before the
   next starts, and the owner sees it before the next one begins.**
 - **Before writing client code for a data source:** fetch it once, save the response under
   `test/fixtures/`, and write the fields you depend on into `test/fixtures/FIELDS.md`. If a source
@@ -47,8 +48,11 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - The UI always shows "Data as of ..." near the headline, promotes it to a notice after
   `staleAfter`, and falls back to the copy in localStorage if the API is unreachable. Never a blank
   screen or raw error.
-- Free-tier budget today: 17 upstream calls and 17 KV writes a day; one KV read per API call at
-  most (60 s in-isolate memo, `max-age=300`).
+- Free-tier budget today: at most 85 upstream calls and 97 KV writes a day (about 70 in practice);
+  one KV read per API call at most (60 s in-isolate memo, `max-age=300`).
+- Earth photos are binary KV values (`v1:earth:epic:img:<id>`, newest 24 kept, about 265 KB each),
+  served by `/api/earth/photo/<id>.jpg` as immutable. The id is checked against a pattern before
+  any KV read. The list only names photos whose bytes are stored.
 
 ## Code conventions
 
@@ -59,7 +63,11 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   `tsconfig.worker.json` (worker, shared; Workers types). `src/shared/` must compile under both, so
   no DOM and no Workers APIs there.
 - The frontend imports from `src/shared/types.ts` with `import type` only. zod must not reach the
-  browser bundle.
+  browser bundle. `test/unit/web.test.ts` fails on a value import; helpers the browser needs
+  (such as `earthPhotoPath`) live in other `src/shared/` files.
+- Shared by every feature page: `lib/timeline.ts` (one control, swappable modes),
+  `lib/scene-parts.ts` (stars, glow, tokens), `styles/feature.css` (layout), `styles/panel.css`
+  (detail card, tags, stats, list).
 - No UI framework and no client-side router. One HTML entry per route, listed in `vite.config.ts`.
   Script tags use root-relative paths (`/asteroids/main.ts`) so pages work with or without a
   trailing slash.
@@ -94,6 +102,24 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - `#scene[data-ready]` and `data-draw-calls` are set after the first frame; the browser tests wait
   on them.
 
+## Earth page notes (`src/web/earth/`)
+
+- The globe is Earth-fixed: longitude 0 faces +Z, 90 E faces +X (`toUnitVector` in
+  `src/shared/geo.ts`). Day and night come from the Sun's real position now and do **not** follow
+  the timeline; the UI says so.
+- Markers are one `Points` draw call with a shape per kind (ring storm, triangle volcano, diamond
+  iceberg, square fire, outlined square planned burn). Far-side markers are faded on the CPU, with
+  no depth test, so a marker at the edge of the disc is never cut in half.
+- The globe has its own small day/night shader. The first frame draws everything except the globe
+  first: three.js waits on the graphics process the first time each shader is used, and behind a
+  full-screen globe that wait was about 500 ms on software graphics. Do not remove that pass.
+- three.js sets `display` on the canvas itself, so the photo view hides it with `visibility`.
+- Two views, one switch: "Live globe" and "Latest photo". The timeline swaps mode with the view
+  (30 days of events, or photo frames). Selecting an event returns to the globe.
+- Fires are titled by place ("Planned burn, Leslie, Kentucky") because IRWIN names are internal
+  codes. Planned burns are always labelled. EONET's fire source is US only; the page says so.
+- Photo age is given in hours under two days ("about 34 hours ago"): "yesterday" can be wrong.
+
 ## Testing notes
 
 - Unit tests use recorded fixtures and a fake fetch and KV. Never live APIs.
@@ -102,8 +128,16 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   with `page.clock.setFixedTime` (see `test/e2e/helpers.ts`).
 - Trigger the scheduled handler locally through `/cdn-cgi/handler/scheduled?cron=job:<name>`
   (what `npm run cron` does). `/__scheduled` does not work here: static assets answer it.
-- On Windows, stopping `wrangler dev` from a tool can leave `workerd.exe` running and holding the
-  port. Check the port before starting another.
+- On Windows, stopping `wrangler dev` from a tool can leave `workerd.exe` (and wrangler's node
+  processes, which restart it) running and holding the port. Check the port before starting another.
+- To prove the stale-data fallback without touching `.dev.vars`: `wrangler dev --port 8788
+--persist-to .wrangler/e2e --var EONET_BASE:http://127.0.0.1:9`, then
+  `node scripts/trigger-cron.ts eonet --port 8788`.
+- Lighthouse: serve with `npm run e2e:serve`, start Playwright's `chrome-headless-shell` with
+  `--remote-debugging-port` and `--use-angle=swiftshader`, and run `npx lighthouse <url> --port=<n>
+--form-factor=mobile --screenEmulation.mobile`. The first page loaded in a fresh browser scores
+  20 to 30 points lower on any route (cold graphics start-up), so load one page first and take the
+  median of three. Warm, all three routes score 100 for performance.
 
 ## Decisions and why
 
@@ -119,10 +153,15 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   of truth for look and feel) was not available. If it appears, it wins over the current styling.
 - Tour starts automatically on first visit only. Units: metric by default with a remembered toggle;
   US locale starts in miles.
+- **Earth photos are copied into our cache** (owner's choice), so the browser never loads from
+  NASA. Events shown: storms, volcanoes, icebergs and fires, each labelled honestly.
+- **The CIA World Factbook has been discontinued**, so country areas in `compare.ts` cite Wikipedia.
+  The Earth reference values (areas, journeys, hurricane scale, eruption counts) were each opened
+  and checked on 2026-12-12; the asteroid ones still have not been (good first issue 1).
 - **DONKI FLR returned 404 and APOD returned 503** when checked on 2026-12-12. Re-check both
   before building on them, and tell the owner what you find.
 - **Do not use the Mars Rover Photos API.** Its backend is gone.
 - `REPO_URL` in `src/web/lib/site.ts` assumes `github.com/ftrout/space-this-week`. The repo has not
   been created or pushed yet; confirm the address when it is.
-- Reference-value source links in `compare.ts` were written from memory and have not each been
-  opened and checked (good first issue 1).
+- The asteroid reference-value source links in `compare.ts` were written from memory and have not
+  each been opened and checked (good first issue 1).
