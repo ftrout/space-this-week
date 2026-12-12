@@ -179,9 +179,6 @@ export const EarthPhotosDataSchema = z.object({
 export type EarthPhotosData = z.infer<typeof EarthPhotosDataSchema>;
 export const EarthPhotosEnvelopeSchema = envelopeSchema(EarthPhotosDataSchema);
 
-/** Where the browser loads a stored photo from. */
-export const earthPhotoPath = (id: string): string => `/api/earth/photo/${id}.jpg`;
-
 // --- Home page summary -----------------------------------------------------
 
 export const FeatureSummarySchema = z.object({

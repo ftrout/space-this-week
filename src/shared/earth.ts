@@ -4,6 +4,12 @@ import { MS_PER_DAY } from './constants.ts';
 import { interpolate } from './geo.ts';
 import type { EarthEvent, EarthEventsData, EventCategory } from './types.ts';
 
+/**
+ * Where the browser loads a stored photo from. It lives here, not beside the
+ * schemas, because the browser must not import zod.
+ */
+export const earthPhotoPath = (id: string): string => `/api/earth/photo/${id}.jpg`;
+
 /** Display order: the things that move and change fastest come first. */
 export const CATEGORY_ORDER: readonly EventCategory[] = ['storm', 'volcano', 'iceberg', 'wildfire'];
 

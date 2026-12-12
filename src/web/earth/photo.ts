@@ -1,8 +1,8 @@
 // The "Latest photo" view: real EPIC photographs, loaded from our own cache.
 // One frame is on screen at a time; the timeline steps through the rest.
-import { agoWords } from '../../shared/earth.ts';
+import { agoWords, earthPhotoPath } from '../../shared/earth.ts';
 import { formatLatLon } from '../../shared/geo.ts';
-import { earthPhotoPath, type EarthPhoto } from '../../shared/types.ts';
+import type { EarthPhoto } from '../../shared/types.ts';
 import { byId } from '../lib/dom.ts';
 import { formatDateTime, zoneName } from '../lib/time.ts';
 

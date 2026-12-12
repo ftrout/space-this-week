@@ -21,16 +21,19 @@ export async function open(
 ): Promise<void> {
   await page.clock.setFixedTime(new Date(options.now ?? FIXTURE_NOW));
   if (options.tourSeen ?? true) {
-    await page.addInitScript(() => localStorage.setItem('stw.tour.asteroids', 'seen'));
+    await page.addInitScript(() => {
+      localStorage.setItem('stw.tour.asteroids', 'seen');
+      localStorage.setItem('stw.tour.earth', 'seen');
+    });
   }
   await page.goto(path);
 }
 
 /** The WebGL canvas exists, issued draw calls, and is not a black rectangle. */
-export async function expectSceneRendered(page: Page): Promise<void> {
+export async function expectSceneRendered(page: Page, minDrawCalls = 6): Promise<void> {
   const scene = page.locator('#scene');
   await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
-  expect(Number(await scene.getAttribute('data-draw-calls'))).toBeGreaterThan(5);
+  expect(Number(await scene.getAttribute('data-draw-calls'))).toBeGreaterThanOrEqual(minDrawCalls);
   // A solid black PNG of this size is about 1 KB; stars, rings and dots are not.
   const png = await scene.locator('canvas').screenshot();
   expect(png.byteLength).toBeGreaterThan(8_000);
@@ -38,3 +41,17 @@ export async function expectSceneRendered(page: Page): Promise<void> {
 
 export const HEADLINE =
   /^73 asteroids pass Earth this week\. The closest, 2026 XT4, passes 0\.6 Moon distances away, inside the Moon's orbit\. None will hit\.$/;
+
+export const EARTH_HEADLINE =
+  'NASA is tracking 42 natural events on Earth right now: 2 severe storms, 4 active volcanoes, 11 large icebergs and 25 fires in the US.';
+
+/** Every request a page makes must go to our own Worker, never to NASA or anyone else. */
+export function trackOutsideRequests(page: Page): string[] {
+  const outside: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith('http') && url.hostname !== '127.0.0.1')
+      outside.push(request.url());
+  });
+  return outside;
+}

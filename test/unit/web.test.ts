@@ -1,8 +1,24 @@
 // Pure helpers from the frontend that do not need a browser.
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sortFlybys } from '../../src/web/asteroids/list.ts';
 import { decodeRings, type Topology } from '../../src/web/lib/topo.ts';
 import { fixtureAsteroids } from './fixtures.ts';
+
+describe('browser bundle', () => {
+  it('imports the zod-backed types module for types only', () => {
+    // A value import from shared/types.ts pulls zod (about 25 KB gzipped) into the page.
+    const root = new URL('../../src/web/', import.meta.url);
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) =>
+      f.endsWith('.ts'),
+    );
+    expect(files.length).toBeGreaterThan(20);
+    const offenders = files.filter((file) =>
+      /^import (?!type )[^;]*shared\/types\.ts';/m.test(readFileSync(new URL(file, root), 'utf8')),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
 
 describe('decodeRings', () => {
   // Two arcs sharing end points: a unit square split along its diagonal.

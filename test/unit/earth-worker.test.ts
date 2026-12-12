@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { earthPhotoPath } from '../../src/shared/earth.ts';
 import {
   EarthEventsEnvelopeSchema,
-  earthPhotoPath,
   EarthPhotosEnvelopeSchema,
   KV_KEYS,
   type ApiResponse,

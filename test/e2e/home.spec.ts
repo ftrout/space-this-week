@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectSceneRendered, HEADLINE, open, trackErrors } from './helpers.ts';
+import { EARTH_HEADLINE, expectSceneRendered, HEADLINE, open, trackErrors } from './helpers.ts';
 
 test('home shows this week’s headline over a live scene, with no console errors', async ({
   page,
@@ -21,6 +21,19 @@ test('home shows this week’s headline over a live scene, with no console error
   await expect(page.locator('h1')).toHaveText(HEADLINE);
 });
 
+test('home carries the Earth headline and links to the globe', async ({ page }) => {
+  await open(page, '/');
+  const card = page.locator('#card-earth');
+  await expect(card.locator('[data-headline]')).toHaveText(EARTH_HEADLINE);
+  await expect(card.locator('[data-freshness]')).toContainText(
+    'Data as of Sat, Dec 12, 3:10 AM EST',
+  );
+  await expect(page.locator('.home__footer')).toContainText('NASA EONET');
+  await card.click();
+  await expect(page).toHaveURL(/\/earth$/);
+  await expect(page.locator('h1')).toHaveText(EARTH_HEADLINE);
+});
+
 test('home explains itself when no data has arrived yet', async ({ page }) => {
   await page.route('**/api/summary', (route) => route.fulfill({ json: { ok: true, summary: {} } }));
   await page.route('**/api/asteroids', (route) =>
@@ -29,6 +42,9 @@ test('home explains itself when no data has arrived yet', async ({ page }) => {
   await open(page, '/');
   await expect(page.locator('#card-asteroids [data-headline]')).toContainText(
     'has not arrived yet',
+  );
+  await expect(page.locator('#card-earth [data-headline]')).toContainText(
+    'The list of natural events has not arrived yet',
   );
 });
 
