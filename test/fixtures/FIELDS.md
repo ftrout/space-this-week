@@ -35,7 +35,9 @@ index. Every value is a string or `null`.
 | `h`          | `27.633`              | Absolute magnitude; size is estimated from it when `diameter` is null                          |
 | `diameter`, `diameter_sigma` | `0.912`, `0.419` or `null` | Measured diameter in km. Present for 1 of 73 rows in the fixture          |
 
-Not used: `orbit_id`, `cd` (formatted TDB time; we use `jd`), `v_inf`.
+| `v_inf`      | `7.38…`               | Speed far from Earth, km/s; only used for the hypothetical-impact energy estimate               |
+
+Not used: `orbit_id`, `cd` (formatted TDB time; we use `jd`), `diameter_sigma`.
 
 Size estimate when `diameter` is null: `D(km) = 1329 / sqrt(p) × 10^(−H/5)`,
 evaluated at albedo `p = 0.25` (smaller) and `p = 0.05` (larger). This is the

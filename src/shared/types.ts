@@ -64,6 +64,8 @@ export const FlybySchema = z.object({
   missLd: z.number().positive(),
   /** Speed relative to Earth at closest approach, km/s. */
   speedKms: z.number().positive(),
+  /** Speed far from Earth, before its gravity speeds the object up, km/s. */
+  vInfKms: z.number().nonnegative().nullable(),
   /** Absolute magnitude H (brightness); smaller is bigger. */
   absMagH: z.number().nullable(),
   /** Diameter range in metres. Equal when measured; null when unknown. */
