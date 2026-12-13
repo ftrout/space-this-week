@@ -3,8 +3,9 @@
 What is happening in space right now, from NASA, JPL, NOAA and CelesTrak public data, in plain English.
 Built for curious people on phones: a live 3D scene and one headline within seconds of landing.
 
-**Live site:** <https://spacethisweek.live>, published by the deploy on `main`.
-<https://space-this-week.arcade-web.workers.dev> stays up as well. See [Deploy](#deploy).
+**Live site:** <https://spacethisweek.live> and <https://www.spacethisweek.live>, published by
+the deploy on `main`. <https://space-this-week.arcade-web.workers.dev> stays up as well. See
+[Deploy](#deploy).
 
 ![The asteroid flyby tracker: Earth, the Moon, and this week's asteroids on log-scale rings](docs/screenshot-desktop.png)
 
@@ -257,10 +258,10 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs only after lint, typecheck, unit tests,
 the build, the bundle-size budget and the browser smoke tests have passed, and only on `main`.
 A pull request runs the checks. Publishing happens when that commit is on `main`. The site is
-served at <https://spacethisweek.live>. `workers_dev` stays on, so
-<https://space-this-week.arcade-web.workers.dev> keeps working too. `www.spacethisweek.live` is
-not attached. To publish again without a new commit, run the CI workflow by hand from the Actions
-tab (choose `main`).
+served at <https://spacethisweek.live> and at <https://www.spacethisweek.live>. Both names
+serve the same Worker, and a visit to `www` stays on `www`. `workers_dev` stays on, so
+<https://space-this-week.arcade-web.workers.dev> keeps working too. To publish again without a new
+commit, run the CI workflow by hand from the Actions tab (choose `main`).
 
 The job reads three repository secrets (Settings → Secrets and variables → Actions):
 

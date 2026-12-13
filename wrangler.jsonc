@@ -5,7 +5,10 @@
   "compatibility_date": "2026-12-01",
 
   "workers_dev": true,
-  "routes": [{ "pattern": "spacethisweek.live", "custom_domain": true }],
+  "routes": [
+    { "pattern": "spacethisweek.live", "custom_domain": true },
+    { "pattern": "www.spacethisweek.live", "custom_domain": true },
+  ],
 
   // The built frontend. Requests for static files are free and never run the
   // Worker; only /api/* does.
