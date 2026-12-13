@@ -50,14 +50,16 @@ npm install && npm run dev
 
 Then open <http://localhost:5173>.
 
-The first run fills a local cache with this week's asteroids from JPL, the open natural events
-from EONET, the latest Earth photos from EPIC and the Kp index from NOAA (13 requests, no API key
-needed), so the pages have real numbers straight away. It also asks NASA once for the week's
-eruptions on the Sun; that one needs a key (see [API key](#api-key)). The space station's orbit is
-the one thing that does not arrive by itself straight away: CelesTrak asks to be fetched sparingly,
-so it comes with its next three-hourly slot, or at once if you run `npm run cron -- iss` (once is
-enough; a repeat inside two hours can be refused). `npm run dev` runs two things side by side:
-the Vite dev server for the frontend and `wrangler dev` for the Worker and its local KV store.
+The first run fills an empty local cache by running each refresh job once: this week's asteroids
+and the Sentry watch list from JPL, the open natural events from EONET, the latest Earth photos
+from EPIC, the Kp index from NOAA, the picture of the day from NASA's feed, and the space
+station's orbit from CelesTrak (none of these need an API key), so the pages have real numbers
+straight away. It also asks NASA once for the week's eruptions on the Sun; that one needs a key
+(see [API key](#api-key)). If the space station's orbit fails to arrive, a repeat within two hours
+can be refused by CelesTrak, so wait before retrying with `npm run cron -- iss`. `npm run dev`
+runs three things side by side: the Vite dev server for the frontend, `wrangler dev` for the
+Worker and its local KV store, and the first-run data script
+([`scripts/dev-first-data.ts`](scripts/dev-first-data.ts)).
 
 ## Commands
 
