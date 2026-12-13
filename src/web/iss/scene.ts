@@ -28,7 +28,15 @@ import { EARTH_RADIUS_KM } from '../../shared/constants.ts';
 import { circleAround, type LatLon } from '../../shared/geo.ts';
 import { h } from '../lib/dom.ts';
 import { createGlobe, globePoint } from '../lib/globe.ts';
-import { createGlow, createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
+import { siderealAngleDeg } from '../../shared/sky.ts';
+import {
+  createGlow,
+  createSky,
+  createStars,
+  DEG,
+  MAX_PIXEL_RATIO,
+  readTokens,
+} from '../lib/scene-parts.ts';
 
 /** A point on the station's path. */
 export interface TrackPoint extends LatLon {
@@ -37,6 +45,8 @@ export interface TrackPoint extends LatLon {
 
 /** Everything that changes with the time on the timeline. */
 export interface IssFrame {
+  /** The moment this frame shows, Unix ms. */
+  ms: number;
   station: TrackPoint & { sunlit: boolean };
   /** The lap before, oldest first, ending at the station. */
   past: readonly TrackPoint[];
@@ -101,9 +111,9 @@ const orbitRadius = (altKm: number): number => 1 + altKm / EARTH_RADIUS_KM;
 
 export function createIssScene(o: IssSceneOptions): IssSceneApi {
   const { container } = o;
-  const { token, number } = readTokens();
+  const tokens = readTokens();
+  const { token, number } = tokens;
   const ink = new Color(token('--color-ink'));
-  const ink2 = new Color(token('--color-ink-2'));
 
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setClearColor(new Color(token('--color-bg')));
@@ -124,12 +134,21 @@ export function createIssScene(o: IssSceneOptions): IssSceneApi {
 
   // --- Earth ------------------------------------------------------------------
   // The map is drawn in its own step during start-up (see "First frame").
-  const globe = createGlobe(track, { token, number }, renderer);
+  const globe = createGlobe(track, tokens, renderer);
   const earth = globe.mesh;
+  // The Milky Way where it really is behind the globe, turned with the timeline.
+  const sky = createSky(track, tokens);
   scene.add(
     earth,
-    createGlow(track, 1, ink, number('--scene-globe-glow-opacity'), GLOW_REACH),
-    createStars(track, ink2, number('--scene-star-opacity')),
+    createGlow(
+      track,
+      1,
+      new Color(token('--scene-atmosphere')),
+      number('--scene-globe-glow-opacity'),
+      GLOW_REACH,
+    ),
+    createStars(track, tokens),
+    sky.mesh,
   );
 
   // --- The station's path, the ring and the line down to the ground ------------
@@ -223,8 +242,9 @@ export function createIssScene(o: IssSceneOptions): IssSceneApi {
   camera.position.copy(viewOf(frameData.station, tmp)).multiplyScalar(6);
 
   function applyFrame(): void {
-    const { station, past, next, sun, horizonDeg } = frameData;
+    const { ms, station, past, next, sun, horizonDeg } = frameData;
     vec(sun, 1, globe.sunDirection);
+    sky.alignWithEarth(siderealAngleDeg(ms));
     vec(station, orbitRadius(station.altKm), stationAt);
     fill(
       nextLine,
@@ -343,6 +363,7 @@ export function createIssScene(o: IssSceneOptions): IssSceneApi {
       // Read by the browser tests to confirm something was actually drawn.
       container.dataset['drawCalls'] = String(renderer.info.render.calls);
       container.dataset['ready'] = 'true';
+      void sky.load().then(schedule);
     }
     if (moving || flight) schedule();
   }
@@ -503,7 +524,7 @@ export function createIssScene(o: IssSceneOptions): IssSceneApi {
   void (async () => {
     await pause();
     if (disposed) return;
-    globe.drawMap(container.clientWidth);
+    await globe.prepareMap(container.clientWidth, schedule);
     await pause();
     if (disposed) return;
     await renderer.compileAsync(scene, camera).catch(() => undefined);

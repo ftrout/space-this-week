@@ -32,7 +32,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { apodImageUrl, type ApodImageBox } from '../../shared/apod.ts';
 import type { ApodEntry } from '../../shared/types.ts';
 import { h } from '../lib/dom.ts';
-import { createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
+import { createSky, createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
 
 export interface GalleryOptions {
   container: HTMLElement;
@@ -137,7 +137,9 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
   };
   const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
-  scene.add(createStars(track, ink2, number('--scene-star-opacity')));
+  // The Milky Way is placed for looks.
+  const sky = createSky(track, { token, number });
+  scene.add(createStars(track, { token, number }), sky.mesh);
 
   // --- Frames -----------------------------------------------------------------
   // Every frame starts with the same dark placeholder as its picture, so one
@@ -145,7 +147,7 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
   const blank = document.createElement('canvas');
   blank.width = blank.height = 2;
   const blankContext = blank.getContext('2d')!;
-  blankContext.fillStyle = token('--scene-ocean');
+  blankContext.fillStyle = token('--color-well');
   blankContext.fillRect(0, 0, 2, 2);
   const placeholder = track(new CanvasTexture(blank));
   placeholder.colorSpace = SRGBColorSpace;
@@ -474,6 +476,7 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
       // Read by the browser tests to confirm something was actually drawn.
       container.dataset['drawCalls'] = String(renderer.info.render.calls);
       container.dataset['ready'] = 'true';
+      void sky.load().then(schedule);
       report();
       // The words and the empty frames are on screen: now fetch the pictures.
       for (const f of frames) load(f, 400);

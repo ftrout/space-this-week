@@ -49,7 +49,14 @@ import { reachesEarth } from '../../shared/space-weather.ts';
 import type { Eruption } from '../../shared/types.ts';
 import { h } from '../lib/dom.ts';
 import { createGlobe, globePoint } from '../lib/globe.ts';
-import { createGlow, createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
+import {
+  createGlow,
+  createSky,
+  createStars,
+  DEG,
+  MAX_PIXEL_RATIO,
+  readTokens,
+} from '../lib/scene-parts.ts';
 
 export type SpaceView = 'sun' | 'aurora';
 
@@ -219,7 +226,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
   const indexOf = new Map(eruptions.map((e, i) => [e.id, i]));
   const tokens = readTokens();
   const { token, number } = tokens;
-  const ink = new Color(token('--color-ink'));
+  const plasma = new Color(token('--scene-plasma'));
   const ink2 = new Color(token('--color-ink-2'));
   const select = new Color(token('--color-select'));
 
@@ -239,7 +246,9 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
     disposables.push(item);
     return item;
   };
-  scene.add(createStars(track, ink2, number('--scene-star-opacity')));
+  // The Milky Way is placed for looks here: neither view is fixed to the stars.
+  const sky = createSky(track, tokens);
+  scene.add(createStars(track, tokens), sky.mesh);
 
   // ===========================================================================
   // Sun to Earth
@@ -250,17 +259,23 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
   {
     const sun = new Mesh(
       track(new SphereGeometry(SUN_DRAWN, 40, 28)),
-      track(new MeshBasicMaterial({ color: ink })),
+      track(new MeshBasicMaterial({ color: new Color(token('--scene-sun')) })),
     );
     const earth = new Mesh(
       track(new SphereGeometry(EARTH_DRAWN, 24, 16)),
-      track(new MeshBasicMaterial({ color: ink })),
+      track(new MeshBasicMaterial({ color: new Color(token('--scene-earth-dot')) })),
     );
     earth.position.copy(earthPosition);
     sunGroup.add(
       sun,
       earth,
-      createGlow(track, SUN_DRAWN, ink, number('--scene-sun-glow-opacity'), 2.6),
+      createGlow(
+        track,
+        SUN_DRAWN,
+        new Color(token('--scene-sun-glow')),
+        number('--scene-sun-glow-opacity'),
+        2.6,
+      ),
     );
 
     // Orbits and the Sun-Earth line: one draw call.
@@ -316,7 +331,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
       new ShaderMaterial({
         vertexShader: SHELL_VERTEX,
         fragmentShader: SHELL_FRAGMENT,
-        uniforms: { uColor: { value: ink.clone() }, uOpacity: { value: 0 } },
+        uniforms: { uColor: { value: plasma.clone() }, uOpacity: { value: 0 } },
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
@@ -340,7 +355,13 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
   const globe = createGlobe(track, tokens, renderer);
   auroraGroup.add(
     globe.mesh,
-    createGlow(track, 1, ink, number('--scene-globe-glow-opacity'), GLOW_REACH),
+    createGlow(
+      track,
+      1,
+      new Color(token('--scene-atmosphere')),
+      number('--scene-globe-glow-opacity'),
+      GLOW_REACH,
+    ),
   );
 
   const columns = Math.round(360 / LINE_STEP_DEG);
@@ -356,7 +377,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
       vertexShader: BAND_VERTEX,
       fragmentShader: BAND_FRAGMENT,
       uniforms: {
-        uColor: { value: ink },
+        uColor: { value: new Color(token('--scene-aurora')) },
         uSun: { value: globe.sunDirection },
         uOpacity: { value: number('--scene-aurora-opacity') },
         uDayDim: { value: number('--scene-aurora-day') },
@@ -495,7 +516,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
     if (i < 0) return;
     const shell = shells[i]!;
     (shell.material.uniforms['uColor']!.value as Color).copy(
-      i === selected ? select : shell.reaches ? ink : ink2,
+      i === selected ? select : shell.reaches ? plasma : ink2,
     );
     // The selected shell is drawn last, over the others.
     shell.mesh.renderOrder = i === selected ? 2 : shell.reaches ? 1 : 0;
@@ -723,6 +744,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
       // Read by the browser tests to confirm something was actually drawn.
       container.dataset['drawCalls'] = String(renderer.info.render.calls);
       container.dataset['ready'] = 'true';
+      void sky.load().then(schedule);
     }
     container.dataset['view'] = view;
     if (moving || flight || controls.autoRotate) schedule();
@@ -794,7 +816,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
     await pause();
     if (disposed) return;
     if (v === 'aurora') {
-      globe.drawMap(container.clientWidth);
+      await globe.prepareMap(container.clientWidth, schedule);
       await pause();
       if (disposed) return;
     }

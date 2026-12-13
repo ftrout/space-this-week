@@ -34,6 +34,7 @@ import {
   renderCredits,
   renderFreshness,
 } from '../lib/chrome.ts';
+import { PICTURE_CREDITS } from '../lib/site.ts';
 import { byId, h } from '../lib/dom.ts';
 import { getUnits, markTourSeen, prefersReducedMotion, setUnits, tourSeen } from '../lib/prefs.ts';
 import {
@@ -142,15 +143,19 @@ async function start(): Promise<void> {
     { ...envelope, fromDevice: loaded.from === 'device', provider: 'NASA' },
     nowMs,
   );
-  renderCredits(byId('credits'), [
-    ...envelope.source,
-    ...(loadedPhotos.payload?.source ?? []),
-    {
-      name: 'Natural Earth',
-      url: 'https://www.naturalearthdata.com/',
-      credit: 'land outlines, public domain',
-    },
-  ]);
+  renderCredits(
+    byId('credits'),
+    [
+      ...envelope.source,
+      ...(loadedPhotos.payload?.source ?? []),
+      {
+        name: 'Natural Earth',
+        url: 'https://www.naturalearthdata.com/',
+        credit: 'land outlines, public domain',
+      },
+    ],
+    [PICTURE_CREDITS.earth, PICTURE_CREDITS.milkyWay],
+  );
   renderLegend(byId('legend'), events);
   byId('glossary').replaceChildren(
     explainer(GLOSSARY.globeReal),

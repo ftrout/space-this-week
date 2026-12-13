@@ -131,11 +131,13 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-ink-2);
-  /* A black plate, invisible on the black sky, so nothing shows through the text. */
+  /* A dark plate with soft edges, so nothing shows through the text and no
+     box shows against the nebula. */
   margin-left: calc(-1 * var(--space-2));
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--plate);
+  box-shadow: 0 0 var(--space-3) var(--space-2) var(--plate);
 }
 .scene__key {
   display: inline-flex;
@@ -240,6 +242,7 @@
   border-radius: 50%;
   background: var(--color-ink);
   color: var(--color-on-ink);
+  box-shadow: var(--glow-play);
   transition: transform var(--dur-fast) var(--ease);
 }
 .timeline__play:hover {
@@ -357,6 +360,8 @@
 
 /* --- Panel --------------------------------------------------------------- */
 .panel {
+  /* Above the nebula (html::after) on a phone, where the panel is in the page flow. */
+  z-index: var(--z-scene-note);
   display: grid;
   gap: var(--space-5);
   padding: var(--space-5);

@@ -12,6 +12,7 @@ import { GLOSSARY } from '../../shared/glossary.ts';
 import type { ApodData, ApodEntry } from '../../shared/types.ts';
 import { loadFeature } from '../lib/api.ts';
 import { explainer, linkRepo, renderCredits, renderFreshness } from '../lib/chrome.ts';
+import { PICTURE_CREDITS } from '../lib/site.ts';
 import { byId, h } from '../lib/dom.ts';
 import { markTourSeen, prefersReducedMotion, tourSeen } from '../lib/prefs.ts';
 import {
@@ -118,7 +119,7 @@ async function start(): Promise<void> {
     entries.length > week.length
       ? `The newest ${week.length} hang in the gallery. Pick any day to see its picture and read about it.`
       : 'Pick a day to see its picture and read about it.';
-  renderCredits(byId('credits'), envelope.source);
+  renderCredits(byId('credits'), envelope.source, [PICTURE_CREDITS.milkyWay]);
   byId('legend').replaceChildren(
     ...(week.length > 1
       ? [

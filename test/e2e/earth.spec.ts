@@ -75,7 +75,7 @@ test('the tour visits real events, shows the photo, and hands control over', asy
   // One stop is the real photograph.
   await page.keyboard.press('ArrowRight');
   await expect(label).toHaveText('The real thing · 6 of 7');
-  await expect(caption).toContainText('This is a photograph, not a drawing');
+  await expect(caption).toContainText('This is one photograph, clouds and all.');
   await expect(html(page)).toHaveClass(/view-photo/);
   await expectPhotoShown(page);
 

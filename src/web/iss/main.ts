@@ -44,6 +44,7 @@ import {
 } from '../../shared/units.ts';
 import { loadFeature } from '../lib/api.ts';
 import { bindUnits, explainer, linkRepo, renderCredits, renderFreshness } from '../lib/chrome.ts';
+import { PICTURE_CREDITS } from '../lib/site.ts';
 import { byId, h } from '../lib/dom.ts';
 import {
   bindPlaceForm,
@@ -177,6 +178,7 @@ async function start(): Promise<void> {
   function frameAt(ms: number): IssFrame {
     const station = pointAt(ms);
     return {
+      ms,
       station,
       past: groundTrack(orbit, ms - periodMs, ms, TRACK_STEP_MS),
       next: groundTrack(orbit, ms, ms + periodMs, TRACK_STEP_MS),
@@ -197,7 +199,10 @@ async function start(): Promise<void> {
     { ...envelope, fromDevice: loaded.from === 'device', provider: 'CelesTrak' },
     loadMs,
   );
-  renderCredits(byId('credits'), envelope.source);
+  renderCredits(byId('credits'), envelope.source, [
+    PICTURE_CREDITS.earth,
+    PICTURE_CREDITS.milkyWay,
+  ]);
   {
     const age = byId('orbit-age');
     const old = elementsAreOld(data, loadMs);

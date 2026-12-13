@@ -45,6 +45,7 @@ import {
   renderFreshness,
   type Freshness,
 } from '../lib/chrome.ts';
+import { PICTURE_CREDITS } from '../lib/site.ts';
 import { byId, h } from '../lib/dom.ts';
 import {
   bindPlaceForm,
@@ -199,20 +200,24 @@ async function start(): Promise<void> {
         'The list of eruptions from NASA has not arrived yet. Our server asks every two hours.';
     }
   }
-  renderCredits(byId('credits'), [
-    ...(loadedKp.payload?.source ?? []),
-    ...(loadedCme.payload?.source ?? []),
-    {
-      name: 'International Geomagnetic Reference Field',
-      url: 'https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field',
-      credit: 'IAGA, for magnetic latitude',
-    },
-    {
-      name: 'Natural Earth',
-      url: 'https://www.naturalearthdata.com/',
-      credit: 'land outlines, public domain',
-    },
-  ]);
+  renderCredits(
+    byId('credits'),
+    [
+      ...(loadedKp.payload?.source ?? []),
+      ...(loadedCme.payload?.source ?? []),
+      {
+        name: 'International Geomagnetic Reference Field',
+        url: 'https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field',
+        credit: 'IAGA, for magnetic latitude',
+      },
+      {
+        name: 'Natural Earth',
+        url: 'https://www.naturalearthdata.com/',
+        credit: 'land outlines, public domain',
+      },
+    ],
+    [PICTURE_CREDITS.earth, PICTURE_CREDITS.milkyWay],
+  );
   byId('glossary').replaceChildren(
     ...(cme ? [explainer(GLOSSARY.sunViewReal), explainer(GLOSSARY.cme)] : []),
     ...(kp ? [explainer(GLOSSARY.auroraViewReal)] : []),
@@ -372,7 +377,7 @@ async function start(): Promise<void> {
       '3D globe showing the aurora zone for the Kp index and your place',
     );
     byId('scene-description').textContent =
-      `A globe with the aurora zone drawn as a bright band around each magnetic pole for the Kp index at the time on the timeline, and a marker at ${placeName()}. Arrow keys turn the globe and plus and minus zoom. The answer for tonight is in the aurora panel, and the place can be changed there.`;
+      `A globe of the Earth, from NASA\u2019s Blue Marble pictures, with the aurora zone drawn as a green band around each magnetic pole for the Kp index at the time on the timeline, and a marker at ${placeName()}. Arrow keys turn the globe and plus and minus zoom. The answer for tonight is in the aurora panel, and the place can be changed there.`;
   }
 
   // --- 2D pictures when the 3D view is not available ------------------------------------

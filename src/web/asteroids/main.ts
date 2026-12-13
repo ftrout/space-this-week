@@ -20,6 +20,7 @@ import {
   renderCredits,
   renderFreshness,
 } from '../lib/chrome.ts';
+import { PICTURE_CREDITS } from '../lib/site.ts';
 import { byId } from '../lib/dom.ts';
 import { getUnits, markTourSeen, prefersReducedMotion, setUnits, tourSeen } from '../lib/prefs.ts';
 import { formatDateTime, formatWeekday, zoneName } from '../lib/time.ts';
@@ -83,7 +84,10 @@ async function start(): Promise<void> {
     { ...envelope, fromDevice: loaded.from === 'device', provider: 'NASA/JPL' },
     nowMs,
   );
-  renderCredits(byId('credits'), envelope.source);
+  renderCredits(byId('credits'), envelope.source, [
+    PICTURE_CREDITS.earth,
+    PICTURE_CREDITS.milkyWay,
+  ]);
   byId('glossary').replaceChildren(
     explainer(GLOSSARY.lunarDistance, 'What is a Moon distance (LD)?'),
     explainer(GLOSSARY.logScale, 'Why a log scale?'),

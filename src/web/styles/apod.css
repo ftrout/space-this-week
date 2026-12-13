@@ -29,7 +29,7 @@
 .detail .apod-media img,
 .detail .apod-media video {
   aspect-ratio: 3 / 2;
-  background: var(--scene-ocean);
+  background: var(--color-well);
 }
 .apod-media__open {
   display: block;
@@ -105,7 +105,7 @@
   height: var(--thumb-size);
   object-fit: cover;
   border-radius: var(--radius-sm);
-  background: var(--scene-ocean);
+  background: var(--color-well);
 }
 .entry--thumb .entry__name::before {
   display: none;
@@ -153,7 +153,7 @@
   object-fit: cover;
   border: var(--hairline-width) solid var(--hairline);
   border-radius: var(--radius-md);
-  background: var(--scene-ocean);
+  background: var(--color-well);
 }
 .strip__item[aria-pressed='true'] img {
   border-color: var(--color-select);

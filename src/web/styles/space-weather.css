@@ -3,7 +3,7 @@
 
 /* --- Scene key ------------------------------------------------------------ */
 .scene__key--bright {
-  color: var(--color-ink);
+  color: var(--scene-plasma);
 }
 /* On the globe the ring marks the visitor's place: give it a centre dot. */
 .view-aurora .scene-marker::after {

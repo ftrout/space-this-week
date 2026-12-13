@@ -25,11 +25,18 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { eventAt, isHurricaneStrength, shortName } from '../../shared/earth.ts';
 import { interpolate, subsolarLatitudeDeg, type LatLon } from '../../shared/geo.ts';
-import { subsolarLongitudeDeg, sunLongitudeDeg } from '../../shared/sky.ts';
+import { siderealAngleDeg, subsolarLongitudeDeg, sunLongitudeDeg } from '../../shared/sky.ts';
 import type { EarthEvent, EventCategory } from '../../shared/types.ts';
 import { h } from '../lib/dom.ts';
 import { createGlobe, globePoint } from '../lib/globe.ts';
-import { createGlow, createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
+import {
+  createGlow,
+  createSky,
+  createStars,
+  DEG,
+  MAX_PIXEL_RATIO,
+  readTokens,
+} from '../lib/scene-parts.ts';
 
 export interface EarthSceneOptions {
   container: HTMLElement;
@@ -158,9 +165,9 @@ function pathOver(points: readonly LatLon[], radius: number): Vector3[] {
 export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
   const { container, events } = o;
   const indexOf = new Map(events.map((e, i) => [e.id, i]));
-  const { token, number } = readTokens();
+  const tokens = readTokens();
+  const { token, number } = tokens;
   const ink = new Color(token('--color-ink'));
-  const ink2 = new Color(token('--color-ink-2'));
   const select = new Color(token('--color-select'));
   const hazard = new Color(token('--color-hazard'));
 
@@ -183,7 +190,7 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
 
   // --- Earth, lit from where the Sun is overhead at this moment ----------------
   // The map is drawn in its own step during start-up (see "First frame").
-  const globe = createGlobe(track, { token, number }, renderer);
+  const globe = createGlobe(track, tokens, renderer);
   const earth = globe.mesh;
   const sunPoint = (): LatLon => {
     const now = Date.now();
@@ -194,10 +201,20 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
   };
   const placeSun = (): void => void vec(sunPoint(), 1, globe.sunDirection);
   placeSun();
+  // The Milky Way where it really is behind the globe right now.
+  const sky = createSky(track, tokens);
+  sky.alignWithEarth(siderealAngleDeg(Date.now()));
   scene.add(
     earth,
-    createGlow(track, 1, ink, number('--scene-globe-glow-opacity'), GLOW_REACH),
-    createStars(track, ink2, number('--scene-star-opacity')),
+    createGlow(
+      track,
+      1,
+      new Color(token('--scene-atmosphere')),
+      number('--scene-globe-glow-opacity'),
+      GLOW_REACH,
+    ),
+    createStars(track, tokens),
+    sky.mesh,
   );
 
   // --- Paths of the events that move: one draw call --------------------------
@@ -442,6 +459,7 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
       // Read by the browser tests to confirm something was actually drawn.
       container.dataset['drawCalls'] = String(renderer.info.render.calls);
       container.dataset['ready'] = 'true';
+      void sky.load().then(schedule);
     }
     if (moving || flight || controls.autoRotate) schedule();
   }
@@ -603,7 +621,7 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
   void (async () => {
     await pause();
     if (disposed) return;
-    globe.drawMap(container.clientWidth);
+    await globe.prepareMap(container.clientWidth, schedule);
     await pause();
     if (disposed) return;
     await renderer.compileAsync(scene, camera).catch(() => undefined);

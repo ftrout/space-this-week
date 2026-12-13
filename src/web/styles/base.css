@@ -93,17 +93,85 @@ output {
   letter-spacing: -0.01em;
 }
 
+/* Deep space: a faint nebula over the page and the scene, under the panels
+   and the words. Fixed to the window, so the page and the scene share it. */
+html::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scene);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 92% 4%, var(--nebula-violet), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 4% 98%, var(--nebula-teal), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 18% 0%, var(--nebula-magenta), transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 50%, var(--nebula-haze), transparent 80%);
+  mix-blend-mode: screen;
+}
+
+/* Headlines lit like starlight. The glow that keeps them readable over the
+   scene is a filter, not a text shadow: a shadow would be drawn over the
+   light. */
+h1 {
+  background: var(--headline-light);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 var(--halo-md) var(--color-bg));
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  html::after {
+    display: none;
+  }
+  h1 {
+    background: none;
+    color: var(--color-ink);
+    filter: none;
+  }
+}
+@media (forced-colors: active) {
+  h1 {
+    color: CanvasText;
+  }
+}
+
 .glass {
+  position: relative;
   background: var(--glass-fill);
   border: var(--hairline-width) solid var(--glass-border);
   border-radius: var(--glass-radius);
+  box-shadow: var(--glass-glow), var(--glass-sheen);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
+}
+/* A soft edge of light, brightest at the top left, a little pink at the far corner. */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--hairline-width));
+  padding: var(--hairline-width);
+  border-radius: inherit;
+  background: var(--glass-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 /* Without backdrop blur the panel must carry its own contrast. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
     background: var(--glass-fill-opaque);
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .glass::before {
+    display: none;
   }
 }
 
@@ -138,7 +206,7 @@ output {
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  color: var(--color-ink-2);
+  color: var(--color-label);
 }
 
 .muted {
@@ -187,6 +255,7 @@ output {
   border-color: var(--color-ink);
   color: var(--color-on-ink);
   font-weight: var(--weight-heading);
+  box-shadow: var(--glow-play);
 }
 .btn--primary:hover {
   background: var(--color-ink);
@@ -274,6 +343,9 @@ output {
 .masthead__nav a:hover,
 .masthead__nav a[aria-current='page'] {
   color: var(--color-ink);
+}
+.masthead__nav a[aria-current='page'] {
+  text-shadow: var(--glow-current);
 }
 
 /* Two-option switch (km / mi). Native radios underneath, so it is keyboard friendly. */

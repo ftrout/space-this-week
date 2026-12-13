@@ -1,17 +1,20 @@
-// Pieces both 3D scenes use: the star field, the glow around Earth and a
-// reader for the design tokens. Only ever imported by a scene file, so
-// three.js stays out of the first load.
+// Pieces every 3D scene uses: the stars, the Milky Way behind them, the glow
+// around a planet, the pictures and a reader for the design tokens. Only ever
+// imported by a scene file, so three.js stays out of the first load.
 import {
   AdditiveBlending,
   BackSide,
   BufferAttribute,
   BufferGeometry,
+  Color,
+  DoubleSide,
   Mesh,
+  MeshBasicMaterial,
   Points,
-  PointsMaterial,
   ShaderMaterial,
   SphereGeometry,
-  type Color,
+  SRGBColorSpace,
+  Texture,
 } from 'three';
 
 export const DEG = Math.PI / 180;
@@ -20,6 +23,8 @@ export const MAX_PIXEL_RATIO = 2;
 
 /** Things to free when a scene is torn down. */
 export type Track = <T extends { dispose(): void }>(item: T) => T;
+
+export type Tokens = ReturnType<typeof readTokens>;
 
 /** Colors and opacities come from the design tokens, never from a scene file. */
 export function readTokens(): { token(name: string): string; number(name: string): number } {
@@ -39,30 +44,172 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** 900 faint stars on a sphere far behind everything else. */
-export function createStars(track: Track, color: Color, opacity: number): Points {
+// --- Pictures -------------------------------------------------------------------
+// Served with the site from src/web/public/textures. Credits in
+// src/web/lib/site.ts (IMAGERY) and the README.
+
+/** NASA's Blue Marble, December 2004. The narrow one is for small Earths. */
+export const earthPicture = (wide: boolean): string =>
+  wide ? '/textures/earth-2048.webp' : '/textures/earth-1024.webp';
+/** The Milky Way from NASA's Deep Star Maps 2020, in right ascension and declination. */
+export const MILKY_WAY_PICTURE = '/textures/milkyway-1024.webp';
+
+/**
+ * Loads a picture as a texture, decoded off the main thread where the browser
+ * can. Null when it cannot be loaded: the scene keeps what it had.
+ */
+export async function loadTexture(url: string, track: Track): Promise<Texture | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: 'flipY' });
+    const texture = track(new Texture(bitmap));
+    // A bitmap cannot be flipped on upload, so it was flipped when decoded.
+    texture.flipY = false;
+    texture.colorSpace = SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  } catch {
+    return null;
+  }
+}
+
+// --- Stars ----------------------------------------------------------------------
+
+const STAR_VERTEX = /* glsl */ `
+  attribute vec3 aColor;
+  attribute float aSize;
+  uniform float uPixelRatio;
+  varying vec3 vColor;
+  void main() {
+    vColor = aColor;
+    gl_PointSize = aSize * uPixelRatio;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const STAR_FRAGMENT = /* glsl */ `
+  uniform float uOpacity;
+  varying vec3 vColor;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    float light = smoothstep(0.5, 0.1, d);
+    gl_FragColor = vec4(vColor * light * uOpacity, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+const STAR_COUNT = 1400;
+
+/**
+ * Stars on a sphere far behind everything else, colored as real stars are,
+ * from hot blue-white to cool orange, most of them faint. Placed for looks.
+ */
+export function createStars(track: Track, tokens: Tokens): Points {
+  const { token, number } = tokens;
+  // How common each color is among the stars bright enough to see.
+  const palette: [Color, number][] = [
+    [new Color(token('--scene-star-hot')), 0.22],
+    [new Color(token('--scene-star-white')), 0.43],
+    [new Color(token('--scene-star-warm')), 0.23],
+    [new Color(token('--scene-star-cool')), 0.12],
+  ];
   const random = seeded(7);
-  const stars = new Float32Array(900 * 3);
-  for (let i = 0; i < 900; i++) {
+  const positions = new Float32Array(STAR_COUNT * 3);
+  const colors = new Float32Array(STAR_COUNT * 3);
+  const sizes = new Float32Array(STAR_COUNT);
+  for (let i = 0; i < STAR_COUNT; i++) {
     const z = random() * 2 - 1;
     const a = random() * 2 * Math.PI;
     const r = Math.sqrt(1 - z * z) * 150;
-    stars.set([Math.cos(a) * r, z * 150, Math.sin(a) * r], i * 3);
+    positions.set([Math.cos(a) * r, z * 150, Math.sin(a) * r], i * 3);
+    let pick = random();
+    let color = palette[0]![0];
+    for (const [c, share] of palette) {
+      color = c;
+      if ((pick -= share) <= 0) break;
+    }
+    // Many faint stars, a few bright ones.
+    const bright = Math.pow(random(), 3.2);
+    colors.set(
+      [color.r, color.g, color.b].map((v) => v * (0.35 + 0.65 * bright)),
+      i * 3,
+    );
+    sizes[i] = 1.1 + 2.4 * bright;
   }
   const geometry = track(new BufferGeometry());
-  geometry.setAttribute('position', new BufferAttribute(stars, 3));
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('aColor', new BufferAttribute(colors, 3));
+  geometry.setAttribute('aSize', new BufferAttribute(sizes, 1));
   const material = track(
-    new PointsMaterial({
-      color,
-      size: 1.4 * Math.min(devicePixelRatio, MAX_PIXEL_RATIO),
-      sizeAttenuation: false,
+    new ShaderMaterial({
+      vertexShader: STAR_VERTEX,
+      fragmentShader: STAR_FRAGMENT,
+      uniforms: {
+        uPixelRatio: { value: Math.min(devicePixelRatio, MAX_PIXEL_RATIO) },
+        uOpacity: { value: number('--scene-star-opacity') },
+      },
+      blending: AdditiveBlending,
       transparent: true,
-      opacity,
       depthWrite: false,
     }),
   );
   return new Points(geometry, material);
 }
+
+// --- The Milky Way --------------------------------------------------------------
+
+export interface Sky {
+  mesh: Mesh;
+  /**
+   * Turns the sky to match an Earth-fixed globe (longitude 0 on +Z, north on
+   * +Y) at this sidereal angle, so each star sits where it really is.
+   */
+  alignWithEarth(siderealDeg: number): void;
+  /** Loads the picture; call after the first frame. Resolves when it shows. */
+  load(): Promise<void>;
+}
+
+/**
+ * NASA's Milky Way map on a sphere behind the stars. Hidden until the picture
+ * has loaded. Unless `alignWithEarth` is called it is placed for looks.
+ */
+export function createSky(track: Track, tokens: Tokens): Sky {
+  const material = track(
+    new MeshBasicMaterial({
+      transparent: true,
+      opacity: tokens.number('--scene-sky-opacity'),
+      depthWrite: false,
+      side: DoubleSide,
+    }),
+  );
+  const geometry = track(new SphereGeometry(190, 64, 32));
+  // Seen from inside, a sky map has right ascension growing to the left;
+  // mirrored, it lines up with the globe's longitudes (see alignWithEarth).
+  geometry.scale(-1, 1, 1);
+  const mesh = new Mesh(geometry, material);
+  mesh.renderOrder = -1;
+  mesh.visible = false;
+  // Placed for looks: the band crosses the view at a slant.
+  mesh.rotation.set(0.5, 2.2, 0.3);
+  return {
+    mesh,
+    alignWithEarth(siderealDeg) {
+      // Mirrored and unturned, right ascension `ra` faces longitude `ra - 90`
+      // (three.js wraps a sphere starting from -X). The turn brings it over
+      // longitude `ra - sidereal`, where that part of the sky is overhead.
+      mesh.rotation.set(0, Math.PI / 2 - siderealDeg * DEG, 0);
+    },
+    async load() {
+      const map = await loadTexture(MILKY_WAY_PICTURE, track);
+      if (!map) return;
+      material.map = map;
+      material.needsUpdate = true;
+      mesh.visible = true;
+    },
+  };
+}
+
+// --- Glow -----------------------------------------------------------------------
 
 const GLOW_VERTEX = /* glsl */ `
   varying vec3 vNormal;

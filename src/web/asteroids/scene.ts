@@ -44,7 +44,19 @@ import {
 import type { AsteroidsData, Flyby } from '../../shared/types.ts';
 import { h } from '../lib/dom.ts';
 import { drawEarthTexture } from '../lib/earth-texture.ts';
-import { createGlow, createStars, DEG, MAX_PIXEL_RATIO, readTokens } from '../lib/scene-parts.ts';
+import {
+  createGlow,
+  createSky,
+  createStars,
+  DEG,
+  earthPicture,
+  loadTexture,
+  MAX_PIXEL_RATIO,
+  readTokens,
+} from '../lib/scene-parts.ts';
+
+/** How long start-up waits for the Earth picture before drawing the map in its place. */
+const PICTURE_WAIT_MS = 1200;
 
 export interface SceneOptions {
   container: HTMLElement;
@@ -112,7 +124,8 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   const indexOf = new Map(flybys.map((f, i) => [f.id, i]));
 
   // Colors and opacities come from the design tokens, never from this file.
-  const { token, number } = readTokens();
+  const tokens = readTokens();
+  const { token, number } = tokens;
   const ink = new Color(token('--color-ink'));
   const ink2 = new Color(token('--color-ink-2'));
   const select = new Color(token('--color-select'));
@@ -141,9 +154,31 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   scene.add(sun, new AmbientLight(ink, 1.1));
 
   // --- Earth --------------------------------------------------------------
-  // The map is drawn in its own step during start-up (see "First frame").
+  // NASA's Blue Marble, put on during start-up (see "First frame"). If it is
+  // slow to arrive, the land map is drawn first and the picture swapped in.
   const earthMaterial = track(new MeshStandardMaterial({ roughness: 1, metalness: 0 }));
-  const drawEarthMap = (): void => {
+  const prepareEarthMap = async (): Promise<void> => {
+    // Earth is a small disc on a phone; a wide screen can zoom in closer.
+    const wide = container.clientWidth >= EARTH_MAP_WIDE_PX;
+    const picture = loadTexture(earthPicture(wide), track);
+    const early = await Promise.race([
+      picture,
+      new Promise<'late'>((done) => setTimeout(() => done('late'), PICTURE_WAIT_MS)),
+    ]);
+    if (early && early !== 'late') {
+      earthMaterial.map = early;
+      return;
+    }
+    drawEarthMap(wide);
+    if (early === 'late') {
+      void picture.then((late) => {
+        if (!late || disposed) return;
+        earthMaterial.map = late;
+        schedule();
+      });
+    }
+  };
+  const drawEarthMap = (wide: boolean): void => {
     const map = track(
       new CanvasTexture(
         drawEarthTexture(
@@ -152,8 +187,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
             land: token('--scene-land'),
             coast: token('--scene-coast'),
           },
-          // Earth is a small disc on a phone; a wide screen can zoom in closer.
-          container.clientWidth < EARTH_MAP_WIDE_PX ? 1024 : 2048,
+          wide ? 2048 : 1024,
         ),
       ),
     );
@@ -164,7 +198,12 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   const earthTilt = new Group();
   const earth = new Mesh(track(new SphereGeometry(EARTH_SCENE_RADIUS, 64, 48)), earthMaterial);
   earthTilt.add(earth);
-  const glow = createGlow(track, EARTH_SCENE_RADIUS, ink, number('--scene-atmosphere-opacity'));
+  const glow = createGlow(
+    track,
+    EARTH_SCENE_RADIUS,
+    new Color(token('--scene-atmosphere')),
+    number('--scene-atmosphere-opacity'),
+  );
   scene.add(earthTilt, glow);
 
   // --- Moon ---------------------------------------------------------------
@@ -195,7 +234,9 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   }
 
   // --- Stars --------------------------------------------------------------
-  scene.add(createStars(track, ink2, number('--scene-star-opacity')));
+  // The Milky Way is placed for looks.
+  const sky = createSky(track, tokens);
+  scene.add(createStars(track, tokens), sky.mesh);
 
   // --- Flyby paths: one draw call for all of them ---------------------------
   {
@@ -428,6 +469,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
       // Read by the browser tests to confirm something was actually drawn.
       container.dataset['drawCalls'] = String(renderer.info.render.calls);
       container.dataset['ready'] = 'true';
+      void sky.load().then(schedule);
     }
     if (moving || flight || controls.autoRotate) schedule();
   }
@@ -591,7 +633,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
   void (async () => {
     await pause();
     if (disposed) return;
-    drawEarthMap();
+    await prepareEarthMap();
     await pause();
     if (disposed) return;
     await renderer.compileAsync(scene, camera).catch(() => undefined);

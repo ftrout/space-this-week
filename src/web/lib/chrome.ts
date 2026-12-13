@@ -59,14 +59,22 @@ export function renderFreshness(el: HTMLElement, f: Freshness, nowMs: number): v
   }
 }
 
-/** "Data: JPL Close Approach Data (NASA/JPL-Caltech), ..." with links. */
-export function renderCredits(el: HTMLElement, sources: Source[]): void {
-  el.replaceChildren('Data: ');
-  sources.forEach((source, i) => {
-    if (i) el.append(' and ');
-    el.append(h('a', { href: source.url, rel: 'noopener' }, source.name), ` (${source.credit})`);
-  });
-  el.append('.');
+/**
+ * "Data: JPL Close Approach Data (NASA/JPL-Caltech), ..." with links, then
+ * the pictures in the scene, if any.
+ */
+export function renderCredits(el: HTMLElement, sources: Source[], pictures: Source[] = []): void {
+  el.replaceChildren();
+  const list = (label: string, items: Source[]): void => {
+    el.append(label);
+    items.forEach((source, i) => {
+      if (i) el.append(' and ');
+      el.append(h('a', { href: source.url, rel: 'noopener' }, source.name), ` (${source.credit})`);
+    });
+    el.append('.');
+  };
+  list('Data: ', sources);
+  if (pictures.length) list(' Pictures: ', pictures);
 }
 
 /** A collapsed plain-language explainer. */

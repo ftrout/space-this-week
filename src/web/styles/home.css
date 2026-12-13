@@ -66,6 +66,9 @@ a.headline-card:hover {
   /* Room for the headline before it arrives, so the cards do not jump. */
   min-height: calc(var(--home-headline-lines) * 1lh);
 }
+.headline-card .eyebrow {
+  color: var(--color-label-alt);
+}
 .headline-card .freshness {
   min-height: 1lh;
 }

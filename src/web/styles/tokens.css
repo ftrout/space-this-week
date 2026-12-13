@@ -3,8 +3,12 @@
  * in the site is defined here and nowhere else. Components reference these
  * with var(); the 3D scene reads the --scene-* values at start-up.
  *
- * Palette rule: ink, secondary, selection cyan, hazard coral. No other
- * accent colors.
+ * Palette rule ("cosmos", the owner's choice on 2026-12-13): the interface is
+ * ink and secondary on deep space, lit by a faint nebula (violet, teal,
+ * magenta) behind the page and starlight in the headlines. Two colors carry
+ * meaning, and only these two: selection cyan and hazard coral. Everything
+ * else that has color is either decoration (nebula, glows) or the real color
+ * of the thing drawn (Earth, Sun, aurora, stars), never a signal.
  *
  * The only literals allowed elsewhere, because CSS gives no alternative:
  * the 960px and 480px breakpoints in @media rules (custom properties do not
@@ -19,14 +23,38 @@
   --color-select: #7ce8ff;
   --color-hazard: #ff5a4e;
   --color-on-ink: #000;
+  --color-label: #b9aaff; /* small section labels above headlines: starlight violet */
+  --color-label-alt: #9fe3ff; /* the same on the home cards */
+  --color-well: #070a11; /* behind a picture that has not loaded yet */
+  --plate: rgba(0, 0, 0, 0.62); /* behind the legend over the scene */
 
-  /* Frosted glass panels */
-  --glass-fill: rgba(14, 16, 22, 0.62);
-  --glass-fill-opaque: rgba(14, 16, 22, 0.94);
+  /* Deep space behind every page: a faint nebula, fixed while the page scrolls */
+  --nebula-violet: rgba(118, 72, 255, 0.2);
+  --nebula-teal: rgba(0, 168, 200, 0.13);
+  --nebula-magenta: rgba(255, 84, 170, 0.07);
+  --nebula-haze: rgba(255, 255, 255, 0.025);
+
+  /* Headlines lit like starlight */
+  --headline-light: linear-gradient(100deg, #ffffff 0%, #eef0ff 45%, #d9ceff 75%, #b8ecff 100%);
+
+  /* Frosted glass panels, tinted by the space behind them */
+  --glass-fill: rgba(16, 14, 32, 0.6);
+  --glass-fill-opaque: rgba(16, 14, 32, 0.95);
   --glass-blur: 20px;
   --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-edge: linear-gradient(
+    135deg,
+    rgba(185, 160, 255, 0.42),
+    rgba(120, 228, 255, 0.14) 40%,
+    rgba(255, 255, 255, 0.04) 70%,
+    rgba(255, 120, 200, 0.26)
+  );
+  --glass-glow: 0 0 60px rgba(120, 80, 255, 0.1);
+  --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --glass-radius: 18px;
   --hairline: rgba(255, 255, 255, 0.08);
+  --glow-play: 0 0 24px rgba(160, 140, 255, 0.55);
+  --glow-current: 0 0 12px rgba(170, 150, 255, 0.9);
 
   /* Tints built from the palette */
   --fill-hover: rgba(242, 244, 248, 0.06);
@@ -38,16 +66,32 @@
   --scrim: rgba(0, 0, 0, 0.55);
 
   /* 3D scene (read from JavaScript) */
-  --scene-ocean: #070a11;
-  --scene-land: #2f3646;
-  --scene-coast: #4a5368;
+  /* The drawn map: shown until NASA's Blue Marble has loaded, and on the flat maps */
+  --scene-ocean: #0b2142;
+  --scene-land: #3d5843;
+  --scene-coast: #6e8f7a;
   --scene-moon: #9aa1ae;
+  --scene-atmosphere: #6fb6ff; /* the blue edge of the Earth */
+  --scene-night-tint: #4d6fd0; /* the night side of the globe is lit by a little blue */
+  --scene-twilight: #ff9a5c; /* the warm line between day and night */
+  --scene-twilight-strength: 0.07;
+  --scene-rim-strength: 0.9; /* how bright the atmosphere is at the globe's edge */
+  --scene-sun: #fff2cf; /* the Sun's disc */
+  --scene-sun-glow: #ffb24a; /* and its corona */
+  --scene-plasma: #ffc77a; /* an eruption leaving the Sun */
+  --scene-earth-dot: #7fb6ff; /* Earth as a small dot in the Sun to Earth view */
+  --scene-aurora: #6dffb1; /* the aurora zone: the green of oxygen light */
+  --scene-star-hot: #a9c4ff; /* star colors, from hot blue-white to cool orange */
+  --scene-star-white: #f4f6ff;
+  --scene-star-warm: #ffe7b8;
+  --scene-star-cool: #ffbd8a;
+  --scene-sky-opacity: 0.34; /* NASA's Milky Way map behind every scene */
   --scene-ring-opacity: 0.34;
   --scene-path-opacity: 0.2;
-  --scene-star-opacity: 0.55;
-  --scene-atmosphere-opacity: 0.55;
+  --scene-star-opacity: 0.85;
+  --scene-atmosphere-opacity: 0.4;
   --scene-globe-night: 0.5; /* brightness of the map on the night side of the globe */
-  --scene-globe-day: 1.34; /* and where the Sun is overhead */
+  --scene-globe-day: 1.2; /* and where the Sun is overhead */
   --scene-globe-glow-opacity: 0.32; /* the glow around the large globe on the Earth page */
   --scene-track-opacity: 0.5; /* paths of storms and icebergs on the globe */
   --scene-sun-glow-opacity: 0.5; /* the glow around the Sun */
