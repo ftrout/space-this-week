@@ -94,8 +94,10 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   excluding three.js (`scripts/check-size.ts`).
 - **Design tokens only.** Every colour, size, radius, blur and duration is a custom property in
   `src/web/styles/tokens.css`; the 3D scene reads `--scene-*` from there too. The allowed
-  exceptions are listed at the top of that file. Accents: selection cyan and hazard coral, nothing
-  else. Numbers, dates and units use Geist Mono.
+  exceptions are listed at the top of that file. Only two colours carry meaning: selection cyan
+  and hazard coral. Everything else with colour is decoration (the nebula, glows, the starlit
+  headlines) or the real colour of the thing drawn (Earth, Sun, aurora, stars), never a signal.
+  Numbers, dates and units use Geist Mono.
 - Comparison maths and reference values live only in `src/shared/compare.ts`, each value with a
   source link, all unit tested. Units formatting lives in `src/shared/units.ts`.
 - Tone: calm and accurate, never alarmist. Superlatives are labelled ("Closest this week").
@@ -282,6 +284,19 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - **Flybys within 0.5 AU (about 195 lunar distances)** are shown.
 - **Plain Vite + Wrangler, not `@cloudflare/vite-plugin`.** Version 2 of the plugin no longer reads
   `wrangler.jsonc`. `npm run dev` runs both with `concurrently`; Vite proxies `/api` to :8787.
+- **The look is "Cosmos" (owner's choice, 2026-12-13).** A faint nebula over every page
+  (`html::after`, screen blend, under the panels), starlit headlines (gradient text; the glow that
+  keeps them readable is a `drop-shadow` filter, because a text shadow is drawn over the light),
+  glass with a soft lit edge. Scenes use NASA pictures: Blue Marble (December 2004) on every Earth,
+  NASA SVS's Milky Way behind every scene, stars coloured by temperature, a golden Sun, a green
+  aurora. The pictures are served with the site from `src/web/public/textures/` (about 300 KB),
+  resized from NASA's files; credits are in each footer (`PICTURE_CREDITS` in `lib/site.ts`).
+  NASA's city-lights map was not used: the page that lists it could not be read from here.
+- **Pictures never hold up the first frame for long.** `prepareMap` (`lib/globe.ts`, and the
+  same in the asteroid scene) waits up to 1.2 s for the Earth picture, then draws the land map and
+  swaps the picture in when it arrives. The Milky Way loads after the first frame. On the Earth and
+  space station pages it is turned with the Earth (`alignWithEarth(siderealAngleDeg)`) so it sits
+  where it really is; elsewhere it is placed for looks, and the README says which.
 - **Built from the written brief.** `reference/asteroids.html` (the prototype named as the source
   of truth for look and feel) was not available. If it appears, it wins over the current styling.
 - Tour starts automatically on first visit only. Units: metric by default with a remembered toggle;

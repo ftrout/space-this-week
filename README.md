@@ -187,7 +187,12 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 - Most sizes are **estimates from brightness**, shown as a range.
 - "What if it did hit?" is behind a tap, starts by saying the object will not hit, and lists its
   assumptions.
-- On the Earth page the globe is a drawing and the photo is a photograph, and each is labelled.
+- The globes are **NASA's Blue Marble**, a cloud-free mosaic of satellite pictures from December
+  2004, so they never show today's clouds or snow; the latest photo is the one that does. The
+  night side is the same picture, dimmed and tinted blue.
+- The Milky Way is NASA's map of the sky. **Behind the Earth and space station globes it is
+  turned with the Earth, so it sits where it really is**; on the other pages it is placed for
+  looks. The small stars are placed for looks everywhere, coloured as real stars are.
   **Day and night on the globe are where they really are right now**; they do not move when you
   scrub the timeline, and the page says so.
 - **The fire list covers the United States only**, because that is all EONET's fire source reports.
@@ -285,8 +290,15 @@ scripts/       Record fixtures, seed local KV, trigger the cron, check the bundl
   Volcanism Program, the US National Ice Center and IRWIN, the US interagency wildfire system.
 - Photos of Earth: [EPIC](https://epic.gsfc.nasa.gov/), the camera on the DSCOVR spacecraft.
   Courtesy NASA EPIC Team / NOAA DSCOVR.
-- Land outlines on the globe: [Natural Earth](https://www.naturalearthdata.com/) (public domain),
-  via [world-atlas](https://github.com/topojson/world-atlas).
+- The Earth on the globes: [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/)
+  (December 2004, with topography and bathymetry), by Reto Stöckli, NASA Earth Observatory. NASA asks
+  that it be credited to NASA Earth Observatory. Resized to 2048 and 1024 pixels wide, in
+  `src/web/public/textures/`.
+- The Milky Way: [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), NASA/Goddard Space Flight
+  Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC (open, with credit).
+- Land outlines on the flat maps, and on the globe if the picture is slow to load:
+  [Natural Earth](https://www.naturalearthdata.com/) (public domain), via
+  [world-atlas](https://github.com/topojson/world-atlas).
 - Typeface: [Geist](https://vercel.com/font) (SIL Open Font License).
 - The Kp index and its 3-day forecast: [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/),
   the official US source for space weather forecasts and alerts.
