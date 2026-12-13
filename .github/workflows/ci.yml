@@ -19,7 +19,13 @@ concurrency:
 jobs:
   check:
     name: Lint, typecheck, test, build
-    runs-on: ubuntu-latest
+    # Every job runs on the self-hosted runner on legion-workstation (labels
+    # self-hosted, legion), so CI stops using paid GitHub-hosted minutes. To
+    # send CI back to GitHub-hosted runners while the Legion is offline, set the
+    # repository variable CI_RUNNER to the JSON string "ubuntu-latest"
+    # (Settings > Secrets and variables > Actions > Variables), and delete the
+    # variable to switch back.
+    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,7 +41,7 @@ jobs:
 
   e2e:
     name: Browser smoke tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -60,7 +66,7 @@ jobs:
     name: Deploy to Cloudflare
     needs: [check, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
     permissions:
       contents: read
     steps:
