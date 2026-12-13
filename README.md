@@ -3,8 +3,8 @@
 What is happening in space right now, from NASA, JPL, NOAA and CelesTrak public data, in plain English.
 Built for curious people on phones: a live 3D scene and one headline within seconds of landing.
 
-**Live site:** <https://space-this-week.arcade-web.workers.dev> once a deploy from `main` has
-succeeded. See [Deploy](#deploy).
+**Live site:** <https://spacethisweek.live>, published by the deploy on `main`.
+<https://space-this-week.arcade-web.workers.dev> stays up as well. See [Deploy](#deploy).
 
 ![The asteroid flyby tracker: Earth, the Moon, and this week's asteroids on log-scale rings](docs/screenshot-desktop.png)
 
@@ -256,22 +256,19 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 **Merging to `main` deploys.** The `deploy` job in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs only after lint, typecheck, unit tests,
 the build, the bundle-size budget and the browser smoke tests have passed, and only on `main`.
-A pull request runs the checks. Publishing happens when that commit is on `main`. The first
-successful deploy creates the Worker at
-<https://space-this-week.arcade-web.workers.dev> on workers.dev. To publish again without a new
-commit, run the CI workflow by hand from the Actions tab (choose `main`).
-
-The custom domain `spacethisweek.live` is not on Cloudflare yet, so the Worker has no routes.
-`wrangler.jsonc` keeps `workers_dev` on and leaves a comment where this entry will go:
-`routes: [{ pattern: "spacethisweek.live", custom_domain: true }]`.
+A pull request runs the checks. Publishing happens when that commit is on `main`. The site is
+served at <https://spacethisweek.live>. `workers_dev` stays on, so
+<https://space-this-week.arcade-web.workers.dev> keeps working too. `www.spacethisweek.live` is
+not attached. To publish again without a new commit, run the CI workflow by hand from the Actions
+tab (choose `main`).
 
 The job reads three repository secrets (Settings → Secrets and variables → Actions):
 
-| Secret                  | Required | What it is                                                                                                                                                                             |
-| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | yes      | An API token from the "Edit Cloudflare Workers" template, scoped to this account. Once the `spacethisweek.live` zone exists, also grant Zone / Workers Routes / Edit on that zone.     |
-| `CLOUDFLARE_ACCOUNT_ID` | yes      | The Cloudflare account id (`npx wrangler whoami` prints it).                                                                                                                           |
-| `NASA_API_KEY`          | no       | The key for the eruption list. When it is non-empty, every deploy syncs it to the Worker and does not print it. When it is empty, that sync is skipped and the Worker uses `DEMO_KEY`. |
+| Secret                  | Required | What it is                                                                                                                                                                                                           |
+| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | yes      | An API token from the "Edit Cloudflare Workers" template, scoped to this account, plus Zone / Workers Routes / Edit on `spacethisweek.live`. The token already stored for this repository includes that zone access. |
+| `CLOUDFLARE_ACCOUNT_ID` | yes      | The Cloudflare account id (`npx wrangler whoami` prints it).                                                                                                                                                         |
+| `NASA_API_KEY`          | no       | The key for the eruption list. When it is non-empty, every deploy syncs it to the Worker and does not print it. When it is empty, that sync is skipped and the Worker uses `DEMO_KEY`.                               |
 
 If `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the job fails before it publishes
 and names the missing secret. The KV namespace already exists; its id is the `STW_CACHE` binding in
