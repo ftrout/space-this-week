@@ -316,7 +316,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   passes): times within 5 seconds, greatest height within 1°. A unit test keeps the comparison.
   They were not compared with NASA's Spot the Station.
 - **Do not use the Mars Rover Photos API.** Its backend is gone.
-- `REPO_URL` in `src/web/lib/site.ts` assumes `github.com/ftrout/space-this-week`. The repo has not
-  been created or pushed yet; confirm the address when it is.
+- `REPO_URL` in `src/web/lib/site.ts` is `https://github.com/ftrout/space-this-week`, this
+  repository.
 - The asteroid reference-value source links in `compare.ts` were written from memory and have not
   each been opened and checked (good first issue 1).

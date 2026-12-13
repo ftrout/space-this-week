@@ -4,13 +4,17 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Lets a deploy be re-run by hand from the Actions tab.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push replaces an older run on a pull request. On main, runs finish in
+# order, so a deploy is never cut off halfway.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -47,3 +51,90 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  # Publishes once lint, typecheck, unit tests, build, size (the check job)
+  # and the browser smoke tests have passed. A push to main deploys, and so
+  # does a manual run of this workflow from main. Pull requests never deploy.
+  # The first success creates the Worker. See "Deploy" in the README.
+  deploy:
+    name: Deploy to Cloudflare
+    needs: [check, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check the Cloudflare secrets are set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Not deployed. Missing repository secret(s):$missing. See Deploy in the README."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Deploy and smoke check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
+          NO_COLOR: 1
+        run: |
+          set -euo pipefail
+          secrets_file="$(mktemp)"
+          deploy_log="$(mktemp)"
+          cleanup() { rm -f "$secrets_file" "$deploy_log"; }
+          trap cleanup EXIT
+          # JSON, not dotenv: Wrangler expands $VAR in dotenv secrets files.
+          # The value is written to a temp file and is never printed.
+          if [ -n "${NASA_API_KEY}" ]; then
+            SECRETS_FILE="$secrets_file" node --input-type=module -e 'import { writeFile } from "node:fs/promises"; const file = process.env.SECRETS_FILE; if (!file) throw new Error("SECRETS_FILE is missing"); await writeFile(file, JSON.stringify({ NASA_API_KEY: process.env.NASA_API_KEY }), { mode: 0o600 });'
+            chmod 600 "$secrets_file"
+            npm exec wrangler -- deploy --secrets-file "$secrets_file" 2>&1 | tee "$deploy_log"
+          else
+            echo "::notice::NASA_API_KEY is empty, so it was not synced. The Worker falls back to DEMO_KEY."
+            npm exec wrangler -- deploy 2>&1 | tee "$deploy_log"
+          fi
+          expected="https://space-this-week.arcade-web.workers.dev"
+          if grep -Fq "$expected" "$deploy_log"; then
+            url="$expected"
+          else
+            url="$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$deploy_log" | head -n 1 || true)"
+          fi
+          if [ -z "${url}" ]; then
+            echo "::error::Deploy finished, but Wrangler did not print a workers.dev URL."
+            exit 1
+          fi
+          echo "Deployed URL: ${url}"
+          if [ "$url" != "$expected" ]; then
+            echo "::warning::Wrangler printed ${url}; the Worker name plus the account workers.dev subdomain is ${expected}."
+          fi
+          smoke() {
+            local path="$1"
+            local attempt=1
+            local code="000"
+            while [ "$attempt" -le 12 ]; do
+              code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 "${url}${path}" || true)"
+              echo "GET ${url}${path} -> ${code} (attempt ${attempt})"
+              if [ "$code" = "200" ]; then
+                return 0
+              fi
+              attempt=$((attempt + 1))
+              sleep 10
+            done
+            echo "::error::Smoke check failed: GET ${url}${path} last status ${code}."
+            return 1
+          }
+          smoke "/"
+          smoke "/api/summary"
