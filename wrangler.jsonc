@@ -4,6 +4,12 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
 
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "spacethisweek.live", "custom_domain": true },
+    { "pattern": "www.spacethisweek.live", "custom_domain": true },
+  ],
+
   // The built frontend. Requests for static files are free and never run the
   // Worker; only /api/* does.
   "assets": {
@@ -13,10 +19,9 @@
     "run_worker_first": ["/api/*"],
   },
 
-  // Normalized upstream data. Local dev uses a simulated namespace, so the id
-  // only matters for deploy: `npx wrangler kv namespace create STW_CACHE`
-  // prints the id to paste here.
-  "kv_namespaces": [{ "binding": "STW_CACHE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+  // Normalized upstream data. Local dev uses a simulated namespace, so this id
+  // is only used on deploy. It is the existing STW_CACHE namespace.
+  "kv_namespaces": [{ "binding": "STW_CACHE", "id": "a6fc8b4dca034065aa944077ea02995c" }],
 
   // ONE trigger on purpose: the free plan allows 5 per account. Which source
   // refreshes in which 10-minute slot is decided in src/worker/schedule.ts.

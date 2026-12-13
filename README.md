@@ -3,7 +3,9 @@
 What is happening in space right now, from NASA, JPL, NOAA and CelesTrak public data, in plain English.
 Built for curious people on phones: a live 3D scene and one headline within seconds of landing.
 
-**Live site:** not deployed yet. See [Deploy](#deploy).
+**Live site:** <https://spacethisweek.live> and <https://www.spacethisweek.live>, published by
+the deploy on `main`. <https://space-this-week.arcade-web.workers.dev> stays up as well. See
+[Deploy](#deploy).
 
 ![The asteroid flyby tracker: Earth, the Moon, and this week's asteroids on log-scale rings](docs/screenshot-desktop.png)
 
@@ -82,7 +84,9 @@ eruptions on the space weather page comes from `api.nasa.gov`, which does need o
 1. Get a free key at <https://api.nasa.gov> (it takes a minute; 1,000 requests an hour).
 2. For local development, copy `.dev.vars.example` to `.dev.vars` and put your key in it.
    `.dev.vars` is git-ignored. Never commit a key.
-3. For production, store it as a Worker secret: `npx wrangler secret put NASA_API_KEY`.
+3. For production, add the same key as the repository secret `NASA_API_KEY`. Merging to `main`
+   syncs it onto the Worker when it is non-empty, and the log never prints the value. Setting it
+   by hand still works: `npx wrangler secret put NASA_API_KEY`.
 
 `DEMO_KEY` is only good for a first look. It allows about 10 requests an hour per IP address,
 shared with everyone else on that address, and it runs out. Without a key the Worker falls back to it, so
@@ -255,17 +259,38 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 
 ## Deploy
 
-You need a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+**Merging to `main` deploys.** The `deploy` job in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs only after lint, typecheck, unit tests,
+the build, the bundle-size budget and the browser smoke tests have passed, and only on `main`.
+A pull request runs the checks. Publishing happens when that commit is on `main`. The site is
+served at <https://spacethisweek.live> and at <https://www.spacethisweek.live>. Both names
+serve the same Worker, and a visit to `www` stays on `www`. `workers_dev` stays on, so
+<https://space-this-week.arcade-web.workers.dev> keeps working too. To publish again without a new
+commit, run the CI workflow by hand from the Actions tab (choose `main`).
 
-1. Sign in: `npx wrangler login`
-2. Create the KV namespace: `npx wrangler kv namespace create STW_CACHE`
-3. Copy the `id` it prints into `wrangler.jsonc`, replacing `REPLACE_WITH_KV_NAMESPACE_ID`.
-4. Store your NASA key (see [API key](#api-key)): `npx wrangler secret put NASA_API_KEY`
-5. Build and deploy: `npm run build && npx wrangler deploy`
+The job reads three repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret                  | Required | What it is                                                                                                                                                                                                           |
+| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | yes      | An API token from the "Edit Cloudflare Workers" template, scoped to this account, plus Zone / Workers Routes / Edit on `spacethisweek.live`. The token already stored for this repository includes that zone access. |
+| `CLOUDFLARE_ACCOUNT_ID` | yes      | The Cloudflare account id (`npx wrangler whoami` prints it).                                                                                                                                                         |
+| `NASA_API_KEY`          | no       | The key for the eruption list. When it is non-empty, every deploy syncs it to the Worker and does not print it. When it is empty, that sync is skipped and the Worker uses `DEMO_KEY`.                               |
+
+If `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is missing, the job fails before it publishes
+and names the missing secret. The KV namespace already exists; its id is the `STW_CACHE` binding in
+`wrangler.jsonc`. Do not create a second one.
 
 The cron trigger starts by itself. The first run that finds an empty cache fills it, so allow up to
 half an hour for the first data to appear; until then the site says the data has not arrived yet.
 The space station's orbit comes with its own slot, up to three hours after the deploy.
+
+Publishing from your own machine still works. Export `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`, then:
+
+```sh
+npm run check
+npm run build && npx wrangler deploy
+```
 
 ## Project layout
 

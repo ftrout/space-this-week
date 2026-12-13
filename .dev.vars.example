@@ -1,5 +1,13 @@
 # Local secrets for `wrangler dev`. Copy this file to `.dev.vars` (which is
-# git-ignored) and put your own key in it.
+# git-ignored) and put your own key in it. Production does not read this file.
+#
+# Merging to main deploys the Worker. That job uses three GitHub Actions
+# secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (required), and
+# NASA_API_KEY (optional; synced onto the Worker when it is non-empty, and
+# never printed). The token is the "Edit Cloudflare Workers" template, scoped
+# to the account, plus Zone / Workers Routes / Edit on spacethisweek.live. The
+# token already stored for this repository includes that zone access. See the
+# Deploy section of the README.
 #
 # Not needed for the asteroid tracker, the Earth page or the Kp index (JPL,
 # EONET, EPIC and NOAA take no key). It is used for the list of eruptions on
