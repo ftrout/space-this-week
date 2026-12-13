@@ -23,6 +23,16 @@ export const daysSinceJ2000 = (ms: number): number => (ms - J2000_MS) / MS_PER_D
 export const sunLongitudeDeg = (ms: number): number =>
   wrap360(280.46 + 0.9856474 * daysSinceJ2000(ms));
 
+/**
+ * How far Earth has turned against the stars (Greenwich mean sidereal time as
+ * an angle), degrees. The star at right ascension `ra` is overhead at
+ * longitude `ra - siderealAngleDeg`. USNO: GMST = 18.697374558 +
+ * 24.06570982441908 D hours, D in days since J2000.0.
+ * https://aa.usno.navy.mil/faq/GAST
+ */
+export const siderealAngleDeg = (ms: number): number =>
+  wrap360((18.697374558 + 24.06570982441908 * daysSinceJ2000(ms)) * 15);
+
 /** Angle from the Sun to the Moon as seen from Earth: 0 new, 180 full. */
 export const moonElongationDeg = (ms: number): number =>
   wrap360(297.8502 + 12.19074912 * daysSinceJ2000(ms));

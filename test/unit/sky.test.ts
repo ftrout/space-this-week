@@ -3,9 +3,11 @@ import {
   earthPole,
   moonDirection,
   moonElongationDeg,
+  siderealAngleDeg,
   subsolarLongitudeDeg,
   sunLongitudeDeg,
 } from '../../src/shared/sky.ts';
+import { gstime } from '../../src/shared/sgp4.ts';
 
 const at = (iso: string): number => Date.parse(iso);
 /** Smallest difference between two angles, degrees. */
@@ -14,6 +16,13 @@ const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) -
 // Checked against the published 2026 equinox, solstice and Moon-phase times.
 // The formulas are mean-motion approximations, so a few degrees of slack.
 describe('sky', () => {
+  it('turns the Earth against the stars as the orbit library does', () => {
+    for (const iso of ['2000-01-01T12:00:00Z', '2026-12-12T20:00:00Z', '2031-07-04T03:17:00Z']) {
+      const library = (gstime(new Date(at(iso))) * 180) / Math.PI;
+      expect(apart(siderealAngleDeg(at(iso)), library)).toBeLessThan(0.01);
+    }
+  });
+
   it('puts the Sun at the right point of the year', () => {
     expect(apart(sunLongitudeDeg(at('2026-03-20T14:46:00Z')), 0)).toBeLessThan(3);
     expect(apart(sunLongitudeDeg(at('2026-06-21T08:24:00Z')), 90)).toBeLessThan(3);
