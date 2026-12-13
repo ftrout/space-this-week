@@ -63,7 +63,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 
 ## Code conventions
 
-- TypeScript ~6.0 (typescript-eslint does not support 7 yet). Strict, `erasableSyntaxOnly`,
+- TypeScript ~6.0 (typescript-eslint does not support 7 yet; `.github/dependabot.yml` skips
+  TypeScript majors until it does). Strict, `erasableSyntaxOnly`,
   `verbatimModuleSyntax`. **Imports carry explicit `.ts` extensions**; Node runs `scripts/*.ts`
   directly.
 - Two tsconfigs: `tsconfig.json` (web, shared, tests, scripts; DOM types) and
