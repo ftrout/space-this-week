@@ -121,6 +121,7 @@ jobs:
             echo "::warning::Wrangler printed ${url}; the Worker name plus the account workers.dev subdomain is ${expected}."
           fi
           echo "Custom domain: https://spacethisweek.live"
+          echo "Custom domain: https://www.spacethisweek.live"
           # budget is seconds. A new custom domain can take a few minutes to get its certificate.
           smoke() {
             local base="$1"
@@ -153,3 +154,4 @@ jobs:
           }
           smoke "$url" 120 "/" "/api/summary"
           smoke "https://spacethisweek.live" 300 "/" "/api/summary"
+          smoke "https://www.spacethisweek.live" 300 "/" "/api/summary"
