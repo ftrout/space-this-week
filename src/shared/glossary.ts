@@ -81,7 +81,7 @@ export const GLOSSARY = {
   },
   globeReal: {
     term: 'What is real on the globe',
-    body: 'Positions, sizes, wind speeds and dates are as reported to NASA. The brighter half of the globe is where it is daytime right now, worked out from today\u2019s date and time; it stays put when you move the timeline. The land is a simplified drawing, not a photo, and clouds are not shown.',
+    body: 'Positions, sizes, wind speeds and dates are as reported to NASA. The brighter half of the globe is where it is daytime right now, worked out from today\u2019s date and time; it stays put when you move the timeline. The surface is NASA\u2019s Blue Marble, a cloud-free mosaic of the Earth in December 2004 (not today\u2019s weather), with NASA\u2019s Milky Way behind it where it really is in the sky.',
     source: 'https://aa.usno.navy.mil/faq/sun_approx',
   },
   cme: {

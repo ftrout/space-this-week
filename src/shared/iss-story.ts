@@ -71,7 +71,7 @@ export function issHeadline(point: OrbitPoint, fmt: IssFormat): string {
 /** The same for the hidden description of the 3D view. */
 export function sceneDescription(point: OrbitPoint, placeName: string, fmt: IssFormat): string {
   return (
-    `A globe of the Earth with day and night as they are at the time on the timeline. ` +
+    `A globe of the Earth, from NASA\u2019s Blue Marble pictures, with day and night as they are at the time on the timeline and the Milky Way where it really is behind it. ` +
     `The space station is ${whereWords(point, fmt)}, ${fmt.km(point.altKm)} up, ${point.sunlit ? 'in sunlight' : 'in Earth\u2019s shadow'}. ` +
     `A bright line shows its path for the next lap and a faint line the lap before; a ring marks how much of the Earth the crew can see, and a marker shows ${placeName}. ` +
     `The same numbers are in the panel, and the times it can be seen from ${placeName} are listed there.`

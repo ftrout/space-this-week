@@ -156,7 +156,7 @@ export function buildEarthTour(
       id: 'photo',
       label: 'The real thing',
       caption:
-        `This is a photograph, not a drawing. NASA\u2019s EPIC camera took it ${agoWords(photo.takenAt, nowMs)} ` +
+        `This is one photograph, clouds and all. NASA\u2019s EPIC camera took it ${agoWords(photo.takenAt, nowMs)} ` +
         `from ${fmt.farDistance(photo.distanceKm)} away, ${timesMoonDistance(photo.distanceKm).text}. ` +
         `From there the whole sunlit side of Earth fits in one frame, and its light takes ${lightTime(photo.distanceKm).seconds.toFixed(1)} seconds to arrive.`,
       focusId: null,
