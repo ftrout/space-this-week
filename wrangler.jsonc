@@ -4,8 +4,8 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
 
-  // Once spacethisweek.live is on Cloudflare, its routes entry goes here: routes: [{ pattern: "spacethisweek.live", custom_domain: true }]
   "workers_dev": true,
+  "routes": [{ "pattern": "spacethisweek.live", "custom_domain": true }],
 
   // The built frontend. Requests for static files are free and never run the
   // Worker; only /api/* does.
