@@ -7,6 +7,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  DataTexture,
   DoubleSide,
   Mesh,
   MeshBasicMaterial,
@@ -170,12 +171,20 @@ export interface Sky {
 }
 
 /**
- * NASA's Milky Way map on a sphere behind the stars. Hidden until the picture
- * has loaded. Unless `alignWithEarth` is called it is placed for looks.
+ * NASA's Milky Way map on a sphere behind the stars. Black, so unseen, until
+ * the picture has loaded. Unless `alignWithEarth` is called it is placed for
+ * looks.
  */
 export function createSky(track: Track, tokens: Tokens): Sky {
+  // A black stand-in from the start, so the shader is built with the scene's
+  // others during start-up. Adding a map later rebuilds it: 400 to 700 ms of
+  // blocked page in Lighthouse.
+  const standIn = track(new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1));
+  standIn.colorSpace = SRGBColorSpace;
+  standIn.needsUpdate = true;
   const material = track(
     new MeshBasicMaterial({
+      map: standIn,
       transparent: true,
       opacity: tokens.number('--scene-sky-opacity'),
       depthWrite: false,
@@ -188,7 +197,6 @@ export function createSky(track: Track, tokens: Tokens): Sky {
   geometry.scale(-1, 1, 1);
   const mesh = new Mesh(geometry, material);
   mesh.renderOrder = -1;
-  mesh.visible = false;
   // Placed for looks: the band crosses the view at a slant.
   mesh.rotation.set(0.5, 2.2, 0.3);
   return {
@@ -203,8 +211,6 @@ export function createSky(track: Track, tokens: Tokens): Sky {
       const map = await loadTexture(MILKY_WAY_PICTURE, track);
       if (!map) return;
       material.map = map;
-      material.needsUpdate = true;
-      mesh.visible = true;
     },
   };
 }
