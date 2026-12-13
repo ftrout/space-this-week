@@ -3,6 +3,7 @@
 import { geomagneticStorm } from './compare.ts';
 import { KP_WINDOW_MS } from './constants.ts';
 import type { CmeData, EarthImpact, Eruption, KpData, KpReading } from './types.ts';
+import { ascending } from './order.ts';
 
 /** NOAA's storm level for a Kp value, 1 to 5, or null below storm level. */
 export const stormLevel = (kp: number): number | null => geomagneticStorm(kp).level || null;
@@ -57,7 +58,7 @@ export const EARTH_IMPACT_LABEL: Record<EarthImpact, string> = {
 export function upcomingArrivals(eruptions: readonly Eruption[], nowMs: number): Eruption[] {
   return eruptions
     .filter((e) => reachesEarth(e) && e.earthArrivalAt && Date.parse(e.earthArrivalAt) > nowMs)
-    .sort((a, b) => a.earthArrivalAt!.localeCompare(b.earthArrivalAt!));
+    .sort((a, b) => ascending(a.earthArrivalAt!, b.earthArrivalAt!));
 }
 
 export type SpaceSuperlative = 'fastest' | 'widest';

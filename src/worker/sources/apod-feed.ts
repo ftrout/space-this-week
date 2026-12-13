@@ -13,6 +13,7 @@ import {
   type Source,
 } from '../../shared/types.ts';
 import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
+import { descending } from '../../shared/order.ts';
 
 export const APOD_SOURCE: Source = {
   name: 'Astronomy Picture of the Day',
@@ -240,5 +241,5 @@ export function normalizeApodFeed(xml: unknown): ApodData {
   if (bad / items.length > MAX_BAD_ROW_SHARE || byDate.size === 0) {
     throw new UpstreamShapeError(`APOD feed: ${bad} of ${items.length} items were unreadable`);
   }
-  return { entries: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)) };
+  return { entries: [...byDate.values()].sort((a, b) => descending(a.date, b.date)) };
 }

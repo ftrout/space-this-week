@@ -10,6 +10,7 @@ import {
 } from '../../shared/types.ts';
 import { plainText } from './eonet.ts';
 import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
+import { ascending, descending } from '../../shared/order.ts';
 
 export const DONKI_SOURCE: Source = {
   name: 'DONKI, the Space Weather Database Of Notifications, Knowledge, Information',
@@ -81,7 +82,7 @@ function toEruption(raw: unknown): Eruption | null {
   const analysis = analyses.find((a) => a.isMostAccurate) ?? analyses.at(-1) ?? null;
   const run =
     readable(analysis?.enlilList, ModelRunSchema).sort((a, b) =>
-      b.modelCompletionTime.localeCompare(a.modelCompletionTime),
+      descending(a.modelCompletionTime, b.modelCompletionTime),
     )[0] ?? null;
 
   const arrival = run?.estimatedShockArrivalTime ?? null;
@@ -121,7 +122,7 @@ function toEruption(raw: unknown): Eruption | null {
     modelledAt: run?.modelCompletionTime ?? null,
     reaches: readable(run?.impactList, ImpactSchema)
       .map((i) => ({ place: i.location, arrivalAt: i.arrivalTime, glancing: !!i.isGlancingBlow }))
-      .sort((a, b) => a.arrivalAt.localeCompare(b.arrivalAt)),
+      .sort((a, b) => ascending(a.arrivalAt, b.arrivalAt)),
   };
 }
 
@@ -149,7 +150,7 @@ export function normalizeDonkiCme(
   // DONKI can list one event twice while a record is being revised.
   const byId = new Map(eruptions.map((e) => [e.id, e]));
   const sorted = [...byId.values()].sort(
-    (a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id),
+    (a, b) => ascending(a.startAt, b.startAt) || ascending(a.id, b.id),
   );
   return CmeDataSchema.parse({ ...window, eruptions: sorted });
 }

@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import type { Source } from '../../shared/types.ts';
 import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
+import { ascending } from '../../shared/order.ts';
 
 export const EPIC_SOURCE: Source = {
   name: 'EPIC, the Earth Polychromatic Imaging Camera on DSCOVR',
@@ -62,7 +63,7 @@ export function normalizeEpicList(raw: unknown): EpicListing[] {
   if (bad / list.data.length > MAX_BAD_ROW_SHARE) {
     throw new UpstreamShapeError(`EPIC: ${bad} of ${list.data.length} entries were unreadable`);
   }
-  return listings.sort((a, b) => a.takenAt.localeCompare(b.takenAt));
+  return listings.sort((a, b) => ascending(a.takenAt, b.takenAt));
 }
 
 /** True when the bytes start like a JPEG file. Anything else is not stored. */

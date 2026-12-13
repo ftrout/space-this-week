@@ -3,6 +3,7 @@ import { stormClass } from './compare.ts';
 import { MS_PER_DAY } from './constants.ts';
 import { interpolate } from './geo.ts';
 import type { EarthEvent, EarthEventsData, EventCategory } from './types.ts';
+import { descending } from './order.ts';
 
 /**
  * Where the browser loads a stored photo from. It lives here, not beside the
@@ -149,7 +150,7 @@ export function sortEvents(events: readonly EarthEvent[]): EarthEvent[] {
     (a, b) =>
       CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
       (magnitudeOf(b) ?? -1) - (magnitudeOf(a) ?? -1) ||
-      b.updatedAt.localeCompare(a.updatedAt),
+      descending(a.updatedAt, b.updatedAt),
   );
 }
 

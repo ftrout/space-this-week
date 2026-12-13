@@ -11,6 +11,7 @@ import {
   type Source,
 } from '../../shared/types.ts';
 import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
+import { ascending } from '../../shared/order.ts';
 
 export const SWPC_SOURCE: Source = {
   name: 'Planetary K index and 3-day forecast',
@@ -133,7 +134,7 @@ export function normalizeKp(input: KpInput): KpData {
   const from = new Date(Date.parse(lastMeasured) - DAYS_KEPT * MS_PER_DAY).toISOString();
   const readings = [...byTime.values()]
     .filter((r) => r.at > from)
-    .sort((a, b) => a.at.localeCompare(b.at));
+    .sort((a, b) => ascending(a.at, b.at));
   // A measurement can never be for a window that has not started yet.
   if (Date.parse(lastMeasured) > now.getTime() + KP_WINDOW_MS) {
     throw new UpstreamShapeError('NOAA Kp: measured values are dated in the future');

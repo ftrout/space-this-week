@@ -17,6 +17,7 @@ import {
   type Source,
 } from '../../shared/types.ts';
 import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
+import { ascending } from '../../shared/order.ts';
 
 export const CAD_SOURCE: Source = {
   name: 'JPL Small-Body Database, Close Approach Data',
@@ -176,7 +177,7 @@ export function normalizeCad(input: NormalizeCadInput): AsteroidsData {
     throw new UpstreamShapeError(`close approaches: ${bad} of ${rows.length} rows were unreadable`);
   }
 
-  flybys.sort((a, b) => a.approachAt.localeCompare(b.approachAt));
+  flybys.sort((a, b) => ascending(a.approachAt, b.approachAt));
   // Final gate: nothing leaves this function unless it matches the contract.
   return AsteroidsDataSchema.parse({
     windowStart: input.windowStart,

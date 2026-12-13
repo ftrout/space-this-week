@@ -52,6 +52,7 @@ import { UpstreamShapeError } from './sources/errors.ts';
 import { normalizeSentry, SENTRY_SOURCE } from './sources/sentry.ts';
 import { normalizeKp, SWPC_SOURCE } from './sources/swpc.ts';
 import { fetchBytes, fetchJson, fetchText } from './upstream.ts';
+import { ascending } from '../shared/order.ts';
 
 /** Data is called stale after two missed refreshes, plus some slack. */
 const staleAfter = (job: JobName, now: Date): string =>
@@ -196,7 +197,7 @@ export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
     throw new UpstreamShapeError(`EPIC: none of ${wanted.length} new photos could be copied`);
   }
 
-  const all = [...held.values(), ...added].sort((a, b) => a.takenAt.localeCompare(b.takenAt));
+  const all = [...held.values(), ...added].sort((a, b) => ascending(a.takenAt, b.takenAt));
   const photos = all.slice(-PHOTOS_KEPT);
   const envelope = EarthPhotosEnvelopeSchema.parse({
     schemaVersion: 1,

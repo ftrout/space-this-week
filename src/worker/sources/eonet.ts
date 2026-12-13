@@ -12,6 +12,7 @@ import {
   type TrackPoint,
 } from '../../shared/types.ts';
 import { MAX_BAD_ROW_SHARE, UpstreamShapeError } from './errors.ts';
+import { ascending, descending } from '../../shared/order.ts';
 
 export const EONET_SOURCE: Source = {
   name: 'EONET, the Earth Observatory Natural Event Tracker',
@@ -139,7 +140,7 @@ function toEvent(raw: unknown): EarthEvent | 'skip' | 'bad' {
   const points = e.geometry
     .map((g) => PointSchema.safeParse(g))
     .flatMap((r) => (r.success ? [r.data] : []))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => ascending(a.date, b.date));
   const first = points[0];
   const last = points.at(-1);
   if (!first || !last) return 'bad';
@@ -202,6 +203,6 @@ export function normalizeEonet(
   if (events.length === 0) {
     throw new UpstreamShapeError('EONET: no events we can show, refusing to replace good data');
   }
-  events.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  events.sort((a, b) => descending(a.updatedAt, b.updatedAt) || ascending(a.id, b.id));
   return EarthEventsDataSchema.parse({ ...window, events });
 }
