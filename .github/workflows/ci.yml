@@ -117,21 +117,36 @@ jobs:
           if [ "$url" != "$expected" ]; then
             echo "::warning::Wrangler printed ${url}; the Worker name plus the account workers.dev subdomain is ${expected}."
           fi
+          echo "Custom domain: https://spacethisweek.live"
+          # budget is seconds. A new custom domain can take a few minutes to get its certificate.
           smoke() {
-            local path="$1"
-            local attempt=1
-            local code="000"
-            while [ "$attempt" -le 12 ]; do
-              code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 "${url}${path}" || true)"
-              echo "GET ${url}${path} -> ${code} (attempt ${attempt})"
-              if [ "$code" = "200" ]; then
+            local base="$1"
+            local budget="$2"
+            shift 2
+            local start now elapsed attempt code path pending
+            start="$(date +%s)"
+            attempt=1
+            while true; do
+              pending=0
+              for path in "$@"; do
+                code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 "${base}${path}" || true)"
+                echo "GET ${base}${path} -> ${code} (attempt ${attempt})"
+                if [ "$code" != "200" ]; then
+                  pending=1
+                fi
+              done
+              if [ "$pending" -eq 0 ]; then
                 return 0
+              fi
+              now="$(date +%s)"
+              elapsed=$((now - start))
+              if [ "$elapsed" -ge "$budget" ]; then
+                echo "::error::Smoke check failed for ${base} after ${elapsed}s (last status ${code})."
+                return 1
               fi
               attempt=$((attempt + 1))
               sleep 10
             done
-            echo "::error::Smoke check failed: GET ${url}${path} last status ${code}."
-            return 1
           }
-          smoke "/"
-          smoke "/api/summary"
+          smoke "$url" 120 "/" "/api/summary"
+          smoke "https://spacethisweek.live" 300 "/" "/api/summary"
