@@ -101,9 +101,9 @@ describe('the recorded feed', () => {
     });
     // The photographer's e-mail link is dropped; the society's web link is kept.
     expect(latest.credit).toEqual([
-      { text: 'Mikiya Sato ( ' },
+      { text: 'Mikiya Sato (' },
       { text: 'Nippon Meteor Society', href: 'http://www.nms.gr.jp/en/' },
-      { text: ' )' },
+      { text: ')' },
     ]);
     expect(latest.explanation[0]).toEqual({ text: 'Based on its well-measured orbit, ' });
     expect(latest.explanation[1]).toEqual({
@@ -328,6 +328,18 @@ describe('text helpers', () => {
       htmlToRichText('<a href="https://a.test/">x</a><a href="https://a.test/">y</a>'),
     ).toEqual([{ text: 'xy', href: 'https://a.test/' }]);
     expect(htmlToRichText('<p></p> <br>')).toEqual([]);
+    // As NASA sends credits: no space just inside the brackets, links kept.
+    expect(
+      htmlToRichText(
+        '<a href="https://a.test/">Mikiya Sato</a> ( <a href="https://b.test/">NMS</a> )',
+      ),
+    ).toEqual([
+      { text: 'Mikiya Sato', href: 'https://a.test/' },
+      { text: ' (' },
+      { text: 'NMS', href: 'https://b.test/' },
+      { text: ')' },
+    ]);
+    expect(htmlToRichText('a [ b ] c')).toEqual([{ text: 'a [b] c' }]);
   });
 
   it('takes whole opening sentences, about a tweet long', () => {

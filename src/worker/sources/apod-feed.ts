@@ -97,11 +97,18 @@ export function htmlToRichText(html: string): RichText {
   }
   push(html.slice(at));
 
-  // Tidy: no doubled spaces across runs, nothing blank at either end.
+  // Tidy: no doubled spaces across runs, none just inside brackets (credits
+  // come as "Mikiya Sato ( Nippon Meteor Society )"), nothing blank at either end.
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i]!;
-    run.text = run.text.replace(/ {2,}/g, ' ');
-    if (i > 0 && runs[i - 1]!.text.endsWith(' ')) run.text = run.text.replace(/^ /, '');
+    run.text = run.text
+      .replace(/ {2,}/g, ' ')
+      .replace(/([([]) /g, '$1')
+      .replace(/ ([)\]])/g, '$1');
+    const before = runs[i - 1];
+    if (before && (before.text.endsWith(' ') || /[([]$/.test(before.text)))
+      run.text = run.text.replace(/^ /, '');
+    if (before && /^[)\]]/.test(run.text)) before.text = before.text.replace(/ $/, '');
   }
   if (runs[0]) runs[0].text = runs[0].text.replace(/^ /, '');
   const last = runs.at(-1);
