@@ -504,6 +504,9 @@ describe('guided tour', () => {
       buildSpaceTour({ kp, cme: quiet, placeName: 'New York', outlook }, fmt, NOW),
       buildSpaceTour({ kp, cme: null, placeName: 'New York', outlook }, fmt, NOW),
       buildSpaceTour({ kp: null, cme, placeName: 'New York', outlook: null }, fmt, NOW),
+      // Part of the data, in a quiet week: facts that need no data fill in.
+      buildSpaceTour({ kp: null, cme: quiet, placeName: 'New York', outlook: null }, fmt, NOW),
+      buildSpaceTour({ kp, cme: null, placeName: 'New York', outlook: null }, fmt, NOW),
     ];
     for (const stops of cases) {
       expect(stops.length).toBeGreaterThanOrEqual(4);
@@ -515,6 +518,12 @@ describe('guided tour', () => {
       'None of them is expected to reach Earth',
     );
     expect(cases[2]![0]!.caption).toContain('No eruptions have left the Sun');
+    expect(cases[5]!.map((s) => s.id)).toEqual(['overview', 'light', 'scale', 'handoff']);
+    expect(cases[5]![1]!.caption).toBe(
+      'Light from the Sun reaches Earth in 8 minutes. A cloud leaving the Sun at 1000 km/s would take about 1.5 days to cross the same gap.',
+    );
+    expect(cases[5]![2]!.caption).toContain('about 11,700 Earths side by side');
+    expect(cases[6]!.map((s) => s.id)).toEqual(['kp-now', 'kp-peak', 'kp-scale', 'handoff']);
     expect(
       buildSpaceTour({ kp: null, cme: null, placeName: 'x', outlook: null }, fmt, NOW),
     ).toEqual([]);

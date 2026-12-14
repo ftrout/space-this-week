@@ -10,6 +10,7 @@ import {
 } from './aurora.ts';
 import {
   cmeWidthAtEarth,
+  earthsInARow,
   lightTime,
   plainDuration,
   sunToEarthTime,
@@ -183,6 +184,42 @@ export function buildSpaceTour(
   }
 
   if (stops.length === 0) return [];
+  // When only part of the data has arrived (or the week was quiet), facts
+  // that need no data make up the numbers: a tour has at least 4 stops.
+  const fillers: TourStop[] = [];
+  if (cme) {
+    fillers.push(
+      {
+        id: 'light',
+        label: 'Sun to Earth',
+        caption: `Light from the Sun reaches Earth in ${Math.round(lightTime(AU_KM).seconds / 60)} minutes. A cloud leaving the Sun at ${fmt.speed(1000)} would take ${sunToEarthTime(1000).text} to cross the same gap.`,
+        focusId: null,
+        timeMs: nowMs,
+        view: 'sun',
+      },
+      {
+        id: 'scale',
+        label: 'Not to scale',
+        caption: `The Sun and Earth are drawn far larger than life so you can see them. It would take about ${(Math.round(earthsInARow(AU_KM) / 100) * 100).toLocaleString('en-US')} Earths side by side to reach the Sun.`,
+        focusId: null,
+        timeMs: nowMs,
+        view: 'sun',
+      },
+    );
+  }
+  if (kp) {
+    fillers.push({
+      id: 'kp-scale',
+      label: 'The Kp index',
+      caption:
+        'Kp says how strongly Earth\u2019s magnetic field is being shaken, on a scale of 0 to 9, for each 3 hours. The higher it goes, the farther from the poles an aurora can be seen. A geomagnetic storm starts at Kp 5.',
+      focusId: null,
+      timeMs: null,
+      view: 'aurora',
+    });
+  }
+  for (const filler of fillers) if (stops.length < 3) stops.push(filler);
+
   stops.push({
     id: 'handoff',
     label: 'Your turn',
