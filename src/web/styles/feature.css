@@ -27,6 +27,11 @@
   pointer-events: none;
   text-shadow: 0 0 var(--halo-lg) var(--color-bg);
 }
+/* Taps go through the headline to the scene, but a link in it must work (the
+   picture page links to NASA when its own copy has not arrived). */
+.hero a {
+  pointer-events: auto;
+}
 .hero__headline {
   font-size: var(--text-headline);
   max-width: var(--hero-max);

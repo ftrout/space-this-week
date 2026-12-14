@@ -154,5 +154,8 @@ test('unknown addresses get a friendly 404 page', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('Nothing at this address');
-  await expect(page.getByRole('link', { name: 'See what’s happening this week' })).toBeVisible();
+  await expect(page.locator('.masthead nav a')).toHaveCount(5);
+  // The intro lets taps through to the scene; its own link must still work.
+  await page.getByRole('link', { name: 'See what’s happening this week' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
