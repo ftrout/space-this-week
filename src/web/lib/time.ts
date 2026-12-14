@@ -125,10 +125,14 @@ export function zonedClock(zone: string | null): ZonedClock {
   };
   const clock = make(undefined, { hour: 'numeric', minute: '2-digit' });
   const longDay = make(undefined, { weekday: 'long' });
-  // en-CA writes a date as 2026-12-13, which can be compared as a day.
-  const calendar = make('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
-  const dayIndex = (ms: number): number =>
-    Math.round(Date.parse(`${calendar.format(ms)}T00:00:00Z`) / 86_400_000);
+  // The calendar date in the zone, read field by field (not from a locale's
+  // written form, which browsers may change), as a count of days.
+  const calendar = make('en-US', { year: 'numeric', month: 'numeric', day: 'numeric' });
+  const dayIndex = (ms: number): number => {
+    const part = (type: Intl.DateTimeFormatPartTypes): number =>
+      Number(calendar.formatToParts(ms).find((p) => p.type === type)!.value);
+    return Math.round(Date.UTC(part('year'), part('month') - 1, part('day')) / 86_400_000);
+  };
   return {
     time: (ms) => clock.format(ms),
     dayWord(ms, nowMs) {

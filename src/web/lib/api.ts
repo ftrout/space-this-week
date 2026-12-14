@@ -16,11 +16,18 @@ export interface Loaded<T> {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(path, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  return (await res.json()) as T;
+  // Not AbortSignal.timeout: Safari has it only from version 16.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(path, {
+      headers: { accept: 'application/json' },
+      signal: abort.signal,
+    });
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

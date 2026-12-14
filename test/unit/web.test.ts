@@ -9,6 +9,7 @@ import {
   type Ring,
   type Topology,
 } from '../../src/web/lib/topo.ts';
+import { zonedClock } from '../../src/web/lib/time.ts';
 import { fixtureAsteroids } from './fixtures.ts';
 
 describe('browser bundle', () => {
@@ -108,6 +109,20 @@ describe('splitAtMapEdge', () => {
       expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(10);
     }
     expect(pieces.flat()).toHaveLength(ring.length);
+  });
+});
+
+describe('zonedClock', () => {
+  const now = Date.parse('2026-12-12T20:00:00Z'); // Saturday afternoon in New York
+  it('names days by the calendar of the place, not of the device', () => {
+    const newYork = zonedClock('America/New_York');
+    expect(newYork.dayWord(Date.parse('2026-12-13T03:00:00Z'), now)).toBe('today');
+    expect(newYork.dayWord(Date.parse('2026-12-13T15:00:00Z'), now)).toBe('tomorrow');
+    expect(newYork.dayWord(Date.parse('2026-12-14T15:00:00Z'), now)).toBe('Monday');
+    // Already Sunday morning in Auckland.
+    const auckland = zonedClock('Pacific/Auckland');
+    expect(auckland.dayWord(Date.parse('2026-12-13T09:00:00Z'), now)).toBe('today');
+    expect(auckland.dayWord(Date.parse('2026-12-13T12:00:00Z'), now)).toBe('tomorrow');
   });
 });
 
