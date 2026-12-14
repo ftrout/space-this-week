@@ -179,6 +179,33 @@ describe('space weather summary and routes', () => {
     expect(summary.earth?.headline).toBe('kept');
   });
 
+  it('leaves out a stored half that has gone stale instead of passing it off as new', async () => {
+    const { env, store } = fakeEnv();
+    // The eruptions arrive once, then DONKI refuses every call (DEMO_KEY, HTTP 429).
+    await runScheduled(env, fakeDeps(good, SPACE_NOW).deps, CME_SLOT, CRON);
+    clearMemo();
+    const cme = CmeEnvelopeSchema.parse(JSON.parse(store.get(KV_KEYS.spaceWeatherCme)!));
+    expect(Date.parse(cme.staleAfter)).toBeLessThan(Date.parse('2026-12-16T19:10:00Z'));
+
+    const days = '2026-12-16T19:10:00.000Z';
+    expect(
+      await runScheduled(env, fakeDeps(good, days).deps, Date.parse(days), CRON),
+    ).toMatchObject({ job: 'kp', ok: true });
+    const summary = summaryIn(store).spaceWeather!;
+    expect(summary.headline).not.toContain('eruption');
+    expect(summary.headline).toMatch(/^Earth\u2019s magnetic field is /);
+    expect(summary.fetchedAt).toBe(days);
+
+    // While both halves are fresh, the sentence still carries both.
+    clearMemo();
+    const cmeSlot = Date.parse('2026-12-16T19:20:00Z');
+    expect(await runScheduled(env, fakeDeps(good, days).deps, cmeSlot, CRON)).toMatchObject({
+      job: 'cme',
+      ok: true,
+    });
+    expect(summaryIn(store).spaceWeather!.headline).toContain('eruption');
+  });
+
   it('serves both from KV, and says so calmly when there is nothing yet', async () => {
     const { env, ops } = fakeEnv();
     for (const path of ['/api/space-weather/kp', '/api/space-weather/eruptions']) {

@@ -214,9 +214,16 @@ export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
   return `${added.length} new photos, ${photos.length} held`;
 }
 
+/** A stored envelope's data, or null once it has passed its `staleAfter`. */
+function unlessStale<T>(envelope: Envelope<T> | null, now: Date): T | null {
+  return envelope && Date.parse(envelope.staleAfter) > now.getTime() ? envelope.data : null;
+}
+
 /**
  * The space weather card on the home page is one sentence from two sources.
  * Whichever job has just run rewrites it, with the other half read from KV.
+ * The card carries the fresh half's dates, so a stored half that has gone
+ * stale is left out rather than passed off as new.
  */
 async function writeSpaceWeatherSummary(
   env: Env,
@@ -256,7 +263,7 @@ export async function refreshKp(env: Env, deps: Deps): Promise<string> {
     data,
   });
   await writeJson(env, KV_KEYS.spaceWeatherKp, envelope);
-  await writeSpaceWeatherSummary(env, now, data, cme?.data ?? null, envelope);
+  await writeSpaceWeatherSummary(env, now, data, unlessStale(cme, now), envelope);
   const predicted = data.readings.filter((r) => r.kind === 'predicted').length;
   return `${data.readings.length - predicted} measured, ${predicted} forecast`;
 }
@@ -286,7 +293,7 @@ export async function refreshCme(env: Env, deps: Deps): Promise<string> {
   });
   await writeJson(env, KV_KEYS.spaceWeatherCme, envelope);
   const kp = await readJson<Envelope<KpData>>(env, KV_KEYS.spaceWeatherKp, now.getTime());
-  await writeSpaceWeatherSummary(env, now, kp?.data ?? null, data, envelope);
+  await writeSpaceWeatherSummary(env, now, unlessStale(kp, now), data, envelope);
   return `${data.eruptions.length} eruptions`;
 }
 
