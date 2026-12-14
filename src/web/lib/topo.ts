@@ -50,6 +50,28 @@ export function decodeRings(topology: Topology, objectName: string): Ring[] {
 }
 
 /**
+ * Land shapes for a filled flat map: as `splitAtMapEdge`, except that a ring
+ * that goes right round a pole (Antarctica) is closed along the top or bottom
+ * edge of the map, through the pole. Closed straight across, it left out
+ * the land round the pole and drew a line from one side of the map to the other.
+ */
+export function landOnMap(ring: Ring): Ring[] {
+  let turn = 0;
+  ring.forEach(([lon], i) => {
+    const step = ring[(i + 1) % ring.length]![0] - lon;
+    turn += step > 180 ? step - 360 : step < -180 ? step + 360 : step;
+  });
+  const pieces = splitAtMapEdge(ring);
+  if (Math.abs(turn) < 180 || pieces.length !== 1) return pieces;
+  const piece = pieces[0]!;
+  const first = piece[0]!;
+  const last = piece.at(-1)!;
+  const edge = last[0] < 0 ? -180 : 180;
+  const pole = ring.reduce((sum, [, lat]) => sum + lat, 0) < 0 ? -90 : 90;
+  return [[...piece, [edge, last[1]], [edge, pole], [-edge, pole], [-edge, first[1]]]];
+}
+
+/**
  * Cut a ring where it steps from one side of the map to the other (Fiji and
  * the far east of Russia straddle 180 degrees), so no line is drawn straight
  * across the world between the two halves.

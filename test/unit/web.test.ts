@@ -2,7 +2,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sortFlybys } from '../../src/web/asteroids/list.ts';
-import { decodeRings, splitAtMapEdge, type Ring, type Topology } from '../../src/web/lib/topo.ts';
+import {
+  decodeRings,
+  landOnMap,
+  splitAtMapEdge,
+  type Ring,
+  type Topology,
+} from '../../src/web/lib/topo.ts';
 import { fixtureAsteroids } from './fixtures.ts';
 
 describe('browser bundle', () => {
@@ -102,6 +108,29 @@ describe('splitAtMapEdge', () => {
       expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(10);
     }
     expect(pieces.flat()).toHaveLength(ring.length);
+  });
+});
+
+describe('landOnMap', () => {
+  it('closes land that goes right round the south pole along the bottom of the map', () => {
+    // A coast all the way round, as Antarctica is stored: west to east.
+    const ring: Ring = [
+      [-180, -70],
+      [-90, -72],
+      [0, -69],
+      [90, -66],
+      [178, -71],
+    ];
+    expect(landOnMap(ring)).toEqual([[...ring, [180, -71], [180, -90], [-180, -90], [-180, -70]]]);
+  });
+
+  it('treats other land as splitAtMapEdge does', () => {
+    const island: Ring = [
+      [178, -16],
+      [-178, -17],
+      [178, -18],
+    ];
+    expect(landOnMap(island)).toEqual(splitAtMapEdge(island));
   });
 });
 
