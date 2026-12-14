@@ -62,5 +62,9 @@ describe('units', () => {
     expect(quantityText(formatArea(4.4, 'imperial'))).toBe('1,090 acres');
     expect(quantityText(formatArea(30, 'imperial'))).toBe('12 sq mi');
     expect(quantityText(formatArea(2401, 'imperial'))).toBe('927 sq mi');
+    // A small planned burn is never "0".
+    expect(quantityText(formatArea(0.004, 'metric'))).toBe('0.004 km\u00b2');
+    expect(quantityText(formatArea(0.0016, 'imperial'))).toBe('0.395 acres');
+    expect(quantityText(formatArea(0.5, 'metric'))).toBe('0.5 km\u00b2');
   });
 });

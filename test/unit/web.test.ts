@@ -9,7 +9,7 @@ import {
   type Ring,
   type Topology,
 } from '../../src/web/lib/topo.ts';
-import { zonedClock } from '../../src/web/lib/time.ts';
+import { relativeTime, zonedClock } from '../../src/web/lib/time.ts';
 import { fixtureAsteroids } from './fixtures.ts';
 
 describe('browser bundle', () => {
@@ -109,6 +109,17 @@ describe('splitAtMapEdge', () => {
       expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(10);
     }
     expect(pieces.flat()).toHaveLength(ring.length);
+  });
+});
+
+describe('relativeTime', () => {
+  const now = Date.parse('2026-12-12T20:00:00Z');
+  const hours = (h: number): number => now + h * 3_600_000;
+  it('switches from hours to days at 36 hours, the same way both ways', () => {
+    expect(relativeTime(hours(-35), now)).toBe('35 hours ago');
+    expect(relativeTime(hours(-36), now)).toBe('2 days ago');
+    expect(relativeTime(hours(36), now)).toBe('in 2 days');
+    expect(relativeTime(hours(-80), now)).toBe('3 days ago');
   });
 });
 

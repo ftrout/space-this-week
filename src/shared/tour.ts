@@ -119,7 +119,11 @@ export function buildAsteroidTour(data: AsteroidsData, fmt: TourFormat): TourSto
   );
   if (nearest) {
     const count =
-      hazardous.length === 1 ? 'One of them carries' : `${hazardous.length} of them carry`;
+      n === 1
+        ? 'It carries'
+        : hazardous.length === 1
+          ? 'One of them carries'
+          : `${hazardous.length} of them carry`;
     stops.push({
       id: 'hazardous',
       label: 'Potentially hazardous',
@@ -139,14 +143,16 @@ export function buildAsteroidTour(data: AsteroidsData, fmt: TourFormat): TourSto
     });
   }
 
-  // Provisional designations start with the discovery year: "2026 XT4".
+  // Provisional designations start with the discovery year: "2026 XT4". The
+  // window starts on the day of the fetch, so no designation is newer. The
+  // year is named, as "this year" would be wrong when read after New Year.
   const year = data.windowStart.slice(0, 4);
   const fresh = flybys.filter((f) => f.id.startsWith(`${year} `)).length;
   if (fresh >= 2) {
     stops.push({
       id: 'new',
       label: 'New discoveries',
-      caption: `${fresh} of these ${n} were unknown before this year. Survey telescopes now find thousands of new near-Earth asteroids every year.`,
+      caption: `${fresh} of these ${n} were first found in ${year}. Survey telescopes now find thousands of new near-Earth asteroids every year.`,
       focusId: null,
       timeMs: null,
     });

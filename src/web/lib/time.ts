@@ -56,7 +56,9 @@ export function relativeTime(target: When, nowMs: number): string {
   const abs = Math.abs(minutes);
   if (abs < 60) return relative.format(Math.round(minutes), 'minute');
   if (abs < 36 * 60) return relative.format(Math.round(minutes / 60), 'hour');
-  return relative.format(Math.round(minutes / 1440), 'day');
+  // 36 hours or more is "2 days", never "yesterday" (Math.round(-1.5) is -1).
+  const days = Math.max(2, Math.round(abs / 1440));
+  return relative.format(Math.sign(minutes) * days, 'day');
 }
 
 /** JPL's 3-sigma time uncertainty in words: "8 minutes", "1 h 20 min", "3 days". */

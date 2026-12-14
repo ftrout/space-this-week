@@ -134,7 +134,7 @@ describe('buildAsteroidTour', () => {
     expect(get('hazardous').caption).toMatch(
       /^6 of them carry the label \u201cpotentially hazardous\u201d\. It describes size and orbit, not this week: the nearest, .+, stays \d+ Moon distances away\.$/,
     );
-    expect(get('new').caption).toMatch(/^21 of these 73 were unknown before this year\./);
+    expect(get('new').caption).toMatch(/^21 of these 73 were first found in 2026\./);
   });
 
   it('stays calm', () => {
@@ -149,6 +149,15 @@ describe('buildAsteroidTour', () => {
     expect(one[0]?.caption).toMatch(/^1 asteroid passes Earth in the next 7 days\. It misses\./);
     expect(one[1]?.caption).toMatch(/times around the Earth\.$/);
     expect(one[2]?.caption).toMatch(/^None of this week/);
+
+    // A week of one flyby that is on the hazardous list: "it", not "one of them".
+    const lone = buildAsteroidTour(
+      { ...WINDOW, flybys: [{ ...byId('2010 VQ'), hazardous: true }] },
+      fmt,
+    );
+    expect(lone.find((s) => s.id === 'hazardous')?.caption).toMatch(
+      /^It carries the label \u201cpotentially hazardous\u201d\. .* it stays /,
+    );
   });
 
   it('does not promise a miss it cannot back up', () => {
