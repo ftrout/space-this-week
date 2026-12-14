@@ -55,6 +55,8 @@ export function createTimeline(initial: TimelineMode): Timeline {
   const group = byId('scrub').closest<HTMLElement>('.timeline')!;
   const scrub = byId<HTMLInputElement>('scrub');
   const play = byId<HTMLButtonElement>('play');
+  // The slider's value text already says the time; the readout is marked
+  // aria-live="off" in the page so playing does not announce every frame.
   const clock = byId('clock');
   const jump = byId<HTMLButtonElement>('now');
   const ticks = byId('timeline-days');
@@ -90,8 +92,9 @@ export function createTimeline(initial: TimelineMode): Timeline {
   function setPlaying(on: boolean): void {
     if (on === playing) return;
     playing = on;
+    // A toggle button: its name stays "Play the week" and pressed says it is
+    // playing ("Pause, pressed" read as nonsense).
     play.setAttribute('aria-pressed', String(on));
-    play.setAttribute('aria-label', on ? 'Pause' : o.playLabel);
     cancelAnimationFrame(raf);
     if (on) {
       if (value >= o.max) set(o.min, true);

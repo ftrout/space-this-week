@@ -72,6 +72,18 @@ test('the tour follows a change of units in place, and keeps focus on its button
   await expect(next).toBeFocused();
 });
 
+test('the play button is a toggle with one name, and the readout is not read out each frame', async ({
+  page,
+}) => {
+  await open(page, '/asteroids');
+  await expect(page.locator('#clock')).toHaveAttribute('aria-live', 'off');
+  const play = page.getByRole('button', { name: 'Play the week' });
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('does not start the tour or any motion when reduced motion is requested', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '/asteroids', { tourSeen: false });
