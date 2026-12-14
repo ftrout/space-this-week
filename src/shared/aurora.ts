@@ -245,7 +245,7 @@ export function auroraReason(o: AuroraOutlook, placeName: string, fmt: AuroraFor
     return 'NOAA\u2019s forecast does not reach tonight\u2019s dark hours yet. Check back in an hour or two.';
   }
   const kp = formatKp(o.peak.kp);
-  const peak = `The highest Kp expected in tonight\u2019s dark hours is ${kp} (${fmt.window(Date.parse(o.peak.at))}).`;
+  const peak = `The highest Kp expected in tonight\u2019s dark hours is ${kp}, from ${fmt.window(Date.parse(o.peak.at))}.`;
   if (o.level === 'good') {
     return `${peak} At that level the aurora zone reaches as far as ${placeName}.`;
   }

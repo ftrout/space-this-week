@@ -39,7 +39,7 @@ test('loads with a real headline, a rendered scene, an aurora answer and no cons
   await expect(page.locator('#aurora-eyebrow')).toHaveText('Aurora chance tonight · New York');
   await expect(page.locator('#aurora-title')).toHaveText('Unlikely');
   await expect(page.locator('#aurora-reason')).toHaveText(
-    'The highest Kp expected in tonight’s dark hours is 2.7 (4 AM to 7 AM). From New York you would need about Kp 7 or more.',
+    'The highest Kp expected in tonight’s dark hours is 2.7, from 4 AM to 7 AM. From New York you would need about Kp 7 or more.',
   );
   await expect(page.locator('#aurora-facts')).toContainText('Magnetic latitude 48.5° N');
   await expect(page.locator('#aurora-facts')).toContainText('Possible from Kp 7');
@@ -174,7 +174,7 @@ test('the place can be typed, is remembered on the device, and can go back to th
   await expect(page.locator('#aurora-title')).toHaveText('Good chance');
   // Hours are given in that place's own time when it is in another zone.
   await expect(page.locator('#aurora-reason')).toHaveText(
-    'The highest Kp expected in tonight’s dark hours is 1.7 (6 PM to 9 PM, Reykjavík time). At that level the aurora zone reaches as far as Reykjavík.',
+    'The highest Kp expected in tonight’s dark hours is 1.7, from 6 PM to 9 PM, Reykjavík time. At that level the aurora zone reaches as far as Reykjavík.',
   );
   await expect(page.locator('#status')).toHaveText(
     'Place set to Reykjavík. Aurora chance tonight: Good chance.',

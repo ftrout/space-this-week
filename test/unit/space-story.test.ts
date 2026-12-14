@@ -71,7 +71,7 @@ const fmt: SpaceTourFormat & AuroraFormat = {
   day: (iso) => `day ${iso.slice(0, 10)}`,
   weekday: (iso) => `weekday ${iso.slice(0, 10)}`,
   distance: (km) => `about ${Math.round(km)} km`,
-  window: (ms) => `from ${new Date(ms).toISOString().slice(11, 16)}`,
+  window: (ms) => `${new Date(ms).toISOString().slice(11, 16)}`,
 };
 
 describe('magnetic latitude', () => {
@@ -182,7 +182,7 @@ describe('tonight', () => {
     expect(o.peak).toMatchObject({ at: '2026-12-13T09:00:00.000Z', kind: 'predicted' });
     expect(o.magLatDeg).toBeCloseTo(48.5, 1);
     expect(auroraReason(o, 'New York', fmt)).toBe(
-      'The highest Kp expected in tonight\u2019s dark hours is 2.7 (from 09:00). From New York you would need about Kp 7 or more.',
+      'The highest Kp expected in tonight\u2019s dark hours is 2.7, from 09:00. From New York you would need about Kp 7 or more.',
     );
   });
 
@@ -203,7 +203,7 @@ describe('tonight', () => {
     const o = auroraOutlook(place('Europe/Oslo'), stormy, NOW);
     expect(o.level).toBe('possible');
     expect(auroraReason(o, 'Oslo', fmt)).toMatch(
-      /^The highest Kp expected in tonight\u2019s dark hours is 3 \(from \d\d:00\)\. That puts the edge of the aurora zone about \d+ km to the north of Oslo: near enough to show low on the northern horizon/,
+      /^The highest Kp expected in tonight\u2019s dark hours is 3, from \d\d:00\. That puts the edge of the aurora zone about \d+ km to the north of Oslo: near enough to show low on the northern horizon/,
     );
   });
 
