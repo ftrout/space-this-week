@@ -362,6 +362,23 @@ test('the Kp chart has a text alternative: a table of the same numbers', async (
   );
 });
 
+test('without WebGL, a map still loading never covers the Sun diagram asked for after it', async ({
+  page,
+}) => {
+  // Hold back the land outlines, so the aurora map is still loading.
+  await page.route('**/assets/flat-land-*.js', async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await openPage(page, '/space-weather?no3d');
+  const picture = page.locator('#scene-fallback svg');
+  await expect(picture).toHaveAttribute('aria-label', /Diagram from above/);
+  await page.getByText('Aurora tonight', { exact: true }).click();
+  await page.getByText('Sun to Earth', { exact: true }).click();
+  await page.waitForTimeout(2_000);
+  await expect(picture).toHaveAttribute('aria-label', /Diagram from above/);
+});
+
 test('shows both views as 2D pictures without WebGL', async ({ page }) => {
   const errors = trackErrors(page);
   await openPage(page, '/space-weather?no3d');
