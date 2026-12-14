@@ -128,6 +128,17 @@ test('keyboard: pick a storm from the list, read it, close it', async ({ page })
   await expect(row).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('closing an event the filter has hidden puts focus on the list, not the page', async ({
+  page,
+}) => {
+  await open(page, '/earth');
+  await page.getByRole('button', { name: /^Tropical Cyclone Bertrand/ }).press('Enter');
+  await expect(page.locator('#detail-name')).toHaveText('Tropical Cyclone Bertrand');
+  await page.getByRole('radio', { name: 'Volcanoes' }).check();
+  await page.getByRole('button', { name: 'Close details' }).press('Enter');
+  await expect(page.locator('#event-list [data-id]').first()).toBeFocused();
+});
+
 test('a photo that fails says so, also when the timeline comes back to it', async ({ page }) => {
   const list = (await (await page.request.get('/api/earth/photos')).json()) as {
     payload: { data: { photos: { id: string }[] } };
@@ -260,6 +271,35 @@ test('shows the same events on a flat map without WebGL', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the photo view has its own name and description, and the arrow keys leave the hidden globe alone', async ({
+  page,
+}) => {
+  await open(page, '/earth');
+  const sceneEl = page.locator('#scene');
+  await expectSceneRendered(page);
+  await page.getByText('Latest photo', { exact: true }).click();
+  await expectPhotoShown(page);
+  await expect(sceneEl).toHaveAccessibleName('The latest photo of Earth from NASA’s EPIC camera');
+  await expect(sceneEl).toHaveAccessibleDescription(/^Earth seen from space: a photograph/);
+  // An arrow key the globe acts on is marked as handled; here it must not be.
+  await page.evaluate(() => {
+    window.addEventListener('keydown', (e) => {
+      (window as unknown as { handled: boolean }).handled = e.defaultPrevented;
+    });
+  });
+  await sceneEl.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.evaluate(() => (window as unknown as { handled: boolean }).handled)).toBe(
+    false,
+  );
+  await page.getByText('Live globe', { exact: true }).click();
+  await expect(sceneEl).toHaveAccessibleName('3D globe of natural events on Earth right now');
+  await expect(sceneEl).toHaveAccessibleDescription(/^A 3D globe of Earth/);
+  await sceneEl.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.evaluate(() => (window as unknown as { handled: boolean }).handled)).toBe(true);
+});
+
 test('calls out stale data instead of hiding it', async ({ page }) => {
   // More than a day after the last successful refresh.
   await open(page, '/earth', { now: '2026-12-13T12:00:00Z' });
@@ -292,6 +332,24 @@ test('falls back to the copy saved on this device when the API is unreachable', 
   await expect(page.getByRole('radio', { name: 'Latest photo' })).toBeEnabled();
 });
 
+test('an empty list of events gets a calm headline, a globe and no tour', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.route('**/api/earth/events', async (route) => {
+    const body = (await (await route.fetch()).json()) as { payload: { data: { events: [] } } };
+    body.payload.data.events = [];
+    await route.fulfill({ json: body });
+  });
+  await open(page, '/earth', { tourSeen: false });
+  await expect(page.locator('h1')).toHaveText(
+    'NASA is not tracking any storms, volcanoes, icebergs or fires right now.',
+  );
+  await expectSceneRendered(page);
+  await expect(page.locator(rows)).toHaveCount(0);
+  await expect(page.locator('#tour')).toBeHidden();
+  await expect(page.locator('#tour-start')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('works without photos: the globe stays, the photo switch is off', async ({ page }) => {
   const errors = trackErrors(page);
   await page.route('**/api/earth/photos', (route) =>
@@ -300,7 +358,9 @@ test('works without photos: the globe stays, the photo switch is off', async ({ 
   await open(page, '/earth');
   await expect(page.locator('h1')).toHaveText(EARTH_HEADLINE);
   await expect(page.locator(rows)).toHaveCount(42);
-  await expect(page.getByRole('radio', { name: 'Latest photo' })).toBeDisabled();
+  const photo = page.getByRole('radio', { name: 'Latest photo' });
+  await expect(photo).toBeDisabled();
+  await expect(photo).toHaveAccessibleName('Latest photo (no photo has arrived yet)');
   await expect(page.locator('#credits')).not.toContainText('EPIC');
   expect(errors).toEqual([]);
 });

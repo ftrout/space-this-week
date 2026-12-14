@@ -35,6 +35,7 @@ import {
   createStars,
   DEG,
   MAX_PIXEL_RATIO,
+  placeLabel as besideMarker,
   readTokens,
 } from '../lib/scene-parts.ts';
 
@@ -304,7 +305,7 @@ export function createIssScene(o: IssSceneOptions): IssSceneApi {
     stationDot.dataset['light'] = frameData.station.sunlit ? 'sun' : 'shadow';
     if (station) {
       move(stationDot, station);
-      move(stationLabel, station, ' translateY(-160%)');
+      besideMarker(stationLabel, station, width, ' translateY(-160%)');
     }
     // A point on the surface faces the camera when (point . camera) > 1.
     const facing = vec(place, 1, tmp).dot(camera.position) > 1.02;
@@ -318,7 +319,7 @@ export function createIssScene(o: IssSceneOptions): IssSceneApi {
         spot.x - station.x < LABEL_CLEARANCE);
     if (spot) {
       move(placeMarker, spot);
-      move(placeLabel, spot, ' translateY(-50%)');
+      besideMarker(placeLabel, spot, width);
     }
     // Read by the browser tests: is the station on the side facing the visitor?
     container.dataset['station'] = station ? 'in-view' : 'behind';

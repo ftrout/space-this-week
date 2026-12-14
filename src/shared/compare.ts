@@ -471,9 +471,10 @@ function ordinalFraction(ratio: number): string {
 /** How long light takes to cover a distance: "1.3 light-seconds". */
 export function lightTime(km: number): { seconds: number; text: string } {
   const seconds = km / LIGHT_SPEED_KMS;
-  const one = (n: number) => (n < 10 ? n.toFixed(1) : String(Math.round(n)));
+  // Rounded first, so 59.97 seconds is "1.0 light-minutes", not "60 light-seconds".
+  const one = (n: number) => (n < 9.95 ? n.toFixed(1) : String(Math.round(n)));
   const text =
-    seconds < 60 ? `${one(seconds)} light-seconds` : `${one(seconds / 60)} light-minutes`;
+    seconds < 59.5 ? `${one(seconds)} light-seconds` : `${one(seconds / 60)} light-minutes`;
   return { seconds, text };
 }
 

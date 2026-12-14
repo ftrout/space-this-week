@@ -69,6 +69,8 @@ export function earthHeadline(data: EarthEventsData): string {
     c.wildfire && count(c.wildfire, 'fire', 'fires') + us,
   ].filter((p): p is string => !!p);
   const n = data.events.length;
+  // A quiet list gets a sentence too, not "tracking 0 natural events: ."
+  if (n === 0) return 'NASA is not tracking any storms, volcanoes, icebergs or fires right now.';
   return `NASA is tracking ${count(n, 'natural event', 'natural events')} on Earth right now: ${list(parts)}.`;
 }
 

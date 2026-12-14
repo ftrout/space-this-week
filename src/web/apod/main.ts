@@ -123,11 +123,10 @@ async function start(): Promise<void> {
   byId('legend').replaceChildren(
     ...(week.length > 1
       ? [
-          h('span', null, 'Newest in front'),
-          h('span', null, 'each one behind is a day older'),
-          h('span', null, 'a gallery, not a map of the sky'),
+          h('span', null, 'Newest in front, each one behind a day older.'),
+          h('span', null, 'A gallery, not a map of the sky.'),
         ]
-      : [h('span', null, 'A gallery, not a map of the sky')]),
+      : [h('span', null, 'A gallery, not a map of the sky.')]),
   );
   byId('scene-description').textContent =
     `A gallery of the ${week.length === 1 ? 'latest picture' : `${week.length} most recent pictures`}, hanging one behind another with the newest in front: ` +
@@ -149,8 +148,14 @@ async function start(): Promise<void> {
       latestDate: first.date,
       galleryIndex: placeInWeek.get(entry.date) ?? null,
       galleryCount: week.length,
-      onEnlarge: () => viewer.open(entry),
+      onEnlarge: () => enlarge(entry),
     });
+  };
+  /** The full-size viewer. Playing stops first: it redraws the panel, and the
+   * viewer must give focus back to a button that is still there. */
+  const enlarge = (entry: ApodEntry): void => {
+    timeline.pause();
+    viewer.open(entry);
   };
   const noScene = (): boolean => root.classList.contains('no-webgl');
 
@@ -321,7 +326,7 @@ async function start(): Promise<void> {
         onPick: (date) => {
           timeline.pause();
           // A second tap on the picture already in front opens it full size.
-          if (date === state.selected && state.close) viewer.open(selected());
+          if (date === state.selected && state.close) enlarge(selected());
           else select(date, 'scene');
         },
       });

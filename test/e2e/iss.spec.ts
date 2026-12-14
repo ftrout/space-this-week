@@ -419,6 +419,27 @@ test('explains its jargon where it appears', async ({ page }) => {
   await expect(page.locator('#glossary')).toContainText('drawn as a dot far larger than life');
 });
 
+test('the flat map ends on the latest time even when it is moved while the map loads', async ({
+  page,
+}) => {
+  // Hold back the land outlines, so the first drawing is still under way.
+  await page.route('**/assets/flat-land-*.js', async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await openPage(page, '/iss?no3d');
+  const title = page.locator('#station-title');
+  await expect(title).not.toBeEmpty();
+  const before = await title.textContent();
+  await page.locator('#scrub').press('End');
+  await expect(title).not.toHaveText(before!);
+  const where = (await title.textContent())!;
+  await expect(page.locator('#scene-fallback svg')).toHaveAttribute(
+    'aria-label',
+    new RegExp(`The space station is ${where.charAt(0).toLowerCase()}${where.slice(1)}, `),
+  );
+});
+
 test('shows a flat map with the same things on it without WebGL', async ({ page }) => {
   const errors = trackErrors(page);
   await openPage(page, '/iss?no3d');

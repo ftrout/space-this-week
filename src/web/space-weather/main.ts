@@ -39,6 +39,7 @@ import { loadFeature } from '../lib/api.ts';
 import {
   bindSegmented,
   bindUnits,
+  disableOption,
   explainer,
   linkRepo,
   renderCredits,
@@ -382,16 +383,26 @@ async function start(): Promise<void> {
 
   // --- 2D pictures when the 3D view is not available ------------------------------------
   let fallbackQueued = false;
+  /** Counts pictures asked for: a map that finishes loading after a newer one was asked for is dropped. */
+  let fallbackAsked = 0;
   function drawFallback(): void {
     if (scene || !root.classList.contains('no-webgl') || fallbackQueued) return;
     fallbackQueued = true;
     requestAnimationFrame(() => {
       fallbackQueued = false;
+      const ticket = ++fallbackAsked;
       void import('./flat.ts').then(({ renderSunDiagram, renderAuroraMap }) => {
+        if (ticket !== fallbackAsked) return;
         if (state.view === 'sun') {
           renderSunDiagram(fallbackEl, eruptions, state.sunMs, state.selectedId);
         } else {
-          void renderAuroraMap(fallbackEl, kpAt(state.auroraMs), state.choice.place, placeName());
+          void renderAuroraMap(
+            fallbackEl,
+            kpAt(state.auroraMs),
+            state.choice.place,
+            placeName(),
+            () => ticket === fallbackAsked,
+          );
         }
       });
     });
@@ -491,13 +502,8 @@ async function start(): Promise<void> {
   const timeline = createTimeline(state.view === 'sun' ? sunMode() : auroraMode());
 
   // --- Sun to Earth / Aurora tonight ---------------------------------------------------------
-  const disable = (view: SpaceView, why: string): void => {
-    const input = viewEl.querySelector<HTMLInputElement>(`input[value="${view}"]`)!;
-    input.disabled = true;
-    input.parentElement!.title = why;
-  };
-  if (!cme) disable('sun', 'The list of eruptions has not arrived yet');
-  if (!kp) disable('aurora', 'The Kp index has not arrived yet');
+  if (!cme) disableOption(viewEl, 'sun', 'The list of eruptions has not arrived yet');
+  if (!kp) disableOption(viewEl, 'aurora', 'The Kp index has not arrived yet');
   function setView(view: SpaceView): void {
     if ((view === 'sun' && !cme) || (view === 'aurora' && !kp)) return;
     if (view === state.view) return;

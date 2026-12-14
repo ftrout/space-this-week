@@ -71,7 +71,7 @@ const fmt: SpaceTourFormat & AuroraFormat = {
   day: (iso) => `day ${iso.slice(0, 10)}`,
   weekday: (iso) => `weekday ${iso.slice(0, 10)}`,
   distance: (km) => `about ${Math.round(km)} km`,
-  window: (ms) => `from ${new Date(ms).toISOString().slice(11, 16)}`,
+  window: (ms) => `${new Date(ms).toISOString().slice(11, 16)}`,
 };
 
 describe('magnetic latitude', () => {
@@ -160,9 +160,10 @@ describe('the aurora rule of thumb', () => {
 
 describe('tonight', () => {
   it('finds the dark hours that come next', () => {
+    // In 10-minute steps, from where the Sun is (see sky.test.ts).
     const night = nextNight(newYork, NOW)!;
     expect(new Date(night.startMs).toISOString()).toBe('2026-12-12T22:40:00.000Z');
-    expect(new Date(night.endMs).toISOString()).toBe('2026-12-13T11:20:00.000Z');
+    expect(new Date(night.endMs).toISOString()).toBe('2026-12-13T11:10:00.000Z');
     expect(isDark(newYork, NOW)).toBe(false);
     expect(isDark(newYork, night.startMs + HOUR)).toBe(true);
   });
@@ -182,7 +183,7 @@ describe('tonight', () => {
     expect(o.peak).toMatchObject({ at: '2026-12-13T09:00:00.000Z', kind: 'predicted' });
     expect(o.magLatDeg).toBeCloseTo(48.5, 1);
     expect(auroraReason(o, 'New York', fmt)).toBe(
-      'The highest Kp expected in tonight\u2019s dark hours is 2.7 (from 09:00). From New York you would need about Kp 7 or more.',
+      'The highest Kp expected in tonight\u2019s dark hours is 2.7, from 09:00. From New York you would need about Kp 7 or more.',
     );
   });
 
@@ -203,7 +204,7 @@ describe('tonight', () => {
     const o = auroraOutlook(place('Europe/Oslo'), stormy, NOW);
     expect(o.level).toBe('possible');
     expect(auroraReason(o, 'Oslo', fmt)).toMatch(
-      /^The highest Kp expected in tonight\u2019s dark hours is 3 \(from \d\d:00\)\. That puts the edge of the aurora zone about \d+ km to the north of Oslo: near enough to show low on the northern horizon/,
+      /^The highest Kp expected in tonight\u2019s dark hours is 3, from \d\d:00\. That puts the edge of the aurora zone about \d+ km to the north of Oslo: near enough to show low on the northern horizon/,
     );
   });
 
@@ -441,6 +442,21 @@ describe('space weather words', () => {
     );
     expect(spaceWeatherHeadline(null, null, NOW)).toBe('');
   });
+
+  it('words the field by NOAA\u2019s storm level when our rounding of Kp would say otherwise', () => {
+    const reading = (kpValue: number, storm: number | null): KpData => ({
+      ...kp,
+      readings: [{ at: '2026-12-12T15:00:00.000Z', kp: kpValue, kind: 'observed', storm }],
+    });
+    // NOAA: G1 at Kp 4.3; our rounding alone would say "unsettled".
+    expect(spaceWeatherHeadline(reading(4.33, 1), null, NOW)).toBe(
+      'A minor storm in Earth\u2019s magnetic field is under way: Kp 4.3 out of 9.',
+    );
+    // No storm from NOAA at Kp 4.7: never "the field is a minor storm".
+    expect(spaceWeatherHeadline(reading(4.67, null), null, NOW)).toBe(
+      'Earth\u2019s magnetic field is unsettled: Kp 4.7 out of 9.',
+    );
+  });
 });
 
 describe('guided tour', () => {
@@ -503,6 +519,9 @@ describe('guided tour', () => {
       buildSpaceTour({ kp, cme: quiet, placeName: 'New York', outlook }, fmt, NOW),
       buildSpaceTour({ kp, cme: null, placeName: 'New York', outlook }, fmt, NOW),
       buildSpaceTour({ kp: null, cme, placeName: 'New York', outlook: null }, fmt, NOW),
+      // Part of the data, in a quiet week: facts that need no data fill in.
+      buildSpaceTour({ kp: null, cme: quiet, placeName: 'New York', outlook: null }, fmt, NOW),
+      buildSpaceTour({ kp, cme: null, placeName: 'New York', outlook: null }, fmt, NOW),
     ];
     for (const stops of cases) {
       expect(stops.length).toBeGreaterThanOrEqual(4);
@@ -514,6 +533,12 @@ describe('guided tour', () => {
       'None of them is expected to reach Earth',
     );
     expect(cases[2]![0]!.caption).toContain('No eruptions have left the Sun');
+    expect(cases[5]!.map((s) => s.id)).toEqual(['overview', 'light', 'scale', 'handoff']);
+    expect(cases[5]![1]!.caption).toBe(
+      'Light from the Sun reaches Earth in 8 minutes. A cloud leaving the Sun at 1000 km/s would take about 1.5 days to cross the same gap.',
+    );
+    expect(cases[5]![2]!.caption).toContain('about 11,700 Earths side by side');
+    expect(cases[6]!.map((s) => s.id)).toEqual(['kp-now', 'kp-peak', 'kp-scale', 'handoff']);
     expect(
       buildSpaceTour({ kp: null, cme: null, placeName: 'x', outlook: null }, fmt, NOW),
     ).toEqual([]);

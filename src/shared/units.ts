@@ -100,11 +100,12 @@ export function formatWind(kmh: number, system: UnitSystem): Quantity {
  * "927 sq mi" above.
  */
 export function formatArea(km2: number, system: UnitSystem): Quantity {
-  if (system === 'metric') {
-    return { value: group(sig(km2, 3), km2 < 100 ? 2 : 0), unit: 'km\u00b2' };
-  }
+  /** Enough decimals that a small area never shows as "0": 0.4 acres, 0.004 km². */
+  const small = (n: number, decimals: number): string =>
+    group(sig(n, 3), n > 0 && n < 1 ? Math.max(decimals, 2 - Math.floor(Math.log10(n))) : decimals);
+  if (system === 'metric') return { value: small(km2, km2 < 100 ? 2 : 0), unit: 'km\u00b2' };
   const squareMiles = km2 / KM2_PER_SQUARE_MILE;
   return squareMiles < 10
-    ? { value: group(sig(squareMiles * ACRES_PER_SQUARE_MILE, 3)), unit: 'acres' }
+    ? { value: small(squareMiles * ACRES_PER_SQUARE_MILE, 0), unit: 'acres' }
     : { value: group(sig(squareMiles, 3)), unit: 'sq mi' };
 }

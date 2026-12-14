@@ -415,7 +415,8 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
         frame.labelWidth = frame.label.offsetWidth;
         frame.labelHeight = frame.label.offsetHeight;
       }
-      const x = (corner.x * 0.5 + 0.5) * width;
+      // Along the top of the frame, but never past the right edge of the view.
+      const x = Math.max(0, Math.min((corner.x * 0.5 + 0.5) * width, width - frame.labelWidth));
       const y = (-corner.y * 0.5 + 0.5) * height - LABEL_GAP;
       const at = { x0: x, y0: y - frame.labelHeight, x1: x + frame.labelWidth, y1: y };
       const onHeadline =

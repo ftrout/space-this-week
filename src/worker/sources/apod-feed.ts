@@ -97,11 +97,18 @@ export function htmlToRichText(html: string): RichText {
   }
   push(html.slice(at));
 
-  // Tidy: no doubled spaces across runs, nothing blank at either end.
+  // Tidy: no doubled spaces across runs, none just inside brackets (credits
+  // come as "Mikiya Sato ( Nippon Meteor Society )"), nothing blank at either end.
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i]!;
-    run.text = run.text.replace(/ {2,}/g, ' ');
-    if (i > 0 && runs[i - 1]!.text.endsWith(' ')) run.text = run.text.replace(/^ /, '');
+    run.text = run.text
+      .replace(/ {2,}/g, ' ')
+      .replace(/([([]) /g, '$1')
+      .replace(/ ([)\]])/g, '$1');
+    const before = runs[i - 1];
+    if (before && (before.text.endsWith(' ') || /[([]$/.test(before.text)))
+      run.text = run.text.replace(/^ /, '');
+    if (before && /^[)\]]/.test(run.text)) before.text = before.text.replace(/ $/, '');
   }
   if (runs[0]) runs[0].text = runs[0].text.replace(/^ /, '');
   const last = runs.at(-1);
@@ -165,6 +172,40 @@ export function dropTeaser(runs: RichText): RichText {
 const ASSET = /^https:\/\/assets\.science\.nasa\.gov\/content\/dam\/[^\s"'<>\\?#]+$/i;
 const VIDEO_SOURCE = /<video\b[\s\S]*?<source\b[^>]*?\bsrc\s*=\s*"([^"]+)"/i;
 
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+const PAGE_DATE = /\/apod-(\d{4})-([a-z]+)-(\d{1,2})-/;
+
+/**
+ * The APOD date: NASA's calendar day, as named in the day's page address
+ * (".../apod-2026-december-12-phaethons-brood/"). The publication time is
+ * 05:05 UTC on most days, but a picture posted late in the American evening
+ * would fall on the next day in UTC. Falls back to the publication time's
+ * UTC date when the address does not name a day.
+ */
+export function apodDate(pageUrl: string, published: Date): string {
+  const found = PAGE_DATE.exec(pageUrl);
+  const month = found ? MONTHS.indexOf(found[2]!) : -1;
+  if (found && month >= 0) {
+    const day = new Date(Date.UTC(Number(found[1]), month, Number(found[3])));
+    // Only a real date: "february-30" rolls over to March and is not one.
+    if (day.getUTCDate() === Number(found[3])) return day.toISOString().slice(0, 10);
+  }
+  return published.toISOString().slice(0, 10);
+}
+
 function toEntry(item: z.infer<typeof ItemSchema>): ApodEntry | null {
   const published = new Date(item.pubDate);
   if (Number.isNaN(published.getTime())) return null;
@@ -188,7 +229,7 @@ function toEntry(item: z.infer<typeof ItemSchema>): ApodEntry | null {
     if (!explanation[0].text) explanation.shift();
   }
   return {
-    date: published.toISOString().slice(0, 10),
+    date: apodDate(pageUrl, published),
     publishedAt: published.toISOString(),
     title: plain(item.title),
     pageUrl,

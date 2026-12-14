@@ -98,9 +98,12 @@ export async function renderAuroraMap(
   kp: number | null,
   place: LatLon,
   placeName: string,
+  /** Asked once the outlines are in: false when a newer picture was asked for meanwhile. */
+  wanted: () => boolean = () => true,
 ): Promise<void> {
   // The map outlines are only downloaded when the 3D globe cannot be shown.
   landPath ??= (await import('../lib/flat-land.ts')).flatLandPath(W, H);
+  if (!wanted()) return;
   const svg = s(
     'svg',
     {

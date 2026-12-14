@@ -29,6 +29,7 @@ import { loadFeature } from '../lib/api.ts';
 import {
   bindSegmented,
   bindUnits,
+  disableOption,
   explainer,
   linkRepo,
   renderCredits,
@@ -55,6 +56,8 @@ import type { EarthSceneApi } from './scene.ts';
 
 const FEATURE = 'earth';
 const WIDE = matchMedia('(min-width: 960px)');
+/** The view's name while it shows the photo; it is described by the photo's own text. */
+const PHOTO_LABEL = 'The latest photo of Earth from NASA’s EPIC camera';
 type View = 'globe' | 'photo';
 
 function showNoData(): void {
@@ -211,8 +214,12 @@ async function start(): Promise<void> {
         onClose: () => {
           const id = state.selectedId;
           select(null, 'close');
-          // Put keyboard focus back where the visitor came from.
-          if (id) listEl.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+          // Put keyboard focus back where the visitor came from, or, when the
+          // filter has hidden that row, on the list's first row or the globe.
+          const row = id
+            ? listEl.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
+            : null;
+          (row ?? listEl.querySelector<HTMLElement>('[data-id]') ?? byId('scene')).focus();
         },
       },
       envelope.source[0],
@@ -307,11 +314,8 @@ async function start(): Promise<void> {
   const timeline = createTimeline(globeMode());
 
   // --- Live globe / Latest photo ---------------------------------------------------
-  const photoInput = viewEl.querySelector<HTMLInputElement>('input[value="photo"]')!;
-  if (!photoView) {
-    photoInput.disabled = true;
-    photoInput.parentElement!.title = 'No photo has arrived yet';
-  }
+  if (!photoView) disableOption(viewEl, 'photo', 'No photo has arrived yet');
+  const globeLabel = byId('scene').getAttribute('aria-label')!;
   function setView(view: View): void {
     if (view === 'photo' && !photoView) view = 'globe';
     if (view === state.view) return;
@@ -321,6 +325,10 @@ async function start(): Promise<void> {
       input.checked = input.value === view;
     }
     scene?.setActive(view === 'globe');
+    // The view's name and description follow what it shows.
+    const sceneBox = byId('scene');
+    sceneBox.setAttribute('aria-label', view === 'photo' ? PHOTO_LABEL : globeLabel);
+    sceneBox.setAttribute('aria-describedby', view === 'photo' ? 'photo-img' : 'scene-description');
     if (view === 'photo') {
       timeline.use(photoMode());
       photoView!.show(state.frame);
@@ -412,13 +420,16 @@ async function start(): Promise<void> {
     root.classList.add('is-touring');
     tour.start(focus);
   };
-  tourButton.hidden = false;
-  tourButton.textContent = tourSeen(FEATURE) ? 'Replay the tour' : 'Take the tour';
-  tourButton.addEventListener('click', () => startTour(true));
+  // With no events there is nothing to tour (NASA's list can be empty).
+  if (events.length > 0) {
+    tourButton.hidden = false;
+    tourButton.textContent = tourSeen(FEATURE) ? 'Replay the tour' : 'Take the tour';
+    tourButton.addEventListener('click', () => startTour(true));
 
-  // First visit: open the tour, unless the visitor asked for reduced motion.
-  // It starts before the 3D view has loaded: words first, picture right behind.
-  if (!tourSeen(FEATURE) && !reducedMotion) startTour(false);
+    // First visit: open the tour, unless the visitor asked for reduced motion.
+    // It starts before the 3D view has loaded: words first, picture right behind.
+    if (!tourSeen(FEATURE) && !reducedMotion) startTour(false);
+  }
 
   // --- Keep the photo clear of the words that float over the scene -----------------------
   const tourCard = byId('tour');

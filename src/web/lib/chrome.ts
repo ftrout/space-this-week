@@ -20,6 +20,18 @@ export function bindSegmented<T extends string>(
   }
 }
 
+/**
+ * Turns off one option of a `.segmented` group and says why: in a tooltip, and
+ * in its name, because a screen reader skips the tooltip of a disabled control.
+ */
+export function disableOption(fieldset: HTMLElement, value: string, why: string): void {
+  const input = fieldset.querySelector<HTMLInputElement>(`input[value="${value}"]`)!;
+  input.disabled = true;
+  const label = input.parentElement!;
+  label.title = why;
+  label.append(h('span', { class: 'sr-only' }, ` (${why[0]!.toLowerCase()}${why.slice(1)})`));
+}
+
 export const bindUnits = (el: HTMLElement, value: UnitSystem, onChange: (u: UnitSystem) => void) =>
   bindSegmented<UnitSystem>(el, value, onChange);
 

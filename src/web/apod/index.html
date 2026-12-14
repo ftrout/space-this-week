@@ -91,7 +91,7 @@
           <div class="timeline__days" id="timeline-days" aria-hidden="true">&nbsp;</div>
         </div>
         <div class="timeline__readout">
-          <output class="timeline__clock" id="clock" for="scrub"></output>
+          <output class="timeline__clock" id="clock" for="scrub" aria-live="off"></output>
           <button class="timeline__now" id="now" type="button">Latest</button>
         </div>
       </div>
@@ -143,7 +143,7 @@
     </dialog>
 
     <noscript>
-      <p style="padding: 16px">
+      <p class="noscript">
         This page needs JavaScript to load the picture of the day.
         <a href="https://science.nasa.gov/apod/">See it on NASA’s site</a>.
       </p>

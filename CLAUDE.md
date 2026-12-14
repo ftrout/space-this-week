@@ -61,7 +61,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   one KV read per API call at most (60 s in-isolate memo, `max-age=300`).
 - Earth photos are binary KV values (`v1:earth:epic:img:<id>`, newest 24 kept, about 265 KB each),
   served by `/api/earth/photo/<id>.jpg` as immutable. The id is checked against a pattern before
-  any KV read. The list only names photos whose bytes are stored.
+  any KV read. The list only names photos whose bytes are stored. A photo that drops off the list
+  is named in its `retired` field and deleted by the next run, so pages holding the older list
+  can still load it.
 
 ## Code conventions
 
@@ -88,8 +90,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   becomes a small mark (`.masthead__mark`) so they fit, and the menu scrolls sideways inside
   itself if it still must. A grid that holds the masthead needs `minmax(0, 1fr)` columns, or the
   one-line menu widens the whole page on a phone (`home.spec.ts` checks every route).
-- `createTourUi` is called again whenever captions change (units, place). The earlier one still
-  listens to the same buttons, so every handler in it must do nothing unless its tour is showing.
+- `createTourUi` is called again whenever captions change (units, place). The new tour retires
+  the earlier one (its listeners are removed) and, if that one was showing, carries on from the
+  same stop with the new captions.
 - No UI framework and no client-side router. One HTML entry per route, listed in `vite.config.ts`.
   Script tags use root-relative paths (`/asteroids/main.ts`) so pages work with or without a
   trailing slash.

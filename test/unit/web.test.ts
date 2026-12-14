@@ -2,7 +2,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sortFlybys } from '../../src/web/asteroids/list.ts';
-import { decodeRings, splitAtMapEdge, type Ring, type Topology } from '../../src/web/lib/topo.ts';
+import {
+  decodeRings,
+  landOnMap,
+  splitAtMapEdge,
+  type Ring,
+  type Topology,
+} from '../../src/web/lib/topo.ts';
+import { relativeTime, zonedClock } from '../../src/web/lib/time.ts';
 import { fixtureAsteroids } from './fixtures.ts';
 
 describe('browser bundle', () => {
@@ -17,6 +24,18 @@ describe('browser bundle', () => {
       /^import (?!type )[^;]*shared\/types\.ts';/m.test(readFileSync(new URL(file, root), 'utf8')),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps colours in tokens.css and styles out of the HTML', () => {
+    const root = new URL('../../src/web/', import.meta.url);
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' });
+    const read = (file: string): string => readFileSync(new URL(file, root), 'utf8');
+    const colours = files
+      .filter((f) => f.endsWith('.css') && !f.endsWith('tokens.css'))
+      .filter((f) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(read(f)));
+    expect(colours).toEqual([]);
+    const inline = files.filter((f) => f.endsWith('.html') && /\sstyle="/.test(read(f)));
+    expect(inline).toEqual([]);
   });
 });
 
@@ -102,6 +121,54 @@ describe('splitAtMapEdge', () => {
       expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(10);
     }
     expect(pieces.flat()).toHaveLength(ring.length);
+  });
+});
+
+describe('relativeTime', () => {
+  const now = Date.parse('2026-12-12T20:00:00Z');
+  const hours = (h: number): number => now + h * 3_600_000;
+  it('switches from hours to days at 36 hours, the same way both ways', () => {
+    expect(relativeTime(hours(-35), now)).toBe('35 hours ago');
+    expect(relativeTime(hours(-36), now)).toBe('2 days ago');
+    expect(relativeTime(hours(36), now)).toBe('in 2 days');
+    expect(relativeTime(hours(-80), now)).toBe('3 days ago');
+  });
+});
+
+describe('zonedClock', () => {
+  const now = Date.parse('2026-12-12T20:00:00Z'); // Saturday afternoon in New York
+  it('names days by the calendar of the place, not of the device', () => {
+    const newYork = zonedClock('America/New_York');
+    expect(newYork.dayWord(Date.parse('2026-12-13T03:00:00Z'), now)).toBe('today');
+    expect(newYork.dayWord(Date.parse('2026-12-13T15:00:00Z'), now)).toBe('tomorrow');
+    expect(newYork.dayWord(Date.parse('2026-12-14T15:00:00Z'), now)).toBe('Monday');
+    // Already Sunday morning in Auckland.
+    const auckland = zonedClock('Pacific/Auckland');
+    expect(auckland.dayWord(Date.parse('2026-12-13T09:00:00Z'), now)).toBe('today');
+    expect(auckland.dayWord(Date.parse('2026-12-13T12:00:00Z'), now)).toBe('tomorrow');
+  });
+});
+
+describe('landOnMap', () => {
+  it('closes land that goes right round the south pole along the bottom of the map', () => {
+    // A coast all the way round, as Antarctica is stored: west to east.
+    const ring: Ring = [
+      [-180, -70],
+      [-90, -72],
+      [0, -69],
+      [90, -66],
+      [178, -71],
+    ];
+    expect(landOnMap(ring)).toEqual([[...ring, [180, -71], [180, -90], [-180, -90], [-180, -70]]]);
+  });
+
+  it('treats other land as splitAtMapEdge does', () => {
+    const island: Ring = [
+      [178, -16],
+      [-178, -17],
+      [178, -18],
+    ];
+    expect(landOnMap(island)).toEqual(splitAtMapEdge(island));
   });
 });
 

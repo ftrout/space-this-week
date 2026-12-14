@@ -55,6 +55,7 @@ import {
   createStars,
   DEG,
   MAX_PIXEL_RATIO,
+  placeLabel as besideMarker,
   readTokens,
 } from '../lib/scene-parts.ts';
 
@@ -661,9 +662,12 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
       }
       return p;
     });
+    // On the left of the point when it would run off the right (as placeLabel does).
+    const leftOf = (label: Label, p: { x: number; y: number }): number =>
+      p.x + label.size.w > width && p.x - label.size.w >= 0 ? p.x - label.size.w : p.x;
     const boxAt = (label: Label, p: { x: number; y: number }): Box => ({
-      left: p.x,
-      right: p.x + label.size.w,
+      left: leftOf(label, p),
+      right: leftOf(label, p) + label.size.w,
       top: p.y - label.size.h / 2,
       bottom: p.y + label.size.h / 2,
     });
@@ -695,7 +699,7 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
       } else if (label.role === 'pick' && bodies.some((b) => overlap(box, b))) {
         drop = label.size.h;
       }
-      label.el.style.transform = `${translate({ x: p.x, y: p.y + drop })} translateY(-50%)`;
+      besideMarker(label.el, { x: p.x, y: p.y + drop }, width);
     });
     // The ring marks the visitor's place on the globe, or the selected shell.
     const p = toScreen(view === 'aurora' ? onNearSide(place, tmp) : apex(selected, tmp));

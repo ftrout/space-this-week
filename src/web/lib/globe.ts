@@ -151,6 +151,8 @@ export function createGlobe(track: Track, tokens: Tokens, renderer: WebGLRendere
         void picture.then((late) => {
           if (!late) return;
           usePicture(late);
+          // The drawn map is no longer used: free its memory on the graphics card.
+          map.dispose();
           redraw();
         });
       }

@@ -39,7 +39,7 @@ test('loads with a real headline, a rendered scene, an aurora answer and no cons
   await expect(page.locator('#aurora-eyebrow')).toHaveText('Aurora chance tonight · New York');
   await expect(page.locator('#aurora-title')).toHaveText('Unlikely');
   await expect(page.locator('#aurora-reason')).toHaveText(
-    'The highest Kp expected in tonight’s dark hours is 2.7 (4 AM to 7 AM). From New York you would need about Kp 7 or more.',
+    'The highest Kp expected in tonight’s dark hours is 2.7, from 4 AM to 7 AM. From New York you would need about Kp 7 or more.',
   );
   await expect(page.locator('#aurora-facts')).toContainText('Magnetic latitude 48.5° N');
   await expect(page.locator('#aurora-facts')).toContainText('Possible from Kp 7');
@@ -117,6 +117,20 @@ test('the tour visits real eruptions, then the globe and tonight’s sky, and ha
   await expect(page.locator('#tour')).toBeHidden();
 });
 
+test('Escape in the place field is the field’s own; elsewhere it ends the tour', async ({
+  page,
+}) => {
+  await openPage(page, '/space-weather', { tourSeen: false });
+  const tour = page.locator('#tour');
+  await expect(tour).toBeVisible();
+  await page.locator('#place-input').focus();
+  await page.keyboard.press('Escape');
+  await expect(tour).toBeVisible();
+  await page.locator('#scene').focus();
+  await page.keyboard.press('Escape');
+  await expect(tour).toBeHidden();
+});
+
 test('does not start the tour or any motion when reduced motion is requested', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openPage(page, '/space-weather', { tourSeen: false });
@@ -174,7 +188,7 @@ test('the place can be typed, is remembered on the device, and can go back to th
   await expect(page.locator('#aurora-title')).toHaveText('Good chance');
   // Hours are given in that place's own time when it is in another zone.
   await expect(page.locator('#aurora-reason')).toHaveText(
-    'The highest Kp expected in tonight’s dark hours is 1.7 (6 PM to 9 PM, Reykjavík time). At that level the aurora zone reaches as far as Reykjavík.',
+    'The highest Kp expected in tonight’s dark hours is 1.7, from 6 PM to 9 PM, Reykjavík time. At that level the aurora zone reaches as far as Reykjavík.',
   );
   await expect(page.locator('#status')).toHaveText(
     'Place set to Reykjavík. Aurora chance tonight: Good chance.',
@@ -200,8 +214,9 @@ test('the place can be typed, is remembered on the device, and can go back to th
   await expect(page.locator('#aurora-reason')).toContainText('a long way from the magnetic poles');
   await expect(page.locator('.kpchart__need')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Back to the guess' }).click();
+  await page.getByRole('button', { name: 'Back to the guess' }).press('Enter');
   await expect(page.locator('#aurora-eyebrow')).toHaveText('Aurora chance tonight · New York');
+  await expect(page.locator('#place-note')).toBeFocused();
   await expect(page.locator('#aurora-title')).toHaveText('Unlikely');
   await expect(page.locator('#place-note')).toContainText('Guessed from your device’s time zone');
 });
@@ -341,10 +356,33 @@ test('the Kp chart has a text alternative: a table of the same numbers', async (
   await expect(table.locator('tbody tr')).toHaveCount(bars);
   await expect(table.locator('tbody tr').first()).toContainText('Forecast');
   await expect(table).toContainText('Measured');
+  // A new place redraws the chart; the open table stays open.
+  const input = page.locator('#place-input');
+  await input.fill('Reykjavík, Iceland');
+  await input.press('Enter');
+  await expect(page.locator('#aurora-eyebrow')).toHaveText('Aurora chance tonight · Reykjavík');
+  await expect(table).toBeVisible();
   await page.getByText('What is the Kp index?').click();
   await expect(page.locator('#kp-explain')).toContainText(
     '5 and above is called a geomagnetic storm',
   );
+});
+
+test('without WebGL, a map still loading never covers the Sun diagram asked for after it', async ({
+  page,
+}) => {
+  // Hold back the land outlines, so the aurora map is still loading.
+  await page.route('**/assets/flat-land-*.js', async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await openPage(page, '/space-weather?no3d');
+  const picture = page.locator('#scene-fallback svg');
+  await expect(picture).toHaveAttribute('aria-label', /Diagram from above/);
+  await page.getByText('Aurora tonight', { exact: true }).click();
+  await page.getByText('Sun to Earth', { exact: true }).click();
+  await page.waitForTimeout(2_000);
+  await expect(picture).toHaveAttribute('aria-label', /Diagram from above/);
 });
 
 test('shows both views as 2D pictures without WebGL', async ({ page }) => {
@@ -409,7 +447,11 @@ test('works with the Kp index alone: the globe opens, the Sun view is off', asyn
   await page.route('**/api/space-weather/eruptions', (route) => route.fulfill(noData));
   await openPage(page);
   await expect(page.locator('h1')).toHaveText('Earth’s magnetic field is calm: Kp 1 out of 9.');
-  await expect(page.getByRole('radio', { name: 'Sun to Earth' })).toBeDisabled();
+  const sun = page.getByRole('radio', { name: 'Sun to Earth' });
+  await expect(sun).toBeDisabled();
+  await expect(sun).toHaveAccessibleName(
+    'Sun to Earth (the list of eruptions has not arrived yet)',
+  );
   await expect(page.getByRole('radio', { name: 'Aurora tonight' })).toBeChecked();
   await expect(scene(page)).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
   await expect(scene(page)).toHaveAttribute('data-view', 'aurora');

@@ -119,6 +119,9 @@ describe('normalizeEonet', () => {
     expect(earthHeadline(one)).toBe(
       'NASA is tracking 1 natural event on Earth right now: 1 severe storm.',
     );
+    expect(earthHeadline({ ...data, events: [] })).toBe(
+      'NASA is not tracking any storms, volcanoes, icebergs or fires right now.',
+    );
   });
 
   it('skips closed events and categories we do not show, without calling them bad', () => {

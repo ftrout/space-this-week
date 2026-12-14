@@ -7,6 +7,7 @@ import {
   type ApiResponse,
   type EarthEventsData,
   type EarthPhotosData,
+  type Envelope,
   type SummaryData,
 } from '../../src/shared/types.ts';
 import { runScheduled } from '../../src/worker/jobs.ts';
@@ -134,29 +135,75 @@ describe('Earth photo refresh', () => {
     });
   });
 
-  it('keeps the newest 24 photos and deletes the rest', async () => {
-    const { env, store, files, ops } = fakeEnv();
+  /** Three days of the same 13 frames, 39 photos in all, as EPIC lists them day by day. */
+  const days = (): string[] => {
     const day = fixtureJson<{ image: string; date: string }[]>('epic/natural.json');
-    // Three days of the same 13 frames: 39 photos in all.
-    for (const dayOfMonth of ['08', '09', '10']) {
-      const body = JSON.stringify(
+    return ['08', '09', '10'].map((dayOfMonth) =>
+      JSON.stringify(
         day.map((e) => ({
           ...e,
           image: e.image.replace('20261210', `202612${dayOfMonth}`),
           date: e.date.replace('2026-12-10', `2026-12-${dayOfMonth}`),
         })),
-      );
-      for (let run = 0; run < 3; run++) {
-        clearMemo();
-        await runScheduled(env, fakeDeps({ ...good, [LIST]: { body } }).deps, 0, 'job:epic');
-      }
-    }
+      ),
+    );
+  };
+  const retiredIn = (store: Map<string, string>): string[] =>
+    (JSON.parse(store.get(KV_KEYS.earthPhotos)!) as Envelope<EarthPhotosData>).data.retired ?? [];
+  const stored = (files: Map<string, ArrayBuffer>): string[] =>
+    [...files.keys()].map((k) => k.slice(KV_KEYS.earthPhotoImage.length)).sort();
+
+  it('keeps the newest 24 photos and deletes the rest a run after they leave the list', async () => {
+    const { env, store, files, ops } = fakeEnv();
+    const lists = days();
+    const run = async (body: string): Promise<void> => {
+      clearMemo();
+      await runScheduled(env, fakeDeps({ ...good, [LIST]: { body } }).deps, 0, 'job:epic');
+    };
+    for (const body of lists) for (let i = 0; i < 3; i++) await run(body);
+
     const photos = photosIn(store);
     expect(photos).toHaveLength(24);
     expect(photos[0]!.takenAt.slice(0, 10)).toBe('2026-12-09');
+    // The ones that left the list in the last run are still stored, for pages
+    // that loaded the list before it; the ones before them have gone.
+    const retired = retiredIn(store);
+    expect(retired.length).toBeGreaterThan(0);
+    expect(stored(files)).toEqual([...photos.map((p) => p.id), ...retired].sort());
+    expect(ops.delete).toBe(15 - retired.length);
+
+    // The next run deletes them.
+    await run(lists[2]!);
+    expect(stored(files)).toEqual(photos.map((p) => p.id).sort());
     expect(ops.delete).toBe(15);
-    expect([...files.keys()].sort()).toEqual(
-      photos.map((p) => KV_KEYS.earthPhotoImage + p.id).sort(),
+    expect(retiredIn(store)).toEqual([]);
+  });
+
+  it('a photo that cannot be deleted does not fail the run and is tried again', async () => {
+    const { env, store, files } = fakeEnv();
+    const lists = days();
+    const run = async (body: string) => {
+      clearMemo();
+      return runScheduled(env, fakeDeps({ ...good, [LIST]: { body } }).deps, 0, 'job:epic');
+    };
+    for (const body of lists) for (let i = 0; i < 3; i++) await run(body);
+    const retired = retiredIn(store);
+    const realDelete = env.STW_CACHE.delete.bind(env.STW_CACHE);
+    env.STW_CACHE.delete = async () => {
+      throw new Error('KV unavailable');
+    };
+    const result = await run(lists[2]!);
+    expect(result).toMatchObject({ ok: true });
+    expect(result.detail).toContain(`${retired.length} old photos left to delete next time`);
+    expect(retiredIn(store)).toEqual(retired);
+
+    env.STW_CACHE.delete = realDelete;
+    await run(lists[2]!);
+    expect(retiredIn(store)).toEqual([]);
+    expect(stored(files)).toEqual(
+      photosIn(store)
+        .map((p) => p.id)
+        .sort(),
     );
   });
 

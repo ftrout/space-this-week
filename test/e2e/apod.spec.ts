@@ -78,7 +78,7 @@ test('loads with a real headline, a rendered gallery, today’s picture and no c
   await expect(picture).toHaveAttribute('crossorigin', 'anonymous');
   await expect(picture).toHaveJSProperty('complete', true);
   await expect(page.locator('#detail .apod-credit')).toHaveText(
-    'Credit Mikiya Sato ( Nippon Meteor Society )',
+    'Credit Mikiya Sato (Nippon Meteor Society)',
   );
   await expect(page.locator('#detail .apod-credit a')).toHaveAttribute(
     'href',
@@ -106,7 +106,10 @@ test('loads with a real headline, a rendered gallery, today’s picture and no c
     'each picture belongs to its credited author',
   );
   await expect(page.locator('.panel__footer')).toContainText('your browser loads them from NASA');
-  await expect(page.locator('#legend')).toContainText('a gallery, not a map of the sky');
+  await expect(page.locator('#legend > span')).toHaveText([
+    'Newest in front, each one behind a day older.',
+    'A gallery, not a map of the sky.',
+  ]);
   await expect(page.locator('#scene-description')).toContainText(
     "Dec 12, Phaethon's Brood; Dec 11, Galaxies in the Furnace",
   );
@@ -216,7 +219,7 @@ test('the timeline walks through the week and comes back to the latest', async (
   await openPage(page);
   await expectSceneRendered(page, GALLERY_DRAW_CALLS);
   await expect(page.locator('#clock')).toHaveText('Sat, Dec 12 · 7 of 7');
-  await expect(page.locator('#timeline-days span:not(.timeline__date)')).toHaveCount(7);
+  await expect(page.locator('#timeline-days > span')).toHaveCount(7);
 
   await page.locator('#scrub').focus();
   await page.keyboard.press('Home');
@@ -280,6 +283,21 @@ test('a tap brings a picture close, and a second tap opens it full size with its
   );
   await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
+});
+
+test('opening a picture larger stops the week playing, so focus has somewhere to return', async ({
+  page,
+}) => {
+  await openPage(page);
+  await expect(page.locator(rows)).toHaveCount(30);
+  await page.getByRole('button', { name: /^Play the week/ }).click();
+  // The panel follows the playing; its picture button is redrawn each day.
+  const larger = page.getByRole('button', { name: 'View this picture larger' });
+  await larger.press('Enter');
+  await expect(page.locator('#viewer')).toBeVisible();
+  await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(larger).toBeFocused();
 });
 
 test('keyboard: pick an older day from the list, read it, open it larger and close it', async ({

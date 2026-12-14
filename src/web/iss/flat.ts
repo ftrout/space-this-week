@@ -14,6 +14,8 @@ const my = (lat: number): number => ((90 - lat) / 180) * H;
 /**
  * A path through points on the map. Where it runs off one side and comes back
  * on the other, the line is broken instead of drawn straight across the world.
+ * The orbit is an open line, so this rather than `splitAtMapEdge`, which reads
+ * its points as a closed ring and would join the path's end to its start.
  */
 function pathThrough(points: readonly LatLon[], close = false): string {
   let d = '';

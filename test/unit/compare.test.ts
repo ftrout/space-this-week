@@ -23,7 +23,7 @@ import {
   timesMoonDistance,
   tripAtSpeed,
 } from '../../src/shared/compare.ts';
-import { LUNAR_DISTANCE_KM } from '../../src/shared/constants.ts';
+import { LIGHT_SPEED_KMS, LUNAR_DISTANCE_KM } from '../../src/shared/constants.ts';
 
 describe('reference values', () => {
   it('lists landmarks smallest to largest, each with a source', () => {
@@ -69,6 +69,9 @@ describe('distance comparisons', () => {
     expect(lightTime(LUNAR_DISTANCE_KM).text).toBe('1.3 light-seconds');
     expect(lightTime(149_597_870.7).text).toBe('8.3 light-minutes'); // the Sun
     expect(lightTime(0.5 * 149_597_870.7).text).toBe('4.2 light-minutes');
+    // Rounded before the unit is picked: never "60 light-seconds" or "10.0".
+    expect(lightTime(59.97 * LIGHT_SPEED_KMS).text).toBe('1.0 light-minutes');
+    expect(lightTime(9.97 * LIGHT_SPEED_KMS).text).toBe('10 light-seconds');
   });
 
   it('gives airliner travel time', () => {

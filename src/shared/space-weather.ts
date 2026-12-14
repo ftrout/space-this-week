@@ -1,6 +1,6 @@
 // Words and small lookups for the space weather page that both the Worker
 // (headline) and the site use.
-import { geomagneticStorm } from './compare.ts';
+import { GEOMAGNETIC_SCALE, geomagneticStorm } from './compare.ts';
 import { KP_WINDOW_MS } from './constants.ts';
 import type { CmeData, EarthImpact, Eruption, KpData, KpReading } from './types.ts';
 import { ascending } from './order.ts';
@@ -16,6 +16,16 @@ export function kpWords(kp: number): string {
   const storm = geomagneticStorm(kp);
   if (storm.level > 0) return `${storm.level === 5 ? 'an' : 'a'} ${storm.name} storm`;
   return kp < 3 ? 'calm' : 'unsettled';
+}
+
+/**
+ * The same words for a reading, following NOAA's own storm level when it
+ * gives one: Kp rounded our way can disagree with it near a boundary.
+ */
+export function readingWords(r: Pick<KpReading, 'kp' | 'storm'>): string {
+  const name = r.storm ? GEOMAGNETIC_SCALE.names[r.storm - 1] : undefined;
+  if (name) return `${r.storm === 5 ? 'an' : 'a'} ${name} storm`;
+  return r.kp < 3 ? 'calm' : 'unsettled';
 }
 
 /** The newest value NOAA has measured (not estimated or forecast). */
@@ -138,10 +148,13 @@ export function spaceWeatherHeadline(
   const now = kp && latestMeasured(kp.readings);
   if (now) {
     const scale = `Kp ${formatKp(now.kp)} out of 9`;
+    // Sentence and words both follow NOAA's storm level ("Unsettled in ... is
+    // under way" came from mixing it with our rounding).
+    const words = readingWords(now);
     parts.push(
       now.storm
-        ? `${kpWords(now.kp).replace(/^an? /, (a) => a.charAt(0).toUpperCase() + a.slice(1))} in Earth\u2019s magnetic field is under way: ${scale}.`
-        : `Earth\u2019s magnetic field is ${kpWords(now.kp)}: ${scale}.`,
+        ? `${words.charAt(0).toUpperCase()}${words.slice(1)} in Earth\u2019s magnetic field is under way: ${scale}.`
+        : `Earth\u2019s magnetic field is ${words}: ${scale}.`,
     );
   }
   return parts.join(' ');

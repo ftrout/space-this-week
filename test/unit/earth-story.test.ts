@@ -219,11 +219,21 @@ describe('buildEarthTour', () => {
       events: data.events.filter((e) => e.category === 'volcano').slice(0, 1),
     };
     const short = buildEarthTour(quiet, null, metric, NOW);
-    expect(short.map((s) => s.id)).toEqual(['overview', 'volcano', 'handoff']);
+    // Still 4 stops: the timeline makes up the numbers.
+    expect(short.map((s) => s.id)).toEqual(['overview', 'volcano', 'timeline', 'handoff']);
     expect(short[0]!.caption).toContain('1 natural event ');
     expect(short[1]!.label).toBe('Volcano');
     expect(short[1]!.caption).not.toContain('listed too');
-    expect(short[2]!.caption).not.toContain('photo');
+    expect(short[2]!.timeMs).toBe(Date.parse(data.windowStart));
+    expect(short[3]!.caption).not.toContain('photo');
+    // Two volcanoes, no photo: the second is the newest event not yet shown.
+    const two = {
+      ...data,
+      events: data.events.filter((e) => e.category === 'volcano').slice(0, 2),
+    };
+    const stops = buildEarthTour(two, null, metric, NOW);
+    expect(stops.map((s) => s.id)).toEqual(['overview', 'volcano', 'newest', 'handoff']);
+    expect(stops[2]!.focusId).not.toBe(stops[1]!.focusId);
     expect(buildEarthTour({ ...data, events: [] }, null, metric, NOW)).toEqual([]);
   });
 });

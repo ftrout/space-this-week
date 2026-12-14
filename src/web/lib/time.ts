@@ -56,7 +56,9 @@ export function relativeTime(target: When, nowMs: number): string {
   const abs = Math.abs(minutes);
   if (abs < 60) return relative.format(Math.round(minutes), 'minute');
   if (abs < 36 * 60) return relative.format(Math.round(minutes / 60), 'hour');
-  return relative.format(Math.round(minutes / 1440), 'day');
+  // 36 hours or more is "2 days", never "yesterday" (Math.round(-1.5) is -1).
+  const days = Math.max(2, Math.round(abs / 1440));
+  return relative.format(Math.sign(minutes) * days, 'day');
 }
 
 /** JPL's 3-sigma time uncertainty in words: "8 minutes", "1 h 20 min", "3 days". */
@@ -125,10 +127,14 @@ export function zonedClock(zone: string | null): ZonedClock {
   };
   const clock = make(undefined, { hour: 'numeric', minute: '2-digit' });
   const longDay = make(undefined, { weekday: 'long' });
-  // en-CA writes a date as 2026-12-13, which can be compared as a day.
-  const calendar = make('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
-  const dayIndex = (ms: number): number =>
-    Math.round(Date.parse(`${calendar.format(ms)}T00:00:00Z`) / 86_400_000);
+  // The calendar date in the zone, read field by field (not from a locale's
+  // written form, which browsers may change), as a count of days.
+  const calendar = make('en-US', { year: 'numeric', month: 'numeric', day: 'numeric' });
+  const dayIndex = (ms: number): number => {
+    const part = (type: Intl.DateTimeFormatPartTypes): number =>
+      Number(calendar.formatToParts(ms).find((p) => p.type === type)!.value);
+    return Math.round(Date.UTC(part('year'), part('month') - 1, part('day')) / 86_400_000);
+  };
   return {
     time: (ms) => clock.format(ms),
     dayWord(ms, nowMs) {

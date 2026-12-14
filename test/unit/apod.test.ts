@@ -21,6 +21,7 @@ import { clearMemo } from '../../src/worker/kv.ts';
 import {
   decodeEntities,
   dropTeaser,
+  apodDate,
   htmlToRichText,
   normalizeApodFeed,
 } from '../../src/worker/sources/apod-feed.ts';
@@ -101,9 +102,9 @@ describe('the recorded feed', () => {
     });
     // The photographer's e-mail link is dropped; the society's web link is kept.
     expect(latest.credit).toEqual([
-      { text: 'Mikiya Sato ( ' },
+      { text: 'Mikiya Sato (' },
       { text: 'Nippon Meteor Society', href: 'http://www.nms.gr.jp/en/' },
-      { text: ' )' },
+      { text: ')' },
     ]);
     expect(latest.explanation[0]).toEqual({ text: 'Based on its well-measured orbit, ' });
     expect(latest.explanation[1]).toEqual({
@@ -282,6 +283,21 @@ describe('a feed that is wrong', () => {
   });
 });
 
+describe('apodDate', () => {
+  const page = 'https://science.nasa.gov/image-article/apod-2026-december-12-phaethons-brood/';
+  it('takes NASA\u2019s day from the page address, not the time it was posted', () => {
+    // Posted late on the 12th in New York: already the 13th in UTC.
+    expect(apodDate(page, new Date('2026-12-13T02:30:00Z'))).toBe('2026-12-12');
+    expect(apodDate(page.replace('december-12', 'march-1'), new Date())).toBe('2026-03-01');
+  });
+  it('falls back to the posting time when the address names no real day', () => {
+    const posted = new Date('2026-12-12T05:05:00Z');
+    expect(apodDate('https://science.nasa.gov/apod/', posted)).toBe('2026-12-12');
+    expect(apodDate(page.replace('december-12', 'february-30'), posted)).toBe('2026-12-12');
+    expect(apodDate(page.replace('december', 'smarch'), posted)).toBe('2026-12-12');
+  });
+});
+
 describe('the "Tomorrow\u2019s picture" teaser', () => {
   it('is cut from every recorded explanation', () => {
     expect(xml.match(/Tomorrow(&#039;|')s (picture|image)|Tomorrow: /gi)!.length).toBeGreaterThan(
@@ -328,6 +344,18 @@ describe('text helpers', () => {
       htmlToRichText('<a href="https://a.test/">x</a><a href="https://a.test/">y</a>'),
     ).toEqual([{ text: 'xy', href: 'https://a.test/' }]);
     expect(htmlToRichText('<p></p> <br>')).toEqual([]);
+    // As NASA sends credits: no space just inside the brackets, links kept.
+    expect(
+      htmlToRichText(
+        '<a href="https://a.test/">Mikiya Sato</a> ( <a href="https://b.test/">NMS</a> )',
+      ),
+    ).toEqual([
+      { text: 'Mikiya Sato', href: 'https://a.test/' },
+      { text: ' (' },
+      { text: 'NMS', href: 'https://b.test/' },
+      { text: ')' },
+    ]);
+    expect(htmlToRichText('a [ b ] c')).toEqual([{ text: 'a [b] c' }]);
   });
 
   it('takes whole opening sentences, about a tweet long', () => {

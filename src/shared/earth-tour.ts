@@ -165,6 +165,32 @@ export function buildEarthTour(
     });
   }
 
+  // With few kinds of event and no photo, the newest event and the timeline
+  // make up the numbers: a tour has at least 4 stops.
+  const featured = new Set(stops.map((s) => s.focusId));
+  const newest = events
+    .filter((e) => !featured.has(e.id))
+    .reduce<EarthEvent | null>((a, e) => (!a || e.startedAt > a.startedAt ? e : a), null);
+  if (stops.length < 3 && newest) {
+    stops.push({
+      id: 'newest',
+      label: 'Newest on the list',
+      caption: `${capital(eventTitle(newest))} is the newest event on the list, reported on ${fmt.day(newest.startedAt)}.`,
+      ...at(newest),
+    });
+  }
+  if (stops.length < 3) {
+    stops.push({
+      id: 'timeline',
+      label: 'The last 30 days',
+      caption:
+        'The timeline under the globe reaches back 30 days. Move it, or press play, to see each event appear when it began and storms and icebergs move along their paths.',
+      focusId: null,
+      timeMs: Date.parse(data.windowStart),
+      view: 'globe',
+    });
+  }
+
   stops.push({
     id: 'handoff',
     label: 'Your turn',
