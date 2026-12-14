@@ -204,20 +204,30 @@ export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
 
   const all = [...held.values(), ...added].sort((a, b) => ascending(a.takenAt, b.takenAt));
   const photos = all.slice(-PHOTOS_KEPT);
+  const kept = new Set(photos.map((p) => p.id));
+  // Photos that age out now stay stored until the next run: a page that loaded
+  // the list a moment ago (it is cached for minutes) may still ask for them.
+  const leaving = all.slice(0, -PHOTOS_KEPT).map((p) => p.id);
+  // Those that left the list in the previous run have been unlisted for a
+  // whole run, and go now. One that cannot be deleted is tried again next
+  // time; it never fails the run.
+  const due = (previous?.data.retired ?? []).filter((id) => !kept.has(id));
+  const deleted = await Promise.allSettled(
+    due.map((id) => remove(env, KV_KEYS.earthPhotoImage + id)),
+  );
+  const stuck = due.filter((_, i) => deleted[i]!.status === 'rejected');
+  const retired = [...leaving, ...stuck].slice(0, 100);
   const envelope = EarthPhotosEnvelopeSchema.parse({
     schemaVersion: 1,
     fetchedAt: now.toISOString(),
     staleAfter: staleAfter('epic', now),
     source: [EPIC_SOURCE],
-    data: { photos },
+    data: { photos, ...(retired.length > 0 && { retired }) },
   });
   await writeJson(env, KV_KEYS.earthPhotos, envelope);
-  // Only after the list no longer names them: drop the photos that aged out.
-  await Promise.all(
-    all.slice(0, -PHOTOS_KEPT).map((p) => remove(env, KV_KEYS.earthPhotoImage + p.id)),
-  );
   const skipped = failed > 0 ? ` (${failed} could not be copied)` : '';
-  return `${added.length} new photos${skipped}, ${photos.length} held`;
+  const strays = stuck.length > 0 ? `, ${stuck.length} old photos left to delete next time` : '';
+  return `${added.length} new photos${skipped}, ${photos.length} held${strays}`;
 }
 
 /** A stored envelope's data, or null once it has passed its `staleAfter`. */

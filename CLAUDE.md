@@ -61,7 +61,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   one KV read per API call at most (60 s in-isolate memo, `max-age=300`).
 - Earth photos are binary KV values (`v1:earth:epic:img:<id>`, newest 24 kept, about 265 KB each),
   served by `/api/earth/photo/<id>.jpg` as immutable. The id is checked against a pattern before
-  any KV read. The list only names photos whose bytes are stored.
+  any KV read. The list only names photos whose bytes are stored. A photo that drops off the list
+  is named in its `retired` field and deleted by the next run, so pages holding the older list
+  can still load it.
 
 ## Code conventions
 

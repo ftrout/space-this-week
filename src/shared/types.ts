@@ -158,9 +158,10 @@ export type EarthEventsData = z.infer<typeof EarthEventsDataSchema>;
 export const EarthEventsEnvelopeSchema = envelopeSchema(EarthEventsDataSchema);
 
 /** One full-disc photo from the EPIC camera, copied into our own cache. */
+const epicPhotoId = z.string().regex(/^epic_[A-Za-z0-9]{1,8}_\d{14}$/);
 export const EarthPhotoSchema = z.object({
   /** EPIC image name, e.g. "epic_1b_20261210000831". Also the file name we serve. */
-  id: z.string().regex(/^epic_[A-Za-z0-9]{1,8}_\d{14}$/),
+  id: epicPhotoId,
   takenAt: isoUtc,
   /** The point on Earth directly under the camera. */
   centerLat: latitude,
@@ -175,6 +176,11 @@ export type EarthPhoto = z.infer<typeof EarthPhotoSchema>;
 export const EarthPhotosDataSchema = z.object({
   /** The most recent photos we hold, oldest first. */
   photos: z.array(EarthPhotoSchema).min(1),
+  /**
+   * Photos that dropped off the list in this refresh. Their bytes are deleted
+   * by the next one, so a page that loaded the older list can still show them.
+   */
+  retired: z.array(epicPhotoId).max(100).optional(),
 });
 export type EarthPhotosData = z.infer<typeof EarthPhotosDataSchema>;
 export const EarthPhotosEnvelopeSchema = envelopeSchema(EarthPhotosDataSchema);
