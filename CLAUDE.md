@@ -106,6 +106,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   Numbers, dates and units use Geist Mono.
 - Comparison maths and reference values live only in `src/shared/compare.ts`, each value with a
   source link, all unit tested. Units formatting lives in `src/shared/units.ts`.
+- Visible text is US English (owner's choice, 2026-12-14): "center", "meters", "a soccer field".
+  Stored ids keep their old spelling (`not-modelled` is in KV), and code comments are not changed.
 - Tone: calm and accurate, never alarmist. Superlatives are labelled ("Closest this week").
   Jargon is explained where it appears (`src/shared/glossary.ts`). Impact estimates sit behind a
   "What if it did hit?" disclosure, lead with "It will not", and state their assumptions.
@@ -235,7 +237,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - **The headline is always the present.** The panel card follows the timeline. The timeline runs
   from 3 hours before the page loaded to 24 hours after; "Now" returns to live, where the page
   keeps time with the clock.
-- The camera follows the station only while live, and never with reduced motion ("Centre on the
+- The camera follows the station only while live, and never with reduced motion ("Center on the
   station" does it on request). Turning the globe by hand stops the following until "Now".
 - Passes inside the 24 hours on the timeline are buttons that show the pass on the globe; later
   ones are plain rows.

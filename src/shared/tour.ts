@@ -137,7 +137,7 @@ export function buildAsteroidTour(data: AsteroidsData, fmt: TourFormat): TourSto
       id: 'hazardous',
       label: 'Potentially hazardous',
       caption:
-        'None of this week\u2019s visitors is on the \u201cpotentially hazardous\u201d list, a catalogue label for large asteroids whose orbits come near Earth\u2019s.',
+        'None of this week\u2019s visitors is on the \u201cpotentially hazardous\u201d list, a catalog label for large asteroids whose orbits come near Earth\u2019s.',
       focusId: null,
       timeMs: null,
     });

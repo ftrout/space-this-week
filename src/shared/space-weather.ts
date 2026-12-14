@@ -61,7 +61,7 @@ export const EARTH_IMPACT_LABEL: Record<EarthImpact, string> = {
   glancing: 'Glancing blow at Earth',
   minor: 'Minor brush with Earth',
   none: 'Misses Earth',
-  'not-modelled': 'Not modelled',
+  'not-modelled': 'Not modeled',
 };
 
 /** Eruptions the model still expects at Earth, soonest first. */

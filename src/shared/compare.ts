@@ -15,7 +15,7 @@ export interface Landmark {
     | 'bus'
     | 'airliner'
     | 'statue-of-liberty'
-    | 'football-pitch'
+    | 'soccer-field'
     | 'eiffel-tower'
     | 'empire-state'
     | 'burj-khalifa'
@@ -62,8 +62,8 @@ export const LANDMARKS: readonly Landmark[] = [
     source: 'https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm',
   },
   {
-    id: 'football-pitch',
-    name: 'a football pitch',
+    id: 'soccer-field',
+    name: 'a soccer field',
     meters: 105,
     dimension: 'long',
     source: 'https://www.theifab.com/laws/latest/the-field-of-play/',
@@ -304,7 +304,7 @@ export const AURORA_CITIES = {
 
 /** Places whose area people can picture. Sorted smallest to largest. */
 export interface AreaLandmark {
-  id: 'football-pitch' | 'central-park' | 'manhattan' | 'greater-london' | 'luxembourg' | 'jamaica';
+  id: 'soccer-field' | 'central-park' | 'manhattan' | 'greater-london' | 'luxembourg' | 'jamaica';
   /** With article, for "about the size of \u2026". */
   name: string;
   km2: number;
@@ -314,8 +314,8 @@ export interface AreaLandmark {
 export const AREA_LANDMARKS: readonly AreaLandmark[] = [
   {
     // 105 m x 68 m, the size used for international matches.
-    id: 'football-pitch',
-    name: 'a football pitch',
+    id: 'soccer-field',
+    name: 'a soccer field',
     km2: 0.00714,
     source: 'https://www.theifab.com/laws/latest/the-field-of-play/',
   },
