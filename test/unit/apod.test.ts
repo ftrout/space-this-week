@@ -21,6 +21,7 @@ import { clearMemo } from '../../src/worker/kv.ts';
 import {
   decodeEntities,
   dropTeaser,
+  apodDate,
   htmlToRichText,
   normalizeApodFeed,
 } from '../../src/worker/sources/apod-feed.ts';
@@ -279,6 +280,21 @@ describe('a feed that is wrong', () => {
   it('keeps the entry nearer the top when a day appears twice', () => {
     const data = normalizeApodFeed(feedOf(item({ title: 'First' }), item({ title: 'Second' })));
     expect(data.entries.map((e) => e.title)).toEqual(['First']);
+  });
+});
+
+describe('apodDate', () => {
+  const page = 'https://science.nasa.gov/image-article/apod-2026-december-12-phaethons-brood/';
+  it('takes NASA\u2019s day from the page address, not the time it was posted', () => {
+    // Posted late on the 12th in New York: already the 13th in UTC.
+    expect(apodDate(page, new Date('2026-12-13T02:30:00Z'))).toBe('2026-12-12');
+    expect(apodDate(page.replace('december-12', 'march-1'), new Date())).toBe('2026-03-01');
+  });
+  it('falls back to the posting time when the address names no real day', () => {
+    const posted = new Date('2026-12-12T05:05:00Z');
+    expect(apodDate('https://science.nasa.gov/apod/', posted)).toBe('2026-12-12');
+    expect(apodDate(page.replace('december-12', 'february-30'), posted)).toBe('2026-12-12');
+    expect(apodDate(page.replace('december', 'smarch'), posted)).toBe('2026-12-12');
   });
 });
 

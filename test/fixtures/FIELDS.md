@@ -272,8 +272,8 @@ below is read from the recording, and a parameter for older days is not known.
 | Field (per `<item>`)                   | Example                                             | Notes                                                                          |
 | -------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `title`                                | `Phaethon&#039;s Brood`                             | Entity-encoded                                                                 |
-| `link`, `guid`, `apod:url`             | `https://science.nasa.gov/image-article/apod-2026…` | All three are the day's page at NASA. None is the picture                      |
-| `pubDate`                              | `Sat, 12 Dec 2026 05:05:00 +0000`                   | 05:05 UTC on 29 of the 30 days (08:16 on one). The APOD date is this date      |
+| `link`, `guid`, `apod:url`             | `https://science.nasa.gov/image-article/apod-2026…` | All three are the day's page at NASA. None is the picture. The address names the APOD date (`apod-2026-december-12-…`), as `pubDate` does on all 30; we read the date from here                      |
+| `pubDate`                              | `Sat, 12 Dec 2026 05:05:00 +0000`                   | 05:05 UTC on 29 of the 30 days (08:16 on one). The date is used only when `link` does not name one      |
 | `apod:hdurl`                           | `https://assets.science.nasa.gov/content/dam/…jpg`  | Full-size picture: 29 JPEG, 1 PNG. On a video day it is a still frame          |
 | `apod:credit`                          | `<a href="mailto:…">Mikiya Sato</a> ( <a …>…</a> )` | HTML in CDATA, with links and sometimes `mailto:`. Must be sanitized           |
 | `apod:copyright`                       | same as `apod:credit`                               | **Identical to the credit in all 30 items**, NASA's own pictures included      |
