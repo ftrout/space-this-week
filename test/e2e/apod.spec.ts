@@ -78,7 +78,7 @@ test('loads with a real headline, a rendered gallery, today’s picture and no c
   await expect(picture).toHaveAttribute('crossorigin', 'anonymous');
   await expect(picture).toHaveJSProperty('complete', true);
   await expect(page.locator('#detail .apod-credit')).toHaveText(
-    'Credit Mikiya Sato ( Nippon Meteor Society )',
+    'Credit Mikiya Sato (Nippon Meteor Society)',
   );
   await expect(page.locator('#detail .apod-credit a')).toHaveAttribute(
     'href',
@@ -106,7 +106,10 @@ test('loads with a real headline, a rendered gallery, today’s picture and no c
     'each picture belongs to its credited author',
   );
   await expect(page.locator('.panel__footer')).toContainText('your browser loads them from NASA');
-  await expect(page.locator('#legend')).toContainText('a gallery, not a map of the sky');
+  await expect(page.locator('#legend > span')).toHaveText([
+    'Newest in front, each one behind a day older.',
+    'A gallery, not a map of the sky.',
+  ]);
   await expect(page.locator('#scene-description')).toContainText(
     "Dec 12, Phaethon's Brood; Dec 11, Galaxies in the Furnace",
   );

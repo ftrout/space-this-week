@@ -123,11 +123,10 @@ async function start(): Promise<void> {
   byId('legend').replaceChildren(
     ...(week.length > 1
       ? [
-          h('span', null, 'Newest in front'),
-          h('span', null, 'each one behind is a day older'),
-          h('span', null, 'a gallery, not a map of the sky'),
+          h('span', null, 'Newest in front, each one behind a day older.'),
+          h('span', null, 'A gallery, not a map of the sky.'),
         ]
-      : [h('span', null, 'A gallery, not a map of the sky')]),
+      : [h('span', null, 'A gallery, not a map of the sky.')]),
   );
   byId('scene-description').textContent =
     `A gallery of the ${week.length === 1 ? 'latest picture' : `${week.length} most recent pictures`}, hanging one behind another with the newest in front: ` +
