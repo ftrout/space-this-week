@@ -7,6 +7,8 @@ import {
   subsolarLongitudeDeg,
   sunLongitudeDeg,
 } from '../../src/shared/sky.ts';
+import { subsolarLatitudeDeg } from '../../src/shared/geo.ts';
+import { subsolarPoint } from '../../src/shared/orbit.ts';
 import { gstime } from '../../src/shared/sgp4.ts';
 
 const at = (iso: string): number => Date.parse(iso);
@@ -35,11 +37,27 @@ describe('sky', () => {
     expect(apart(moonElongationDeg(at('2026-12-24T01:28:00Z')), 180)).toBeLessThan(8); // full
   });
 
-  it('puts noon where the Sun is overhead', () => {
-    expect(subsolarLongitudeDeg(at('2026-12-12T12:00:00Z'))).toBeCloseTo(0);
-    expect(subsolarLongitudeDeg(at('2026-12-12T18:00:00Z'))).toBeCloseTo(-90); // Americas
-    expect(subsolarLongitudeDeg(at('2026-12-12T06:00:00Z'))).toBeCloseTo(90); // Asia
-    expect(subsolarLongitudeDeg(at('2026-12-12T00:00:00Z'))).toBeCloseTo(-180);
+  it('puts the Sun overhead where the orbit library does, equation of time included', () => {
+    // Noon by the clock is not when the Sun is highest: on 3 November the Sun
+    // is about 16 minutes ahead, on 11 February about 14 behind.
+    for (const iso of [
+      '2026-02-11T12:00:00Z',
+      '2026-06-21T18:00:00Z',
+      '2026-11-03T12:00:00Z',
+      '2026-12-12T06:00:00Z',
+      '2031-07-04T00:00:00Z',
+    ]) {
+      const sun = subsolarPoint(at(iso));
+      expect(apart(subsolarLongitudeDeg(at(iso)), sun.lon)).toBeLessThan(0.05);
+      expect(Math.abs(subsolarLatitudeDeg(sunLongitudeDeg(at(iso))) - sun.lat)).toBeLessThan(0.05);
+    }
+    // USNO: the Sun crosses the meridian of New York (74.01° W) at 11:50 AM EST
+    // on 13 December 2026 (16:50Z); by the clock alone it would be about 11:56.
+    // https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-13&coords=40.71,-74.01&tz=-5
+    expect(apart(subsolarLongitudeDeg(at('2026-12-13T16:50:00Z')), -74.01)).toBeLessThan(0.25);
+    // At noon UTC the Sun is already west of Greenwich on 3 November, not yet there on 11 February.
+    expect(subsolarLongitudeDeg(at('2026-11-03T12:00:00Z'))).toBeLessThan(-3.5);
+    expect(subsolarLongitudeDeg(at('2026-02-11T12:00:00Z'))).toBeGreaterThan(3);
   });
 
   it('leans the north pole toward the Sun in June and away in December', () => {

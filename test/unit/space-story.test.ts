@@ -160,9 +160,10 @@ describe('the aurora rule of thumb', () => {
 
 describe('tonight', () => {
   it('finds the dark hours that come next', () => {
+    // In 10-minute steps, from where the Sun is (see sky.test.ts).
     const night = nextNight(newYork, NOW)!;
     expect(new Date(night.startMs).toISOString()).toBe('2026-12-12T22:40:00.000Z');
-    expect(new Date(night.endMs).toISOString()).toBe('2026-12-13T11:20:00.000Z');
+    expect(new Date(night.endMs).toISOString()).toBe('2026-12-13T11:10:00.000Z');
     expect(isDark(newYork, NOW)).toBe(false);
     expect(isDark(newYork, night.startMs + HOUR)).toBe(true);
   });

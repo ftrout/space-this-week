@@ -1,6 +1,7 @@
 // Where the Sun and Moon are, roughly, so the scene's lighting, Earth's tilt
-// and the Moon's phase match the date on the timeline. Mean-motion formulas:
-// good to a few degrees, which is plenty for a drawing.
+// and the Moon's phase match the date on the timeline. The Sun is good to
+// about 0.1° (it also decides when it is dark enough for an aurora); the Moon
+// uses mean motion, good to a few degrees, which is plenty for a drawing.
 // Source: Astronomical Almanac low-precision formulas / Meeus, Astronomical
 // Algorithms, ch. 25 and 47. https://aa.usno.navy.mil/faq/sun_approx
 //
@@ -19,9 +20,16 @@ const J2000_MS = 946_728_000_000;
 const wrap360 = (deg: number): number => ((deg % 360) + 360) % 360;
 export const daysSinceJ2000 = (ms: number): number => (ms - J2000_MS) / MS_PER_DAY;
 
-/** The Sun's mean longitude along Earth's orbital plane, degrees. */
-export const sunLongitudeDeg = (ms: number): number =>
-  wrap360(280.46 + 0.9856474 * daysSinceJ2000(ms));
+/**
+ * The Sun's apparent longitude along Earth's orbital plane, degrees: its mean
+ * longitude corrected for Earth's elliptical orbit. USNO, good to about 0.01°.
+ * https://aa.usno.navy.mil/faq/sun_approx
+ */
+export function sunLongitudeDeg(ms: number): number {
+  const d = daysSinceJ2000(ms);
+  const g = (357.529 + 0.98560028 * d) * DEG; // mean anomaly
+  return wrap360(280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g));
+}
 
 /**
  * How far Earth has turned against the stars (Greenwich mean sidereal time as
@@ -37,10 +45,16 @@ export const siderealAngleDeg = (ms: number): number =>
 export const moonElongationDeg = (ms: number): number =>
   wrap360(297.8502 + 12.19074912 * daysSinceJ2000(ms));
 
-/** Longitude on Earth where the Sun is overhead, -180..180 (east positive). */
+/**
+ * Longitude on Earth where the Sun is overhead, -180..180 (east positive): the
+ * Sun's right ascension less the sidereal angle. Noon by the clock is off by
+ * up to 16 minutes (the equation of time), about 4° of longitude.
+ */
 export function subsolarLongitudeDeg(ms: number): number {
-  const hours = (ms % MS_PER_DAY) / 3_600_000;
-  return (((((12 - hours) * 15 + 180) % 360) + 360) % 360) - 180;
+  const l = sunLongitudeDeg(ms) * DEG;
+  const e = (23.439 - 0.00000036 * daysSinceJ2000(ms)) * DEG;
+  const rightAscension = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / DEG;
+  return wrap360(rightAscension - siderealAngleDeg(ms) + 180) - 180;
 }
 
 /** Unit vector of Earth's north pole in the scene frame. */
