@@ -48,19 +48,21 @@ export function createPhotoView(photos: EarthPhoto[], nowMs: number): PhotoView 
         `showing the whole sunlit side of the planet, centred near ${formatLatLon({ lat: photo.centerLat, lon: photo.centerLon })}.`;
       caption.textContent = `Real photo · NASA EPIC · taken ${agoWords(photo.takenAt, nowMs)}`;
       const loader = load(index);
+      const failed = (): void => {
+        // Forget the failed loader, so coming back to this frame tries again.
+        if (loaders.get(index) === loader) loaders.delete(index);
+        if (index !== wanted) return;
+        figure.dataset['state'] = 'error';
+        caption.textContent = 'This photo could not be loaded just now. Try another frame.';
+      };
       if (loader.complete && loader.naturalWidth > 0) swap(index);
+      // A loader that has already failed is complete but empty, and fires no
+      // more events: say so now instead of leaving the last frame on screen.
+      else if (loader.complete && loader.getAttribute('src')) failed();
       else {
         if (!img.getAttribute('src')) figure.dataset['state'] = 'loading';
         loader.addEventListener('load', () => swap(index), { once: true });
-        loader.addEventListener(
-          'error',
-          () => {
-            if (index !== wanted) return;
-            figure.dataset['state'] = 'error';
-            caption.textContent = 'This photo could not be loaded just now. Try another frame.';
-          },
-          { once: true },
-        );
+        loader.addEventListener('error', failed, { once: true });
       }
     },
     preloadAll() {

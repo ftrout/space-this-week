@@ -18,8 +18,10 @@
   object-fit: contain;
   transition: opacity var(--dur) var(--ease);
 }
+/* A frame that failed hides the last good one, which is of another moment. */
 .photo img:not([src]),
-.photo[data-state='loading'] img {
+.photo[data-state='loading'] img,
+.photo[data-state='error'] img {
   opacity: 0;
 }
 .view-photo .photo {
