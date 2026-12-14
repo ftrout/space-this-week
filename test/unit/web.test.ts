@@ -25,6 +25,18 @@ describe('browser bundle', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('keeps colours in tokens.css and styles out of the HTML', () => {
+    const root = new URL('../../src/web/', import.meta.url);
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' });
+    const read = (file: string): string => readFileSync(new URL(file, root), 'utf8');
+    const colours = files
+      .filter((f) => f.endsWith('.css') && !f.endsWith('tokens.css'))
+      .filter((f) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(read(f)));
+    expect(colours).toEqual([]);
+    const inline = files.filter((f) => f.endsWith('.html') && /\sstyle="/.test(read(f)));
+    expect(inline).toEqual([]);
+  });
 });
 
 describe('decodeRings', () => {
