@@ -462,10 +462,10 @@ test('never shows a blank page or a raw error when there is no data at all', asy
   await openPage(page);
   await expect(page.locator('h1')).toHaveText('The picture of the day has not arrived yet.');
   await expect(page.locator('#posted-note')).toContainText('checks NASA every two hours');
-  await expect(page.getByRole('link', { name: 'see it on NASA’s site' })).toHaveAttribute(
-    'href',
-    'https://science.nasa.gov/apod/',
-  );
+  const nasa = page.getByRole('link', { name: 'see it on NASA’s site' });
+  await expect(nasa).toHaveAttribute('href', 'https://science.nasa.gov/apod/');
+  // The headline lets taps through to the scene; its link must still take them.
+  await nasa.click({ trial: true, timeout: 2_000 });
   await expect(page.locator('.panel')).toBeHidden();
   await expect(page.locator('.timeline')).toBeHidden();
   await expect(scene(page)).toBeHidden();

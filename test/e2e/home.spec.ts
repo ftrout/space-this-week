@@ -134,13 +134,19 @@ for (const path of ['/', '/asteroids', '/earth', '/space-weather', '/apod', '/is
     await expect(page.locator('h1')).not.toBeEmpty();
     await expect(page.locator('.masthead nav a')).toHaveCount(5);
     // A phone widens its layout to fit a page that spills, so compare with the screen itself.
-    const widths = await page.evaluate(() => ({
-      page: document.documentElement.scrollWidth,
-      layout: window.innerWidth,
-      screen: Math.round(window.visualViewport?.width ?? window.innerWidth),
-    }));
-    expect(widths.page).toBeLessThanOrEqual(widths.screen);
-    expect(widths.layout).toBeLessThanOrEqual(widths.screen);
+    const overflow = (): Promise<number> =>
+      page.evaluate(() => {
+        const screen = Math.round(window.visualViewport?.width ?? window.innerWidth);
+        return Math.max(document.documentElement.scrollWidth, window.innerWidth) - screen;
+      });
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    // Smaller phones, reached by narrowing the window: the Earth filter once
+    // widened the page on a 360 px screen, and rows laid out on a wide screen
+    // kept the panel wide after a resize.
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect.poll(overflow).toBeLessThanOrEqual(0);
+    }
   });
 }
 
@@ -148,5 +154,8 @@ test('unknown addresses get a friendly 404 page', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('Nothing at this address');
-  await expect(page.getByRole('link', { name: 'See what’s happening this week' })).toBeVisible();
+  await expect(page.locator('.masthead nav a')).toHaveCount(5);
+  // The intro lets taps through to the scene; its own link must still work.
+  await page.getByRole('link', { name: 'See what’s happening this week' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });

@@ -31,6 +31,11 @@
   text-shadow: 0 0 var(--halo-lg) var(--color-bg);
   pointer-events: none;
 }
+/* The intro lets taps through to the scene behind it, but not its own links
+   (the 404 page has one). */
+.home__intro a {
+  pointer-events: auto;
+}
 .home__title {
   font-size: var(--text-display);
 }

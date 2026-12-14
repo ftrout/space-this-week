@@ -62,4 +62,19 @@ describe('formatLd', () => {
     expect(formatLd(28.69)).toBe('29');
     expect(formatLd(164.7)).toBe('165');
   });
+
+  it('never reads 0.0 for a very close pass', () => {
+    expect(formatLd(0.026)).toBe('0.026');
+    expect(formatLd(0.0507)).toBe('0.051');
+    expect(formatLd(0.0999)).toBe('0.1');
+    expect(formatLd(0.1)).toBe('0.1');
+    expect(formatLd(0)).toBe('0.0');
+    expect(
+      asteroidHeadline(
+        data([flyby({ name: 'A', missLd: 0.039, missKm: 15_000, missMinKm: 14_900 })]),
+      ),
+    ).toBe(
+      "1 asteroid passes Earth this week. It, A, passes 0.039 Moon distances away, inside the Moon's orbit. It will not hit.",
+    );
+  });
 });

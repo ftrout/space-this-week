@@ -2,7 +2,7 @@
 // carry a picture-able comparison, a to-scale drawing, and explainers.
 import {
   airlinerTime,
-  earthDiameters,
+  earthsInARow,
   energyComparison,
   impactEnergyMt,
   impactSpeedKms,
@@ -69,8 +69,12 @@ function stat(label: string, value: Quantity, also: string | null, compare: stri
 /** A comparison for the miss distance that suits how far it is. */
 function distanceComparison(f: Flyby): string {
   const light = lightTime(f.missKm).text;
-  if (f.missLd < 1)
-    return `About ${Math.round(earthDiameters(f.missKm))} Earths side by side, or ${light}`;
+  if (f.missLd < 1) {
+    const earths = earthsInARow(f.missKm);
+    return earths === 1
+      ? `About one Earth\u2019s width, or ${light}`
+      : `About ${earths} Earths side by side, or ${light}`;
+  }
   if (f.missLd < 20) return `${timesAroundEarth(f.missKm).text}, or ${light}`;
   return `${airlinerTime(f.missKm).text}, or ${light}`;
 }

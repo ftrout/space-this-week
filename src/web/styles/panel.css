@@ -117,11 +117,28 @@
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
 }
+/* On a phone the filter or sort control takes its own full-width row. The
+   Earth filter still needs two lines on a 360 px screen, so it is a rounded
+   box there rather than a pill, and each line is filled edge to edge. */
+@media (max-width: 479.98px) {
+  .listing__head .segmented {
+    flex: 1 1 100%;
+    border-radius: var(--radius-md);
+  }
+  .listing__head .segmented label {
+    flex: 1 1 auto;
+    padding: 0 var(--space-2);
+  }
+}
 .listing__title {
   font-size: var(--text-lg);
 }
 .listing__list {
   display: grid;
+  /* Rows skipped by content-visibility keep the width they last had. Without
+     a fixed track, rows laid out on a wide screen kept the panel that wide
+     after the window narrowed or the device turned. */
+  grid-template-columns: minmax(0, 1fr);
   border-top: var(--hairline-width) solid var(--hairline);
 }
 /* Rows that are off screen are not laid out or painted until they scroll near. */

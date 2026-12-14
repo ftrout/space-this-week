@@ -128,6 +128,32 @@ test('keyboard: pick a storm from the list, read it, close it', async ({ page })
   await expect(row).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('a photo that fails says so, also when the timeline comes back to it', async ({ page }) => {
+  const list = (await (await page.request.get('/api/earth/photos')).json()) as {
+    payload: { data: { photos: { id: string }[] } };
+  };
+  const first = list.payload.data.photos[0]!.id;
+  await page.route(`**/api/earth/photo/${first}.jpg`, (route) => route.fulfill({ status: 500 }));
+  await open(page, '/earth');
+  await expectSceneRendered(page, GLOBE_DRAW_CALLS);
+  await page.getByText('Latest photo', { exact: true }).click();
+  await expectPhotoShown(page);
+
+  const photo = page.locator('#photo');
+  const caption = page.locator('#photo-caption');
+  const scrub = page.getByRole('slider', { name: 'Time' });
+  for (let visit = 0; visit < 2; visit++) {
+    await scrub.press('Home');
+    await expect(photo).toHaveAttribute('data-state', 'error');
+    await expect(caption).toHaveText('This photo could not be loaded just now. Try another frame.');
+    // The last good frame, of another moment, is not left on screen.
+    await expect(page.locator('#photo-img')).toHaveCSS('opacity', '0');
+    await scrub.press('End');
+    await expect(photo).toHaveAttribute('data-state', 'ready');
+    await expect(caption).toHaveText('Real photo · NASA EPIC · taken about 35 hours ago');
+  }
+});
+
 test('switches to the latest real photo and steps through the frames', async ({ page }) => {
   const errors = trackErrors(page);
   await open(page, '/earth');

@@ -7,6 +7,7 @@ import {
   type SummaryData,
 } from '../../src/shared/types.ts';
 import { runScheduled } from '../../src/worker/jobs.ts';
+import { IDLE_SLOTS } from '../../src/worker/schedule.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import { handleApi } from '../../src/worker/routes.ts';
 import {
@@ -170,6 +171,29 @@ describe('scheduling', () => {
         KV_KEYS.apod,
       ].sort(),
     );
+  });
+
+  it('tries a job that keeps failing on its own turn only, without holding up the others', async () => {
+    const { env, store } = fakeEnv();
+    // DONKI refuses every call, as it does DEMO_KEY once its hourly quota is spent.
+    const { deps, calls } = fakeDeps({ ...good, [NASA_API]: { status: 429, body: '' } }, SPACE_NOW);
+    let ran = 0;
+    for (const slot of IDLE_SLOTS) {
+      const at = Date.parse('2026-12-12T00:00:00Z') + slot * 10 * 60_000;
+      if ((await runScheduled(env, deps, at, CRON)).job !== null) ran += 1;
+      clearMemo();
+    }
+    // Every other job filled in, each on its first try.
+    expect(store.has(KV_KEYS.spaceWeatherCme)).toBe(false);
+    for (const key of [KV_KEYS.sentry, KV_KEYS.asteroids, KV_KEYS.earthEvents, KV_KEYS.apod]) {
+      expect(store.has(key), key).toBe(true);
+    }
+    // A day of idle slots gives the failing job at most 9 tries, not one per idle slot.
+    const donki = calls.filter((url) => url.startsWith(NASA_API)).length;
+    expect(IDLE_SLOTS.length).toBe(59);
+    expect(donki).toBeGreaterThan(0);
+    expect(donki).toBeLessThanOrEqual(Math.ceil(IDLE_SLOTS.length / 7));
+    expect(ran).toBe(6 + donki);
   });
 
   it('runs a named job through the local test hook, and rejects unknown names', async () => {

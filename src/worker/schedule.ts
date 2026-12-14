@@ -69,3 +69,15 @@ export function slotOf(epochMs: number): number {
 export function jobForSlot(slot: number): JobName | null {
   return JOBS.find((j) => slot % j.every === j.offset)?.name ?? null;
 }
+
+/** Slots no job owns. On these an empty cache may be filled (see `runScheduled`). */
+export const IDLE_SLOTS: readonly number[] = Array.from(
+  { length: SLOTS_PER_DAY },
+  (_, i) => i,
+).filter((slot) => jobForSlot(slot) === null);
+
+/** Position of an idle slot among the day's idle slots, or null if a job owns it. */
+export function idleIndex(slot: number): number | null {
+  const i = IDLE_SLOTS.indexOf(slot);
+  return i < 0 ? null : i;
+}

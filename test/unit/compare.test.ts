@@ -4,6 +4,7 @@ import {
   AREA_LANDMARKS,
   areaComparison,
   earthDiameters,
+  earthsInARow,
   energyComparison,
   impactEnergyMt,
   impactSpeedKms,
@@ -82,6 +83,9 @@ describe('distance comparisons', () => {
     expect(timesAroundEarth(227_000).text).toBe('5.7 times around the Earth');
     expect(timesAroundEarth(1_752_000).text).toBe('44 times around the Earth');
     expect(earthDiameters(227_000)).toBeCloseTo(17.8, 1);
+    expect(earthsInARow(227_000)).toBe(18);
+    expect(earthsInARow(10_000)).toBe(1);
+    expect(earthsInARow(3_000)).toBe(1);
   });
 });
 

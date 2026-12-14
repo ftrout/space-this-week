@@ -104,6 +104,17 @@ describe('buildAsteroidTour', () => {
     expect(stops.at(-1)?.id).toBe('handoff');
   });
 
+  it('words a very close pass without "0.0" or "1 Earths"', () => {
+    const close = { ...byId('2026 XT4'), missLd: 0.026, missKm: 10_000, missMinKm: 9_900 };
+    const tour = buildAsteroidTour(
+      { ...week, flybys: week.flybys.map((f) => (f.id === close.id ? close : f)) },
+      fmt,
+    );
+    expect(tour.find((s) => s.id === 'closest')!.caption).toMatch(
+      /^2026 XT4 comes closest: 0\.026 Moon distances \(.+\) on \w+\. That is inside the Moon\u2019s orbit, and still about one Earth\u2019s width away\.$/,
+    );
+  });
+
   it('pairs real data with each caption', () => {
     const get = (id: string) => stops.find((s) => s.id === id)!;
     expect(get('overview').caption).toBe(

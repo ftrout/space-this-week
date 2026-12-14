@@ -351,6 +351,11 @@ h1 {
 /* Two-option switch (km / mi). Native radios underneath, so it is keyboard friendly. */
 .segmented {
   display: inline-flex;
+  /* A fieldset is never narrower than its content by default, which widened
+     the whole Earth panel past a 360 px phone. Let it shrink and wrap. */
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
   padding: var(--space-0);
   border: var(--hairline-width) solid var(--glass-border);
   border-radius: var(--radius-pill);

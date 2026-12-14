@@ -181,8 +181,6 @@ describe('Earth photo refresh', () => {
     ['EPIC is down (503)', { ...good, [LIST]: { status: 503, body: '' } }],
     ['the list is empty', { ...good, [LIST]: { body: '[]' } }],
     ['the list changed shape', { ...good, [LIST]: { body: '{"images":[]}' } }],
-    ['no image can be downloaded', { ...good, [IMAGES]: { status: 500, body: '' } }],
-    ['the images are not JPEGs', { ...good, [IMAGES]: { body: 'x'.repeat(5000) } }],
   ])('keeps the last good photos when %s', async (_label, replies) => {
     const { env, store, files } = fakeEnv();
     await runScheduled(env, fakeDeps(good).deps, EPIC_SLOT, CRON);
@@ -194,6 +192,49 @@ describe('Earth photo refresh', () => {
     expect(result.ok).toBe(false);
     expect(store).toEqual(before);
     expect(files).toEqual(filesBefore);
+  });
+});
+
+describe('Earth photos that cannot be copied', () => {
+  it.each<[string, Reply]>([
+    ['no image can be downloaded', { status: 500, body: '' }],
+    ['the images are not JPEGs', { body: 'x'.repeat(5000) }],
+  ])('fail a first run, which has nothing to show, when %s', async (_label, image) => {
+    const { env, store, files } = fakeEnv();
+    const result = await runScheduled(
+      env,
+      fakeDeps({ ...good, [IMAGES]: image }).deps,
+      EPIC_SLOT,
+      CRON,
+    );
+    expect(result).toMatchObject({ ok: false, detail: expect.stringContaining('none of 6') });
+    expect(store.size).toBe(0);
+    expect(files.size).toBe(0);
+  });
+
+  it('do not hold back the list once photos are held, and are tried again next run', async () => {
+    const { env, store, files } = fakeEnv();
+    await runScheduled(env, fakeDeps(good).deps, EPIC_SLOT, CRON);
+    const held = photosIn(store).map((p) => p.id);
+    const filesBefore = new Map(files);
+    clearMemo();
+    // The seven frames still missing all fail, as one broken image would every run.
+    const later = '2026-12-12T11:00:00.000Z';
+    const broken = fakeDeps({ ...good, [IMAGES]: { status: 404, body: '' } }, later);
+    expect(await runScheduled(env, broken.deps, EPIC_SLOT + 10_800_000, CRON)).toEqual({
+      job: 'epic',
+      ok: true,
+      detail: '0 new photos (6 could not be copied), 6 held',
+    });
+    // The list still names only photos whose bytes are stored, and is fresh.
+    expect(photosIn(store).map((p) => p.id)).toEqual(held);
+    expect(JSON.parse(store.get(KV_KEYS.earthPhotos)!)).toMatchObject({ fetchedAt: later });
+    expect(files).toEqual(filesBefore);
+
+    // Once the images download again, the missing frames arrive.
+    clearMemo();
+    await runScheduled(env, fakeDeps(good).deps, EPIC_SLOT + 21_600_000, CRON);
+    expect(photosIn(store)).toHaveLength(12);
   });
 });
 

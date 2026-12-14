@@ -50,6 +50,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   `localeCompare` building its collator (about 5 ms). Worker code sorts timestamps and ids with
   `src/shared/order.ts`, never `localeCompare`. `src/worker/schedule.ts` is the timetable; its test fails
   if two jobs share a slot. Slots for unbuilt features are reserved in comments there.
+  Idle slots fill an empty cache by turns (`BOOTSTRAP_ORDER` in `jobs.ts`): each idle slot belongs
+  to one job, so a job that keeps failing is retried at most 9 times a day and blocks no other.
 - Every KV value is the envelope in `src/shared/types.ts`:
   `{ schemaVersion, fetchedAt, staleAfter, source[], data }`. Keys are in `KV_KEYS` (`v1:` prefix).
 - The UI always shows "Data as of ..." near the headline, promotes it to a notice after
