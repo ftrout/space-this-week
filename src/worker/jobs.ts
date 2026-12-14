@@ -194,7 +194,11 @@ export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
     }),
   );
   const added = copied.filter((p): p is EarthPhoto => p !== null);
-  if (wanted.length > 0 && added.length === 0) {
+  const failed = wanted.length - added.length;
+  // With nothing to show, a run that copied nothing has failed. With photos
+  // already held, the list is still true, so it is written: one image that
+  // never downloads must not hold the list back until EPIC's next day.
+  if (failed > 0 && added.length === 0 && held.size === 0) {
     throw new UpstreamShapeError(`EPIC: none of ${wanted.length} new photos could be copied`);
   }
 
@@ -212,7 +216,8 @@ export async function refreshEpic(env: Env, deps: Deps): Promise<string> {
   await Promise.all(
     all.slice(0, -PHOTOS_KEPT).map((p) => remove(env, KV_KEYS.earthPhotoImage + p.id)),
   );
-  return `${added.length} new photos, ${photos.length} held`;
+  const skipped = failed > 0 ? ` (${failed} could not be copied)` : '';
+  return `${added.length} new photos${skipped}, ${photos.length} held`;
 }
 
 /** A stored envelope's data, or null once it has passed its `staleAfter`. */
