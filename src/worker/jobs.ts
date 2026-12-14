@@ -38,6 +38,7 @@ import { readJson, remove, writeBytes, writeJson } from './kv.ts';
 import {
   cadenceMinutes,
   EPIC_PHOTOS_PER_RUN,
+  idleIndex,
   jobForSlot,
   slotOf,
   type JobName,
@@ -379,10 +380,12 @@ const KEY_OF: Record<JobName, string> = {
   iss: KV_KEYS.iss,
 };
 /**
- * Order in which an empty cache is filled, one job per idle slot. The space
- * station's orbit is left out on purpose: a job that keeps failing is tried
- * again on every idle slot, and CelesTrak blocks clients that repeat refused
- * requests. It arrives with its own slot, within three hours.
+ * Jobs that may run early, on an idle slot, while their key is missing. The
+ * idle slots take them in turn, so an empty cache fills one job per idle slot
+ * in this order, and a job that keeps failing is tried on every seventh idle
+ * slot only (9 times a day at most), without holding up the others. The space
+ * station's orbit is left out on purpose: CelesTrak blocks clients that repeat
+ * refused requests. It arrives with its own slot, within three hours.
  */
 const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', 'apod'];
 
@@ -416,8 +419,10 @@ export async function runJob(job: JobName, env: Env, deps: Deps): Promise<RunRes
  *   - `cron` of the form `job:<name>` runs that job now. Real triggers only
  *     ever send the expression from wrangler.jsonc, so this is reachable only
  *     through the local test endpoint (see README).
- *   - on an idle slot, one job whose key is missing from KV runs, so a fresh
- *     deploy fills itself in within about an hour.
+ *   - on an idle slot, the job whose turn it is (see BOOTSTRAP_ORDER) runs if
+ *     its key is missing from KV, so a fresh deploy fills itself in within
+ *     about an hour and a half, and a job that keeps failing cannot eat the
+ *     day's call budget.
  */
 export async function runScheduled(
   env: Env,
@@ -430,11 +435,11 @@ export async function runScheduled(
     if (isJobName(name)) return runJob(name, env, deps);
     return { job: null, ok: false, detail: `unknown job "${name}"` };
   }
-  const due = jobForSlot(slotOf(scheduledTime));
+  const slot = slotOf(scheduledTime);
+  const due = jobForSlot(slot);
   if (due) return runJob(due, env, deps);
 
-  for (const job of BOOTSTRAP_ORDER) {
-    if ((await readJson(env, KEY_OF[job], scheduledTime)) === null) return runJob(job, env, deps);
-  }
+  const turn = BOOTSTRAP_ORDER[(idleIndex(slot) ?? 0) % BOOTSTRAP_ORDER.length]!;
+  if ((await readJson(env, KEY_OF[turn], scheduledTime)) === null) return runJob(turn, env, deps);
   return { job: null, ok: true, detail: 'idle slot' };
 }
