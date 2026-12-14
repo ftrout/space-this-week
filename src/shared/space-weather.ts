@@ -18,6 +18,16 @@ export function kpWords(kp: number): string {
   return kp < 3 ? 'calm' : 'unsettled';
 }
 
+/**
+ * The same words for a reading, following NOAA's own storm level when it
+ * gives one: Kp rounded our way can disagree with it near a boundary.
+ */
+export function readingWords(r: Pick<KpReading, 'kp' | 'storm'>): string {
+  const name = r.storm ? GEOMAGNETIC_SCALE.names[r.storm - 1] : undefined;
+  if (name) return `${r.storm === 5 ? 'an' : 'a'} ${name} storm`;
+  return r.kp < 3 ? 'calm' : 'unsettled';
+}
+
 /** The newest value NOAA has measured (not estimated or forecast). */
 export function latestMeasured(readings: readonly KpReading[]): KpReading | null {
   for (let i = readings.length - 1; i >= 0; i--) {
@@ -138,13 +148,13 @@ export function spaceWeatherHeadline(
   const now = kp && latestMeasured(kp.readings);
   if (now) {
     const scale = `Kp ${formatKp(now.kp)} out of 9`;
-    // The words follow one storm level, NOAA's own: Kp rounded our way can
-    // disagree with it near a boundary ("Unsettled in ... is under way").
-    const name = now.storm ? GEOMAGNETIC_SCALE.names[now.storm - 1] : undefined;
+    // Sentence and words both follow NOAA's storm level ("Unsettled in ... is
+    // under way" came from mixing it with our rounding).
+    const words = readingWords(now);
     parts.push(
-      name
-        ? `${now.storm === 5 ? 'An' : 'A'} ${name} storm in Earth\u2019s magnetic field is under way: ${scale}.`
-        : `Earth\u2019s magnetic field is ${now.kp < 3 ? 'calm' : 'unsettled'}: ${scale}.`,
+      now.storm
+        ? `${words.charAt(0).toUpperCase()}${words.slice(1)} in Earth\u2019s magnetic field is under way: ${scale}.`
+        : `Earth\u2019s magnetic field is ${words}: ${scale}.`,
     );
   }
   return parts.join(' ');

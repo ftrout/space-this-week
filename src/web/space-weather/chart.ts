@@ -3,7 +3,7 @@
 // the same numbers sits underneath for anyone who would rather read them.
 import { geomagneticStorm } from '../../shared/compare.ts';
 import { KP_WINDOW_MS, MS_PER_DAY } from '../../shared/constants.ts';
-import { formatKp, kpWords } from '../../shared/space-weather.ts';
+import { formatKp, readingWords } from '../../shared/space-weather.ts';
 import type { KpReading } from '../../shared/types.ts';
 import { h, s } from '../lib/dom.ts';
 import { formatDateTime, formatDay, formatWeekdayShort } from '../lib/time.ts';
@@ -177,7 +177,7 @@ export function renderKpChart(el: HTMLElement, readings: KpReading[], ctx: Chart
         h('td', null, formatDateTime(r.at)),
         h('td', null, formatKp(r.kp)),
         h('td', null, KIND_LABEL[r.kind]),
-        h('td', null, r.storm ? `G${r.storm}, ${kpWords(r.kp)}` : kpWords(r.kp)),
+        h('td', null, r.storm ? `G${r.storm}, ${readingWords(r)}` : readingWords(r)),
       ),
     );
   const table = h(
@@ -207,6 +207,8 @@ export function renderKpChart(el: HTMLElement, readings: KpReading[], ctx: Chart
       ),
     ),
   );
+  // The chart is redrawn when the place changes; an open table stays open.
+  (table as HTMLDetailsElement).open = el.querySelector('details')?.open ?? false;
   el.replaceChildren(svg, key, table);
 }
 

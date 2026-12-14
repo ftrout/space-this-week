@@ -356,6 +356,12 @@ test('the Kp chart has a text alternative: a table of the same numbers', async (
   await expect(table.locator('tbody tr')).toHaveCount(bars);
   await expect(table.locator('tbody tr').first()).toContainText('Forecast');
   await expect(table).toContainText('Measured');
+  // A new place redraws the chart; the open table stays open.
+  const input = page.locator('#place-input');
+  await input.fill('Reykjavík, Iceland');
+  await input.press('Enter');
+  await expect(page.locator('#aurora-eyebrow')).toHaveText('Aurora chance tonight · Reykjavík');
+  await expect(table).toBeVisible();
   await page.getByText('What is the Kp index?').click();
   await expect(page.locator('#kp-explain')).toContainText(
     '5 and above is called a geomagnetic storm',
