@@ -170,16 +170,18 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
       earthMaterial.map = early;
       return;
     }
-    drawEarthMap(wide);
+    const drawn = drawEarthMap(wide);
     if (early === 'late') {
       void picture.then((late) => {
         if (!late || disposed) return;
         earthMaterial.map = late;
+        // The drawn map is no longer used: free its memory on the graphics card.
+        drawn.dispose();
         schedule();
       });
     }
   };
-  const drawEarthMap = (wide: boolean): void => {
+  const drawEarthMap = (wide: boolean): CanvasTexture => {
     const map = track(
       new CanvasTexture(
         drawEarthTexture(
@@ -195,6 +197,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     earthMaterial.map = map;
+    return map;
   };
   const earthTilt = new Group();
   const earth = new Mesh(track(new SphereGeometry(EARTH_SCENE_RADIUS, 64, 48)), earthMaterial);
