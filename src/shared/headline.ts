@@ -10,8 +10,15 @@ import type { AsteroidsData, Flyby } from './types.ts';
  */
 export const isCertainMiss = (f: Flyby): boolean => f.missMinKm > 2 * EARTH_RADIUS_KM;
 
-/** "0.6", "4.6", "28", "165": one decimal under 10, none above. */
+/**
+ * "0.6", "4.6", "28", "165": one decimal under 10, none above. Under 0.1,
+ * two significant figures ("0.026"), so a very close pass never reads "0.0".
+ */
 export const formatLd = (ld: number): string => {
+  if (ld > 0 && ld < 0.1) {
+    const close = ld.toPrecision(2);
+    if (Number(close) < 0.1) return close;
+  }
   const tenths = Math.round(ld * 10) / 10;
   return tenths < 10 ? tenths.toFixed(1) : String(Math.round(ld));
 };

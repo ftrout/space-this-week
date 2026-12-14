@@ -495,6 +495,11 @@ export function earthDiameters(km: number): number {
   return km / (2 * EARTH_RADIUS_KM);
 }
 
+/** Whole Earths laid side by side over a distance, at least one. */
+export function earthsInARow(km: number): number {
+  return Math.max(1, Math.round(earthDiameters(km)));
+}
+
 // --- Speed -----------------------------------------------------------------
 
 /** A familiar trip at this speed: "New York to London in 12 minutes". */

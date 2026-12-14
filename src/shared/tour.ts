@@ -4,7 +4,7 @@
 // zone) is passed in.
 import {
   airlinerTime,
-  earthDiameters,
+  earthsInARow,
   sizeComparison,
   timesAroundEarth,
   tripAtSpeed,
@@ -73,10 +73,13 @@ export function buildAsteroidTour(data: AsteroidsData, fmt: TourFormat): TourSto
     timeMs: null,
   });
 
+  const earths = earthsInARow(closest.missKm);
   const gap =
-    closest.missLd < 1
-      ? `That is inside the Moon\u2019s orbit, and still about ${Math.round(earthDiameters(closest.missKm))} Earths away, side by side.`
-      : `That is ${timesAroundEarth(closest.missKm).text}.`;
+    closest.missLd >= 1
+      ? `That is ${timesAroundEarth(closest.missKm).text}.`
+      : earths === 1
+        ? 'That is inside the Moon\u2019s orbit, and still about one Earth\u2019s width away.'
+        : `That is inside the Moon\u2019s orbit, and still about ${earths} Earths away, side by side.`;
   stops.push({
     id: 'closest',
     label: SUPERLATIVE_LABEL.closest,
