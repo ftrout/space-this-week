@@ -88,8 +88,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   becomes a small mark (`.masthead__mark`) so they fit, and the menu scrolls sideways inside
   itself if it still must. A grid that holds the masthead needs `minmax(0, 1fr)` columns, or the
   one-line menu widens the whole page on a phone (`home.spec.ts` checks every route).
-- `createTourUi` is called again whenever captions change (units, place). The earlier one still
-  listens to the same buttons, so every handler in it must do nothing unless its tour is showing.
+- `createTourUi` is called again whenever captions change (units, place). The new tour retires
+  the earlier one (its listeners are removed) and, if that one was showing, carries on from the
+  same stop with the new captions.
 - No UI framework and no client-side router. One HTML entry per route, listed in `vite.config.ts`.
   Script tags use root-relative paths (`/asteroids/main.ts`) so pages work with or without a
   trailing slash.

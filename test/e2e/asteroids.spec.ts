@@ -47,6 +47,31 @@ test('opens the guided tour on a first visit and hands control over', async ({ p
   await expect(tour).toBeHidden();
 });
 
+test('the tour follows a change of units in place, and keeps focus on its buttons', async ({
+  page,
+}) => {
+  await open(page, '/asteroids', { tourSeen: false });
+  const label = page.locator('#tour-label');
+  const caption = page.locator('#tour-caption');
+  const next = page.getByRole('button', { name: 'Next' });
+  await next.click();
+  await expect(caption).toContainText(' mi)');
+
+  // The units control rebuilds the tour; the one on screen carries on.
+  await page.getByRole('radio', { name: 'km' }).check();
+  await expect(label).toHaveText('Closest this week · 2 of 7');
+  await expect(caption).toContainText(' km)');
+  await next.click();
+  await expect(label).toContainText('3 of 7');
+  await expect(caption).not.toContainText(' mi');
+
+  // Back disables itself on the first stop; focus moves to Next, not the page.
+  await page.getByRole('button', { name: 'Back' }).press('Enter');
+  await page.getByRole('button', { name: 'Back' }).press('Enter');
+  await expect(label).toContainText('1 of 7');
+  await expect(next).toBeFocused();
+});
+
 test('does not start the tour or any motion when reduced motion is requested', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '/asteroids', { tourSeen: false });

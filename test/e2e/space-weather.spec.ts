@@ -117,6 +117,20 @@ test('the tour visits real eruptions, then the globe and tonight’s sky, and ha
   await expect(page.locator('#tour')).toBeHidden();
 });
 
+test('Escape in the place field is the field’s own; elsewhere it ends the tour', async ({
+  page,
+}) => {
+  await openPage(page, '/space-weather', { tourSeen: false });
+  const tour = page.locator('#tour');
+  await expect(tour).toBeVisible();
+  await page.locator('#place-input').focus();
+  await page.keyboard.press('Escape');
+  await expect(tour).toBeVisible();
+  await page.locator('#scene').focus();
+  await page.keyboard.press('Escape');
+  await expect(tour).toBeHidden();
+});
+
 test('does not start the tour or any motion when reduced motion is requested', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openPage(page, '/space-weather', { tourSeen: false });
