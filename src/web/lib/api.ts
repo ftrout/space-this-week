@@ -56,22 +56,22 @@ export async function loadFeature<T>(path: string): Promise<Loaded<T>> {
 }
 
 /** Headlines for the home page. An empty object when nothing is available. */
-export async function loadSummary(): Promise<SummaryData> {
+export async function loadSummary(): Promise<{ summary: SummaryData; fromDevice: boolean }> {
   const key = 'stw.cache./api/summary';
   try {
     const body = await getJson<{ ok: boolean; summary?: SummaryData }>('/api/summary');
     if (body.ok && body.summary && Object.keys(body.summary).length > 0) {
       storage.write(key, JSON.stringify(body.summary));
-      return body.summary;
+      return { summary: body.summary, fromDevice: false };
     }
   } catch {
     // Fall through to the saved copy.
   }
   try {
     const saved = storage.read(key);
-    if (saved) return JSON.parse(saved) as SummaryData;
+    if (saved) return { summary: JSON.parse(saved) as SummaryData, fromDevice: true };
   } catch {
     // Ignore a corrupt saved copy.
   }
-  return {};
+  return { summary: {}, fromDevice: false };
 }

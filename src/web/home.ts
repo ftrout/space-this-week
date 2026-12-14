@@ -15,6 +15,7 @@ function fillCard(
   summary: FeatureSummary | undefined,
   provider: string,
   pending: string,
+  fromDevice: boolean,
 ): void {
   const text = card.querySelector<HTMLElement>('[data-headline]')!;
   const freshness = card.querySelector<HTMLElement>('[data-freshness]')!;
@@ -24,23 +25,26 @@ function fillCard(
     return;
   }
   text.textContent = summary.headline;
-  renderFreshness(freshness, { ...summary, provider }, Date.now());
+  // The copy saved on this device says so, as on the feature pages.
+  renderFreshness(freshness, { ...summary, provider, fromDevice }, Date.now());
 }
 
 async function start(): Promise<void> {
   linkRepo();
-  const summary = await loadSummary();
+  const { summary, fromDevice } = await loadSummary();
   fillCard(
     byId('card-asteroids'),
     summary.asteroids,
     'NASA/JPL',
     'This week’s flyby data has not arrived yet. Please check back shortly.',
+    fromDevice,
   );
   fillCard(
     byId('card-earth'),
     summary.earth,
     'NASA',
     'The list of natural events has not arrived yet. Please check back shortly.',
+    fromDevice,
   );
 
   fillCard(
@@ -48,6 +52,7 @@ async function start(): Promise<void> {
     summary.spaceWeather,
     'NOAA and NASA',
     'Space weather data has not arrived yet. Please check back shortly.',
+    fromDevice,
   );
 
   fillCard(
@@ -55,6 +60,7 @@ async function start(): Promise<void> {
     summary.apod,
     'NASA',
     'The picture of the day has not arrived yet. Please check back shortly.',
+    fromDevice,
   );
 
   fillCard(
@@ -62,6 +68,7 @@ async function start(): Promise<void> {
     summary.iss,
     'CelesTrak',
     'The space station’s orbit has not arrived yet. Please check back shortly.',
+    fromDevice,
   );
 
   // The backdrop is decoration: load it last, and skip it without WebGL.

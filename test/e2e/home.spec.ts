@@ -31,6 +31,18 @@ test('home shows this week’s headline over a live scene, with no console error
   await expect(page.locator('h1')).toHaveText(HEADLINE);
 });
 
+test('home says so when it shows the copy saved on the device', async ({ page }) => {
+  await open(page, '/');
+  const freshness = page.locator('#card-asteroids [data-freshness]');
+  await expect(freshness).toHaveAttribute('data-state', 'fresh');
+
+  await page.route('**/api/summary', (route) => route.abort());
+  await page.reload();
+  await expect(page.locator('#card-asteroids [data-headline]')).toHaveText(HEADLINE);
+  await expect(freshness).toHaveAttribute('data-state', 'device');
+  await expect(freshness).toContainText('the copy saved on your device');
+});
+
 test('home carries the Earth headline and links to the globe', async ({ page }) => {
   await open(page, '/');
   const card = page.locator('#card-earth');
