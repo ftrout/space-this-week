@@ -285,6 +285,21 @@ test('a tap brings a picture close, and a second tap opens it full size with its
   await expect(viewer).toBeHidden();
 });
 
+test('opening a picture larger stops the week playing, so focus has somewhere to return', async ({
+  page,
+}) => {
+  await openPage(page);
+  await expect(page.locator(rows)).toHaveCount(30);
+  await page.getByRole('button', { name: /^Play the week/ }).click();
+  // The panel follows the playing; its picture button is redrawn each day.
+  const larger = page.getByRole('button', { name: 'View this picture larger' });
+  await larger.press('Enter');
+  await expect(page.locator('#viewer')).toBeVisible();
+  await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(larger).toBeFocused();
+});
+
 test('keyboard: pick an older day from the list, read it, open it larger and close it', async ({
   page,
 }) => {

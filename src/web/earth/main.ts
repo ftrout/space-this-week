@@ -211,8 +211,12 @@ async function start(): Promise<void> {
         onClose: () => {
           const id = state.selectedId;
           select(null, 'close');
-          // Put keyboard focus back where the visitor came from.
-          if (id) listEl.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+          // Put keyboard focus back where the visitor came from, or, when the
+          // filter has hidden that row, on the list's first row or the globe.
+          const row = id
+            ? listEl.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
+            : null;
+          (row ?? listEl.querySelector<HTMLElement>('[data-id]') ?? byId('scene')).focus();
         },
       },
       envelope.source[0],

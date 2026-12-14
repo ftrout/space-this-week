@@ -170,6 +170,7 @@ export function bindPlaceForm(o: {
       'From your device\u2019s location, rounded to about 10 km and kept on this device only.',
   };
 
+  note.tabIndex = -1;
   document.getElementById('place-options')!.replaceChildren(...placeOptions());
   const choose = (): void => {
     const typed = input.value;
@@ -216,7 +217,11 @@ export function bindPlaceForm(o: {
         reset.className = 'linklike';
         reset.id = 'place-reset';
         reset.textContent = 'Back to the guess';
-        reset.addEventListener('click', () => o.onChoose(guessedPlace(), 'form'));
+        reset.addEventListener('click', () => {
+          o.onChoose(guessedPlace(), 'form');
+          // The button has gone; focus the note that replaced it, not the page.
+          note.focus();
+        });
         note.replaceChildren(ORIGIN_NOTE[origin], ' ', reset);
       } else note.replaceChildren(ORIGIN_NOTE[origin]);
     },

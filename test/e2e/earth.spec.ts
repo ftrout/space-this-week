@@ -128,6 +128,17 @@ test('keyboard: pick a storm from the list, read it, close it', async ({ page })
   await expect(row).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('closing an event the filter has hidden puts focus on the list, not the page', async ({
+  page,
+}) => {
+  await open(page, '/earth');
+  await page.getByRole('button', { name: /^Tropical Cyclone Bertrand/ }).press('Enter');
+  await expect(page.locator('#detail-name')).toHaveText('Tropical Cyclone Bertrand');
+  await page.getByRole('radio', { name: 'Volcanoes' }).check();
+  await page.getByRole('button', { name: 'Close details' }).press('Enter');
+  await expect(page.locator('#event-list [data-id]').first()).toBeFocused();
+});
+
 test('a photo that fails says so, also when the timeline comes back to it', async ({ page }) => {
   const list = (await (await page.request.get('/api/earth/photos')).json()) as {
     payload: { data: { photos: { id: string }[] } };

@@ -214,8 +214,9 @@ test('the place can be typed, is remembered on the device, and can go back to th
   await expect(page.locator('#aurora-reason')).toContainText('a long way from the magnetic poles');
   await expect(page.locator('.kpchart__need')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Back to the guess' }).click();
+  await page.getByRole('button', { name: 'Back to the guess' }).press('Enter');
   await expect(page.locator('#aurora-eyebrow')).toHaveText('Aurora chance tonight · New York');
+  await expect(page.locator('#place-note')).toBeFocused();
   await expect(page.locator('#aurora-title')).toHaveText('Unlikely');
   await expect(page.locator('#place-note')).toContainText('Guessed from your device’s time zone');
 });

@@ -148,8 +148,14 @@ async function start(): Promise<void> {
       latestDate: first.date,
       galleryIndex: placeInWeek.get(entry.date) ?? null,
       galleryCount: week.length,
-      onEnlarge: () => viewer.open(entry),
+      onEnlarge: () => enlarge(entry),
     });
+  };
+  /** The full-size viewer. Playing stops first: it redraws the panel, and the
+   * viewer must give focus back to a button that is still there. */
+  const enlarge = (entry: ApodEntry): void => {
+    timeline.pause();
+    viewer.open(entry);
   };
   const noScene = (): boolean => root.classList.contains('no-webgl');
 
@@ -320,7 +326,7 @@ async function start(): Promise<void> {
         onPick: (date) => {
           timeline.pause();
           // A second tap on the picture already in front opens it full size.
-          if (date === state.selected && state.close) viewer.open(selected());
+          if (date === state.selected && state.close) enlarge(selected());
           else select(date, 'scene');
         },
       });
