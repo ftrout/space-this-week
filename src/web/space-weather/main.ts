@@ -39,6 +39,7 @@ import { loadFeature } from '../lib/api.ts';
 import {
   bindSegmented,
   bindUnits,
+  disableOption,
   explainer,
   linkRepo,
   renderCredits,
@@ -491,13 +492,8 @@ async function start(): Promise<void> {
   const timeline = createTimeline(state.view === 'sun' ? sunMode() : auroraMode());
 
   // --- Sun to Earth / Aurora tonight ---------------------------------------------------------
-  const disable = (view: SpaceView, why: string): void => {
-    const input = viewEl.querySelector<HTMLInputElement>(`input[value="${view}"]`)!;
-    input.disabled = true;
-    input.parentElement!.title = why;
-  };
-  if (!cme) disable('sun', 'The list of eruptions has not arrived yet');
-  if (!kp) disable('aurora', 'The Kp index has not arrived yet');
+  if (!cme) disableOption(viewEl, 'sun', 'The list of eruptions has not arrived yet');
+  if (!kp) disableOption(viewEl, 'aurora', 'The Kp index has not arrived yet');
   function setView(view: SpaceView): void {
     if ((view === 'sun' && !cme) || (view === 'aurora' && !kp)) return;
     if (view === state.view) return;

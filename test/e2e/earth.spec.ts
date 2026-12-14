@@ -271,6 +271,35 @@ test('shows the same events on a flat map without WebGL', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the photo view has its own name and description, and the arrow keys leave the hidden globe alone', async ({
+  page,
+}) => {
+  await open(page, '/earth');
+  const sceneEl = page.locator('#scene');
+  await expectSceneRendered(page);
+  await page.getByText('Latest photo', { exact: true }).click();
+  await expectPhotoShown(page);
+  await expect(sceneEl).toHaveAccessibleName('The latest photo of Earth from NASA’s EPIC camera');
+  await expect(sceneEl).toHaveAccessibleDescription(/^Earth seen from space: a photograph/);
+  // An arrow key the globe acts on is marked as handled; here it must not be.
+  await page.evaluate(() => {
+    window.addEventListener('keydown', (e) => {
+      (window as unknown as { handled: boolean }).handled = e.defaultPrevented;
+    });
+  });
+  await sceneEl.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.evaluate(() => (window as unknown as { handled: boolean }).handled)).toBe(
+    false,
+  );
+  await page.getByText('Live globe', { exact: true }).click();
+  await expect(sceneEl).toHaveAccessibleName('3D globe of natural events on Earth right now');
+  await expect(sceneEl).toHaveAccessibleDescription(/^A 3D globe of Earth/);
+  await sceneEl.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.evaluate(() => (window as unknown as { handled: boolean }).handled)).toBe(true);
+});
+
 test('calls out stale data instead of hiding it', async ({ page }) => {
   // More than a day after the last successful refresh.
   await open(page, '/earth', { now: '2026-12-13T12:00:00Z' });
@@ -311,7 +340,9 @@ test('works without photos: the globe stays, the photo switch is off', async ({ 
   await open(page, '/earth');
   await expect(page.locator('h1')).toHaveText(EARTH_HEADLINE);
   await expect(page.locator(rows)).toHaveCount(42);
-  await expect(page.getByRole('radio', { name: 'Latest photo' })).toBeDisabled();
+  const photo = page.getByRole('radio', { name: 'Latest photo' });
+  await expect(photo).toBeDisabled();
+  await expect(photo).toHaveAccessibleName('Latest photo (no photo has arrived yet)');
   await expect(page.locator('#credits')).not.toContainText('EPIC');
   expect(errors).toEqual([]);
 });

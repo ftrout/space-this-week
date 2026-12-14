@@ -567,7 +567,8 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
 
   // Keyboard: arrows turn the globe, plus and minus zoom.
   const onKey = (e: KeyboardEvent): void => {
-    if (e.target !== container || flight) return;
+    // Not while the photo view covers the globe.
+    if (!active || e.target !== container || flight) return;
     const offset = new Spherical().setFromVector3(camera.position);
     switch (e.key) {
       case 'ArrowLeft':

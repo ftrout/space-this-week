@@ -424,7 +424,11 @@ test('works with the Kp index alone: the globe opens, the Sun view is off', asyn
   await page.route('**/api/space-weather/eruptions', (route) => route.fulfill(noData));
   await openPage(page);
   await expect(page.locator('h1')).toHaveText('Earth’s magnetic field is calm: Kp 1 out of 9.');
-  await expect(page.getByRole('radio', { name: 'Sun to Earth' })).toBeDisabled();
+  const sun = page.getByRole('radio', { name: 'Sun to Earth' });
+  await expect(sun).toBeDisabled();
+  await expect(sun).toHaveAccessibleName(
+    'Sun to Earth (the list of eruptions has not arrived yet)',
+  );
   await expect(page.getByRole('radio', { name: 'Aurora tonight' })).toBeChecked();
   await expect(scene(page)).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
   await expect(scene(page)).toHaveAttribute('data-view', 'aurora');

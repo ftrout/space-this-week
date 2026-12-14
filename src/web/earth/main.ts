@@ -29,6 +29,7 @@ import { loadFeature } from '../lib/api.ts';
 import {
   bindSegmented,
   bindUnits,
+  disableOption,
   explainer,
   linkRepo,
   renderCredits,
@@ -55,6 +56,8 @@ import type { EarthSceneApi } from './scene.ts';
 
 const FEATURE = 'earth';
 const WIDE = matchMedia('(min-width: 960px)');
+/** The view's name while it shows the photo; it is described by the photo's own text. */
+const PHOTO_LABEL = 'The latest photo of Earth from NASA’s EPIC camera';
 type View = 'globe' | 'photo';
 
 function showNoData(): void {
@@ -311,11 +314,8 @@ async function start(): Promise<void> {
   const timeline = createTimeline(globeMode());
 
   // --- Live globe / Latest photo ---------------------------------------------------
-  const photoInput = viewEl.querySelector<HTMLInputElement>('input[value="photo"]')!;
-  if (!photoView) {
-    photoInput.disabled = true;
-    photoInput.parentElement!.title = 'No photo has arrived yet';
-  }
+  if (!photoView) disableOption(viewEl, 'photo', 'No photo has arrived yet');
+  const globeLabel = byId('scene').getAttribute('aria-label')!;
   function setView(view: View): void {
     if (view === 'photo' && !photoView) view = 'globe';
     if (view === state.view) return;
@@ -325,6 +325,10 @@ async function start(): Promise<void> {
       input.checked = input.value === view;
     }
     scene?.setActive(view === 'globe');
+    // The view's name and description follow what it shows.
+    const sceneBox = byId('scene');
+    sceneBox.setAttribute('aria-label', view === 'photo' ? PHOTO_LABEL : globeLabel);
+    sceneBox.setAttribute('aria-describedby', view === 'photo' ? 'photo-img' : 'scene-description');
     if (view === 'photo') {
       timeline.use(photoMode());
       photoView!.show(state.frame);
