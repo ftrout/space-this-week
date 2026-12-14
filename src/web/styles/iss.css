@@ -56,10 +56,10 @@
 }
 
 /* --- Timeline: three hours back, a day ahead ---------------------------------- */
-.timeline__days--live span:first-child {
+.timeline__days--live > span:first-child {
   flex: 3;
 }
-.timeline__days--live span {
+.timeline__days--live > span {
   flex: 12;
 }
 

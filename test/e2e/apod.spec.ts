@@ -216,7 +216,7 @@ test('the timeline walks through the week and comes back to the latest', async (
   await openPage(page);
   await expectSceneRendered(page, GALLERY_DRAW_CALLS);
   await expect(page.locator('#clock')).toHaveText('Sat, Dec 12 · 7 of 7');
-  await expect(page.locator('#timeline-days span:not(.timeline__date)')).toHaveCount(7);
+  await expect(page.locator('#timeline-days > span')).toHaveCount(7);
 
   await page.locator('#scrub').focus();
   await page.keyboard.press('Home');

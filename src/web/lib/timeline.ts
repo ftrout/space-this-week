@@ -122,11 +122,44 @@ export function createTimeline(initial: TimelineMode): Timeline {
     play.setAttribute('aria-label', o.playLabel);
     jump.hidden = !o.jump;
     if (o.jump) jump.textContent = o.jump.label;
-    ticks.replaceChildren(...o.ticks.map((t) => (typeof t === 'string' ? h('span', null, t) : t)));
+    ticks.replaceChildren(
+      ...o.ticks.map((t) => h('span', null, h('span', { class: 'timeline__tick' }, t))),
+    );
+    thin();
     position = clamp(o.value);
     value = snap(position);
     show();
   }
+
+  /**
+   * Shows every label when they fit, else every second, third and so on, so a
+   * phone never shows "SatSunMon". The cells stay, so the day lines stay too.
+   * Each label is centred on its cell, nudged inwards at the ends of the track.
+   */
+  function thin(): void {
+    const cells = [...ticks.children] as HTMLElement[];
+    const labels = cells.map((c) => c.firstElementChild as HTMLElement);
+    for (const l of labels) l.style.translate = '';
+    const box = ticks.getBoundingClientRect();
+    if (box.width === 0) return; // not laid out yet; the observer calls again
+    const gap = parseFloat(getComputedStyle(ticks).fontSize) / 2;
+    const spans = cells.map((c, i) => {
+      const r = c.getBoundingClientRect();
+      const width = labels[i]!.getBoundingClientRect().width;
+      const centre = r.left - box.left + r.width / 2;
+      const from = Math.min(box.width - width, Math.max(0, centre - width / 2));
+      return { from, to: from + width, shift: from - (centre - width / 2) };
+    });
+    const fits = (step: number) =>
+      spans.every((s, i) => i < step || i % step || s.from - spans[i - step]!.to >= gap);
+    let step = 1;
+    while (step < cells.length && !fits(step)) step += 1;
+    cells.forEach((c, i) => c.toggleAttribute('data-hide', i % step !== 0));
+    labels.forEach((l, i) => {
+      if (spans[i]!.shift) l.style.translate = `${spans[i]!.shift}px 0`;
+    });
+  }
+  new ResizeObserver(() => thin()).observe(ticks);
 
   scrub.addEventListener('input', () => {
     setPlaying(false);

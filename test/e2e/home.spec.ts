@@ -150,6 +150,36 @@ for (const path of ['/', '/asteroids', '/earth', '/space-weather', '/apod', '/is
   });
 }
 
+for (const path of ['/asteroids', '/earth', '/space-weather', '/apod', '/iss']) {
+  test(`${path}: the timeline's labels never run together`, async ({ page }) => {
+    await stubNasaPictures(page);
+    await open(page, path);
+    await expect(page.locator('#timeline-days > span').first()).toBeVisible();
+    // Shown labels, left to right, as [left, right] inside the track.
+    const labels = (): Promise<number[][]> =>
+      page.evaluate(() => {
+        const days = document.querySelector('#timeline-days')!.getBoundingClientRect();
+        return [...document.querySelectorAll('#timeline-days > span:not([data-hide]) > *')].map(
+          (l) => {
+            const r = l.getBoundingClientRect();
+            return [r.left - days.left, r.right - days.left, days.width];
+          },
+        );
+      });
+    for (const width of [1280, 414, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expect
+        .poll(async () => {
+          const shown = await labels();
+          const inside = shown.every(([l, r, w]) => l! >= -0.5 && r! <= w! + 0.5);
+          const apart = shown.every(([l], i) => i === 0 || l! >= shown[i - 1]![1]!);
+          return shown.length > 0 && inside && apart;
+        })
+        .toBe(true);
+    }
+  });
+}
+
 test('unknown addresses get a friendly 404 page', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);

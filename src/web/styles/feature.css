@@ -281,15 +281,23 @@
   color: var(--color-ink-2);
   pointer-events: none;
 }
-.timeline__days span {
+.timeline__days > span {
+  display: flex;
+  justify-content: center;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-align: center;
   border-left: var(--hairline-width) solid var(--hairline);
 }
-.timeline__days span:first-child {
+.timeline__days > span:first-child {
   border-left: 0;
+}
+/* Every other label (or fewer) when they do not fit; see thin() in timeline.ts.
+   A shown label may spread over its empty neighbours. */
+.timeline__days > span[data-hide] > .timeline__tick {
+  visibility: hidden;
+}
+.timeline__tick {
+  white-space: nowrap;
 }
 .timeline input[type='range'] {
   -webkit-appearance: none;

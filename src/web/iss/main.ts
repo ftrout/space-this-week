@@ -430,7 +430,7 @@ async function start(): Promise<void> {
     playDurationMs: (maxMs - minMs) / PLAY_SPEED,
     playLabel: 'Play the next day, speeded up',
     groupLabel: 'Timeline: from 3 hours ago to 24 hours ahead',
-    ticks: ['\u22123 h', 'next 12 hours', '12 to 24 hours ahead'],
+    ticks: ['\u22123 h', 'next 12 h', '12 to 24 h'],
     clock: (value) =>
       state.live
         ? `Live \u00b7 ${formatTime(value)}`
