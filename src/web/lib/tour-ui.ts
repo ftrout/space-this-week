@@ -133,6 +133,7 @@ export function createTourUi(o: {
 
   return {
     start(focus) {
+      if (o.stops.length === 0) return;
       card.hidden = false;
       show(0);
       if (focus) next.focus();

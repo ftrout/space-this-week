@@ -332,6 +332,24 @@ test('falls back to the copy saved on this device when the API is unreachable', 
   await expect(page.getByRole('radio', { name: 'Latest photo' })).toBeEnabled();
 });
 
+test('an empty list of events gets a calm headline, a globe and no tour', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.route('**/api/earth/events', async (route) => {
+    const body = (await (await route.fetch()).json()) as { payload: { data: { events: [] } } };
+    body.payload.data.events = [];
+    await route.fulfill({ json: body });
+  });
+  await open(page, '/earth', { tourSeen: false });
+  await expect(page.locator('h1')).toHaveText(
+    'NASA is not tracking any storms, volcanoes, icebergs or fires right now.',
+  );
+  await expectSceneRendered(page);
+  await expect(page.locator(rows)).toHaveCount(0);
+  await expect(page.locator('#tour')).toBeHidden();
+  await expect(page.locator('#tour-start')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('works without photos: the globe stays, the photo switch is off', async ({ page }) => {
   const errors = trackErrors(page);
   await page.route('**/api/earth/photos', (route) =>

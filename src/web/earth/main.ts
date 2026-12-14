@@ -420,13 +420,16 @@ async function start(): Promise<void> {
     root.classList.add('is-touring');
     tour.start(focus);
   };
-  tourButton.hidden = false;
-  tourButton.textContent = tourSeen(FEATURE) ? 'Replay the tour' : 'Take the tour';
-  tourButton.addEventListener('click', () => startTour(true));
+  // With no events there is nothing to tour (NASA's list can be empty).
+  if (events.length > 0) {
+    tourButton.hidden = false;
+    tourButton.textContent = tourSeen(FEATURE) ? 'Replay the tour' : 'Take the tour';
+    tourButton.addEventListener('click', () => startTour(true));
 
-  // First visit: open the tour, unless the visitor asked for reduced motion.
-  // It starts before the 3D view has loaded: words first, picture right behind.
-  if (!tourSeen(FEATURE) && !reducedMotion) startTour(false);
+    // First visit: open the tour, unless the visitor asked for reduced motion.
+    // It starts before the 3D view has loaded: words first, picture right behind.
+    if (!tourSeen(FEATURE) && !reducedMotion) startTour(false);
+  }
 
   // --- Keep the photo clear of the words that float over the scene -----------------------
   const tourCard = byId('tour');
