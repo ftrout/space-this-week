@@ -378,20 +378,31 @@ async function start(): Promise<void> {
       h('span', null, 'Height to scale'),
     );
   }
+  // One drawing at a time. A request made while one is under way is kept and
+  // drawn after it, so the map always ends on the latest time and place (the
+  // first one waits for the land outlines to download).
   let mapBusy = false;
+  let mapAgain = false;
   const drawFallback = async (): Promise<void> => {
-    if (!root.classList.contains('no-webgl') || mapBusy) return;
+    if (!root.classList.contains('no-webgl')) return;
+    if (mapBusy) {
+      mapAgain = true;
+      return;
+    }
     mapBusy = true;
     try {
       const { renderIssMap } = await import('./flat.ts');
-      const frame = frameAt(state.timeMs);
-      await renderIssMap(
-        byId('scene-fallback'),
-        frame,
-        state.choice.place,
-        placeName(),
-        whereWords(frame.station, format()),
-      );
+      do {
+        mapAgain = false;
+        const frame = frameAt(state.timeMs);
+        await renderIssMap(
+          byId('scene-fallback'),
+          frame,
+          state.choice.place,
+          placeName(),
+          whereWords(frame.station, format()),
+        );
+      } while (mapAgain);
     } finally {
       mapBusy = false;
     }
