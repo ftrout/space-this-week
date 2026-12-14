@@ -264,6 +264,8 @@
   grid-area: track;
   position: relative;
   display: grid;
+  /* A fixed track: the day labels must never widen the timeline (or the page). */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 .timeline__days {
@@ -276,6 +278,8 @@
 }
 .timeline__days span {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   text-align: center;
   border-left: var(--hairline-width) solid var(--hairline);
 }
