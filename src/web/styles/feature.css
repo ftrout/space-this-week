@@ -40,6 +40,16 @@
   font-size: var(--text-sm);
   color: var(--color-ink-2);
 }
+/* The small print can sit over the globe on a phone; a plate keeps it
+   readable there and cannot be seen against the black sky. */
+.hero__note,
+.hero .freshness:not(.freshness--stale) {
+  justify-self: start;
+  margin-inline: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--plate);
+}
 
 /* --- Scene --------------------------------------------------------------- */
 .scene {
@@ -97,6 +107,11 @@
   text-shadow:
     0 0 var(--halo-sm) var(--color-bg),
     0 0 var(--halo-md) var(--color-bg);
+}
+/* On the left of its point; see placeLabel in scene-parts.ts. */
+.scene-label[data-flip] {
+  padding-right: var(--space-3);
+  padding-left: 0;
 }
 .scene-label--body {
   color: var(--color-ink);

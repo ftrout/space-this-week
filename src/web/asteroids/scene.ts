@@ -52,6 +52,7 @@ import {
   earthPicture,
   loadTexture,
   MAX_PIXEL_RATIO,
+  placeLabel,
   readTokens,
 } from '../lib/scene-parts.ts';
 
@@ -430,8 +431,7 @@ export function createAsteroidScene(o: SceneOptions): SceneApi {
       const world = label.at(tmp);
       const p = world && toScreen(world);
       label.el.hidden = !p;
-      if (p)
-        label.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translateY(-50%)`;
+      if (p) placeLabel(label.el, p, width);
     }
     if (marker) {
       const p = selected >= 0 ? toScreen(dotPosition(selected, tmp)) : null;

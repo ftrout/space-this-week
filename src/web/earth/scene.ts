@@ -35,6 +35,7 @@ import {
   createStars,
   DEG,
   MAX_PIXEL_RATIO,
+  placeLabel,
   readTokens,
 } from '../lib/scene-parts.ts';
 
@@ -411,8 +412,7 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
     for (const label of labels) {
       const p = markerOnScreen(label.index());
       label.el.hidden = !p;
-      if (p)
-        label.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translateY(-50%)`;
+      if (p) placeLabel(label.el, p, width);
     }
     const p = markerOnScreen(selected);
     marker.hidden = !p;

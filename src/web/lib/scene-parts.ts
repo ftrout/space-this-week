@@ -22,6 +22,24 @@ export const DEG = Math.PI / 180;
 /** Sharper than this costs battery on a phone for no visible gain. */
 export const MAX_PIXEL_RATIO = 2;
 
+/**
+ * Puts a scene label beside its point on screen: to the right, or to the left
+ * when it would run off the right edge (a phone cut "1 LD · the Moon's
+ * distance" short). `after` is the rest of the transform, such as centring it
+ * on the point's height.
+ */
+export function placeLabel(
+  el: HTMLElement,
+  p: { x: number; y: number },
+  viewWidth: number,
+  after = ' translateY(-50%)',
+): void {
+  const w = el.offsetWidth;
+  const flip = p.x + w > viewWidth && p.x - w >= 0;
+  el.toggleAttribute('data-flip', flip);
+  el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)${flip ? ' translateX(-100%)' : ''}${after}`;
+}
+
 /** Things to free when a scene is torn down. */
 export type Track = <T extends { dispose(): void }>(item: T) => T;
 
