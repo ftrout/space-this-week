@@ -1,6 +1,6 @@
 // Words and small lookups for the space weather page that both the Worker
 // (headline) and the site use.
-import { geomagneticStorm } from './compare.ts';
+import { GEOMAGNETIC_SCALE, geomagneticStorm } from './compare.ts';
 import { KP_WINDOW_MS } from './constants.ts';
 import type { CmeData, EarthImpact, Eruption, KpData, KpReading } from './types.ts';
 import { ascending } from './order.ts';
@@ -138,10 +138,13 @@ export function spaceWeatherHeadline(
   const now = kp && latestMeasured(kp.readings);
   if (now) {
     const scale = `Kp ${formatKp(now.kp)} out of 9`;
+    // The words follow one storm level, NOAA's own: Kp rounded our way can
+    // disagree with it near a boundary ("Unsettled in ... is under way").
+    const name = now.storm ? GEOMAGNETIC_SCALE.names[now.storm - 1] : undefined;
     parts.push(
-      now.storm
-        ? `${kpWords(now.kp).replace(/^an? /, (a) => a.charAt(0).toUpperCase() + a.slice(1))} in Earth\u2019s magnetic field is under way: ${scale}.`
-        : `Earth\u2019s magnetic field is ${kpWords(now.kp)}: ${scale}.`,
+      name
+        ? `${now.storm === 5 ? 'An' : 'A'} ${name} storm in Earth\u2019s magnetic field is under way: ${scale}.`
+        : `Earth\u2019s magnetic field is ${now.kp < 3 ? 'calm' : 'unsettled'}: ${scale}.`,
     );
   }
   return parts.join(' ');

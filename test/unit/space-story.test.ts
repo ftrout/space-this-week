@@ -442,6 +442,21 @@ describe('space weather words', () => {
     );
     expect(spaceWeatherHeadline(null, null, NOW)).toBe('');
   });
+
+  it('words the field by NOAA\u2019s storm level when our rounding of Kp would say otherwise', () => {
+    const reading = (kpValue: number, storm: number | null): KpData => ({
+      ...kp,
+      readings: [{ at: '2026-12-12T15:00:00.000Z', kp: kpValue, kind: 'observed', storm }],
+    });
+    // NOAA: G1 at Kp 4.3; our rounding alone would say "unsettled".
+    expect(spaceWeatherHeadline(reading(4.33, 1), null, NOW)).toBe(
+      'A minor storm in Earth\u2019s magnetic field is under way: Kp 4.3 out of 9.',
+    );
+    // No storm from NOAA at Kp 4.7: never "the field is a minor storm".
+    expect(spaceWeatherHeadline(reading(4.67, null), null, NOW)).toBe(
+      'Earth\u2019s magnetic field is unsettled: Kp 4.7 out of 9.',
+    );
+  });
 });
 
 describe('guided tour', () => {
