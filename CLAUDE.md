@@ -143,6 +143,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   first: three.js waits on the graphics process the first time each shader is used, and behind a
   full-screen globe that wait was about 500 ms on software graphics. Do not remove that pass.
 - three.js sets `display` on the canvas itself, so the photo view hides it with `visibility`.
+- On a wide screen the globe is fitted below the headline (owner's choice, 2026-12-14): bright cloud
+  behind it made it hard to read. The small print under it may overlap the globe; it has a plate.
+  `#scene[data-globe-top]` is where the fitted globe begins, for the browser test.
 - Two views, one switch: "Live globe" and "Latest photo". The timeline swaps mode with the view
   (30 days of events, or photo frames). Selecting an event returns to the globe.
 - Fires are titled by place ("Planned burn, Leslie, Kentucky") because IRWIN names are internal
