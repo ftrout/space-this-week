@@ -821,14 +821,14 @@ export function createSpaceScene(o: SpaceSceneOptions): SpaceSceneApi {
       if (disposed) return;
     }
     // Shaders are compiled off the main thread where the browser supports it.
-    const others = v === 'sun' ? auroraGroup : sunGroup;
-    const mine = v === 'sun' ? sunGroup : auroraGroup;
-    const before = { mine: mine.visible, others: others.visible };
-    mine.visible = true;
-    others.visible = false;
+    // Only this view's group is visible while compiling, so only its shaders
+    // are built. The view may change during the wait, so afterwards the
+    // groups follow the view shown now, not the one shown before.
+    sunGroup.visible = v === 'sun';
+    auroraGroup.visible = v === 'aurora';
     await renderer.compileAsync(scene, camera).catch(() => undefined);
-    mine.visible = before.mine;
-    others.visible = before.others;
+    sunGroup.visible = view === 'sun';
+    auroraGroup.visible = view === 'aurora';
     prepared[v] = true;
     schedule();
   }
