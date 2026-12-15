@@ -23,8 +23,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 
 - Features ship one at a time, in this order: asteroids (done), Earth right now (EONET + EPIC;
   done), space weather (DONKI CME + NOAA Kp; done), picture of the day (NASA's APOD feed; done),
-  and the stretch feature, the space station (CelesTrak orbit + satellite.js; built, all gates
-  pass, waiting for the owner's review).
+  and the stretch feature, the space station (CelesTrak orbit + satellite.js; shipped).
   **Each must pass every gate before the next starts, and the owner sees it before the next one
   begins.**
 - **Before writing client code for a data source:** fetch it once, save the response under
