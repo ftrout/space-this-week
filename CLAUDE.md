@@ -255,6 +255,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - The `iss` job is the one job an idle cron slot never runs early to fill an empty cache:
   CelesTrak answers repeated requests with HTTP 403. After a first deploy the page says the orbit
   has not arrived yet for up to 3 hours.
+- **The station job waits 60 s for CelesTrak** (`CELESTRAK_TIMEOUT_MS`), not the usual 12. From
+  Cloudflare's network it took longer than 12 s on every run from 2026-12-13 to 12-15, so the live
+  site never stored an orbit (the log said `TimeoutError`). A timeout now logs how long it waited.
 
 ## Testing notes
 

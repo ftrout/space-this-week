@@ -17,7 +17,7 @@ import {
   type IssData,
   type SummaryData,
 } from '../../src/shared/types.ts';
-import { runScheduled } from '../../src/worker/jobs.ts';
+import { CELESTRAK_TIMEOUT_MS, runScheduled } from '../../src/worker/jobs.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import { jobForSlot, slotOf } from '../../src/worker/schedule.ts';
 import { normalizeIssElements } from '../../src/worker/sources/celestrak.ts';
@@ -222,6 +222,42 @@ describe('orbit refresh', () => {
     expect(ops.put).toBe(puts);
     expect(store.get(KV_KEYS.iss)).toBe(before.iss);
     expect(store.get(KV_KEYS.summary)).toBe(before.summary);
+  });
+
+  it('waits up to 60 s for CelesTrak, which took more than 12 s from Cloudflare', async () => {
+    const { env, store } = fakeEnv();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      const result = await runScheduled(
+        env,
+        fakeDeps({ [CELESTRAK]: { body } }, SPACE_NOW).deps,
+        ISS_SLOT,
+        CRON,
+      );
+      expect(result).toMatchObject({ job: 'iss', ok: true });
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(CELESTRAK_TIMEOUT_MS);
+      expect(CELESTRAK_TIMEOUT_MS).toBe(60_000);
+      expect(store.has(KV_KEYS.iss)).toBe(true);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it('says in the log how long it waited when CelesTrak does not answer', async () => {
+    const { env, ops } = fakeEnv();
+    const late = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    const result = await runScheduled(
+      env,
+      fakeDeps({ [CELESTRAK]: late }, SPACE_NOW).deps,
+      ISS_SLOT,
+      CRON,
+    );
+    expect(result).toEqual({
+      job: 'iss',
+      ok: false,
+      detail: expect.stringMatching(/^UpstreamHttpError: No answer from \S+ within 60 s$/),
+    });
+    expect(ops.put).toBe(0);
   });
 
   it('is not retried on idle slots when the cache has never held it', async () => {
