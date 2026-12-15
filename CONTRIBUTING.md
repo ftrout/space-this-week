@@ -23,7 +23,8 @@ npm run check        # lint, typecheck, unit tests, build, bundle budget
 npm run test:e2e     # browser smoke tests (first time: npx playwright install chromium)
 ```
 
-CI runs the same two commands on every pull request.
+CI runs the same two commands, plus a gitleaks secret scan of the full git history, on every pull
+request.
 
 ## Ground rules
 
