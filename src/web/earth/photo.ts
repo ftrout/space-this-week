@@ -45,7 +45,7 @@ export function createPhotoView(photos: EarthPhoto[], nowMs: number): PhotoView 
       wanted = index;
       img.alt =
         `Earth seen from space: a photograph taken by NASA\u2019s EPIC camera on ${formatDateTime(photo.takenAt)} ${zoneName(photo.takenAt)}, ` +
-        `showing the whole sunlit side of the planet, centred near ${formatLatLon({ lat: photo.centerLat, lon: photo.centerLon })}.`;
+        `showing the whole sunlit side of the planet, centered near ${formatLatLon({ lat: photo.centerLat, lon: photo.centerLon })}.`;
       caption.textContent = `Real photo · NASA EPIC · taken ${agoWords(photo.takenAt, nowMs)}`;
       const loader = load(index);
       const failed = (): void => {

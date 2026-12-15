@@ -321,7 +321,7 @@ describe('comparisons', () => {
   it('pictures the height, the size and the years lived aboard', () => {
     expect(heightAsJourney(414)).toBe('about the distance from London to Paris, straight up');
     expect(sizeComparison(REFERENCE.issLengthM.value).text).toBe(
-      'about the size of a football pitch',
+      'about the size of a soccer field',
     );
     expect(issOccupied(NOW).years).toBe(26);
     expect(issOccupied(Date.parse('2026-10-31T00:00:00Z')).years).toBe(25);

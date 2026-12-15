@@ -61,7 +61,7 @@ test('loads with a live headline, a rendered globe, the next sighting and no con
     'The crew can see about 1,390 mi in every direction: about 3% of the Earth at once.',
   );
   await expect(page.locator('#station-size')).toContainText(
-    'The station is 358 ft from end to end, about the size of a football pitch',
+    'The station is 358 ft from end to end, about the size of a soccer field',
   );
 
   // The place is guessed from the browser's time zone, with no permission prompt.
@@ -253,7 +253,7 @@ test('does not start the tour or follow the station when reduced motion is reque
   await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'false');
   // The globe does not turn by itself; a button brings the station back to the middle.
   await expect(scene(page)).toHaveAttribute('data-follow', 'off');
-  await page.getByRole('button', { name: 'Centre on the station' }).click();
+  await page.getByRole('button', { name: 'Center on the station' }).click();
   await expect(page.locator('#status')).toHaveText('The space station is 368 mi north of Cancun.');
   await expect(scene(page)).toHaveAttribute('data-station', 'in-view');
 });
@@ -391,7 +391,7 @@ test('keyboard: turn the globe, and it stops following the station', async ({ pa
   await expect(scene(page)).toHaveAttribute('data-station', 'behind');
   await expect(page.locator('.station-dot')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Centre on the station' }).click();
+  await page.getByRole('button', { name: 'Center on the station' }).click();
   await expect(scene(page)).toHaveAttribute('data-station', 'in-view');
   await expect(scene(page)).toHaveAttribute('data-follow', 'on');
 });
@@ -456,7 +456,7 @@ test('shows a flat map with the same things on it without WebGL', async ({ page 
   await expect(page.locator('.issmap__night')).toHaveCount(1);
   await expect(page.locator('.issmap__place')).toHaveCount(1);
   await expect(page.locator('.issmap__station')).toHaveAttribute('data-light', 'sun');
-  await expect(page.getByRole('button', { name: 'Centre on the station' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Center on the station' })).toBeHidden();
   await expect(page.locator('#place-note')).not.toContainText('tap the globe');
   await expect(page.locator('#pass-note')).toContainText('to see it on the map');
 

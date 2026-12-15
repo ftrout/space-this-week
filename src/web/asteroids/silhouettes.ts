@@ -33,7 +33,7 @@ const SHAPES: Record<Landmark['id'], Shape> = {
     h: 100,
     d: 'M4 100V88h4V56h6v-6h10v6h6v32h4v12zM14 50V31q0-6 4-7l-1-4q2-4 5 0l-1 4q3 1 4 5l3-18l-2-1l1-3h4l1 3l-2 1l-2 24l-3 6v9z',
   },
-  'football-pitch': {
+  'soccer-field': {
     w: 100,
     h: 65,
     plan: true,

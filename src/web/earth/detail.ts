@@ -148,7 +148,7 @@ function stats(e: EarthEvent, ctx: DetailContext): HTMLElement[] {
         const days = daysBetween(e.startedAt, Date.parse(e.updatedAt));
         out.push(
           stat(
-            'Travelled',
+            'Traveled',
             formatKm(e.travelledKm, units),
             `in ${days} ${days === 1 ? 'day' : 'days'}`,
             capital(journeyComparison(e.travelledKm).text),
@@ -387,11 +387,11 @@ export function renderPhotoDetail(el: HTMLElement, photo: EarthPhoto, ctx: Photo
         stat(
           'Camera distance',
           formatDistance(photo.distanceKm, ctx.units),
-          'from the centre of the Earth',
+          'from the center of the Earth',
           `${capital(timesMoonDistance(photo.distanceKm).text)}; the light took ${lightTime(photo.distanceKm).seconds.toFixed(1)} seconds to reach the camera`,
         ),
         stat(
-          'Centre of the view',
+          'Center of the view',
           { value: formatLatLon({ lat: photo.centerLat, lon: photo.centerLon }), unit: '' },
           null,
           'The spot on Earth directly below the camera, where it was about midday',

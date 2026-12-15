@@ -97,7 +97,7 @@ export async function renderIssMap(
       h(
         'p',
         { class: 'muted' },
-        'The 3D globe is not available in this browser, so here is the same thing on a flat map: the shaded part is night, the bright line is the station\u2019s path for the next lap, the dashed ring is the edge of what the crew can see, and the coloured ring is your place.',
+        'The 3D globe is not available in this browser, so here is the same thing on a flat map: the shaded part is night, the bright line is the station\u2019s path for the next lap, the dashed ring is the edge of what the crew can see, and the colored ring is your place.',
       ),
       svg,
     );

@@ -349,13 +349,13 @@ async function start(): Promise<void> {
     if (state.view === 'sun') {
       legend.replaceChildren(
         key('scene__key--bright', 'expected at Earth'),
-        key('', 'misses Earth or not modelled'),
+        key('', 'misses Earth or not modeled'),
         h('span', null, 'Sun and Earth drawn larger than life'),
       );
       const reaching = eruptions.filter(reachesEarth).length;
       sceneEl.setAttribute(
         'aria-label',
-        '3D view of this week’s eruptions travelling from the Sun towards Earth’s orbit',
+        '3D view of this week’s eruptions traveling from the Sun toward Earth’s orbit',
       );
       byId('scene-description').textContent =
         `The Sun is in the middle and Earth sits to one side on its orbit. ${eruptions.length - undrawn} of this week’s ${eruptions.length} eruptions are drawn as shells moving outward in the direction each was measured; NASA’s model expects ${reaching} of them to reach Earth. Arrow keys turn the view and plus and minus zoom. Every eruption is in the list.`;

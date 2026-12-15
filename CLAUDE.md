@@ -106,6 +106,8 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   Numbers, dates and units use Geist Mono.
 - Comparison maths and reference values live only in `src/shared/compare.ts`, each value with a
   source link, all unit tested. Units formatting lives in `src/shared/units.ts`.
+- Visible text is US English (owner's choice, 2026-12-14): "center", "meters", "a soccer field".
+  Stored ids keep their old spelling (`not-modelled` is in KV), and code comments are not changed.
 - Tone: calm and accurate, never alarmist. Superlatives are labelled ("Closest this week").
   Jargon is explained where it appears (`src/shared/glossary.ts`). Impact estimates sit behind a
   "What if it did hit?" disclosure, lead with "It will not", and state their assumptions.
@@ -141,6 +143,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   first: three.js waits on the graphics process the first time each shader is used, and behind a
   full-screen globe that wait was about 500 ms on software graphics. Do not remove that pass.
 - three.js sets `display` on the canvas itself, so the photo view hides it with `visibility`.
+- On a wide screen the globe is fitted below the headline (owner's choice, 2026-12-14): bright cloud
+  behind it made it hard to read. The small print under it may overlap the globe; it has a plate.
+  `#scene[data-globe-top]` is where the fitted globe begins, for the browser test.
 - Two views, one switch: "Live globe" and "Latest photo". The timeline swaps mode with the view
   (30 days of events, or photo frames). Selecting an event returns to the globe.
 - Fires are titled by place ("Planned burn, Leslie, Kentucky") because IRWIN names are internal
@@ -235,7 +240,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - **The headline is always the present.** The panel card follows the timeline. The timeline runs
   from 3 hours before the page loaded to 24 hours after; "Now" returns to live, where the page
   keeps time with the clock.
-- The camera follows the station only while live, and never with reduced motion ("Centre on the
+- The camera follows the station only while live, and never with reduced motion ("Center on the
   station" does it on request). Turning the globe by hand stops the following until "Now".
 - Passes inside the 24 hours on the timeline are buttons that show the pass on the globe; later
   ones are plain rows.
@@ -250,6 +255,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 - The `iss` job is the one job an idle cron slot never runs early to fill an empty cache:
   CelesTrak answers repeated requests with HTTP 403. After a first deploy the page says the orbit
   has not arrived yet for up to 3 hours.
+- **The station job waits 60 s for CelesTrak** (`CELESTRAK_TIMEOUT_MS`), not the usual 12. From
+  Cloudflare's network it took longer than 12 s on every run from 2026-12-13 to 12-15, so the live
+  site never stored an orbit (the log said `TimeoutError`). A timeout now logs how long it waited.
 
 ## Testing notes
 

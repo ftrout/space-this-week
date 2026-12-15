@@ -7,18 +7,31 @@ export class UpstreamHttpError extends Error {
   override name = 'UpstreamHttpError';
 }
 
-/** GET a URL and return the body text. Throws on timeout or a non-2xx status. */
+/**
+ * GET a URL and return the body text. Throws on timeout or a non-2xx status.
+ * A timeout says how long it waited, so the logs show whether a source is slow.
+ */
 export async function fetchText(
   deps: Deps,
   url: string,
   accept = 'application/json',
+  timeoutMs = TIMEOUT_MS,
 ): Promise<string> {
-  const res = await deps.fetch(url, {
-    headers: { accept, 'user-agent': USER_AGENT },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new UpstreamHttpError(`HTTP ${res.status} from ${new URL(url).host}`);
-  return res.text();
+  try {
+    const res = await deps.fetch(url, {
+      headers: { accept, 'user-agent': USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) throw new UpstreamHttpError(`HTTP ${res.status} from ${new URL(url).host}`);
+    return await res.text();
+  } catch (err) {
+    if (err instanceof Error && err.name === 'TimeoutError') {
+      throw new UpstreamHttpError(
+        `No answer from ${new URL(url).host} within ${timeoutMs / 1000} s`,
+      );
+    }
+    throw err;
+  }
 }
 
 /** GET a binary file. Throws on timeout, a non-2xx status, or an oversized body. */
@@ -38,8 +51,8 @@ export async function fetchBytes(deps: Deps, url: string, maxBytes: number): Pro
 }
 
 /** GET a URL and parse it as JSON, whatever Content-Type the server claims. */
-export async function fetchJson(deps: Deps, url: string): Promise<unknown> {
-  const text = await fetchText(deps, url);
+export async function fetchJson(deps: Deps, url: string, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+  const text = await fetchText(deps, url, 'application/json', timeoutMs);
   try {
     return JSON.parse(text) as unknown;
   } catch {

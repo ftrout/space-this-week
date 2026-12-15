@@ -48,10 +48,12 @@ export interface EarthSceneOptions {
   reducedMotion: boolean;
   /** Pixels on the right covered by UI, so the globe centres in what is left. */
   insetRight?: () => number;
-  /** Pixels at the top covered by the headline (phone layout). */
+  /** Pixels at the top covered by the headline. */
   insetTop?: () => number;
-  /** Pixels at the bottom covered by the legend (phone layout). */
+  /** Pixels at the bottom covered by the legend and controls. */
   insetBottom?: () => number;
+  /** Elements the insets are measured from: the globe is refitted when they change size. */
+  refitWhen?: readonly Element[];
   onPick?: (id: string) => void;
 }
 
@@ -489,10 +491,20 @@ export function createEarthScene(o: EarthSceneOptions): EarthSceneApi {
     } else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if (!userMoved && !flight) camera.position.setLength(fitDistance());
+    // Where the top of the fitted globe (glow included) lands, in CSS pixels
+    // from the top of the scene. The browser tests check it clears the headline.
+    // The camera looks at the centre of the Earth, which the view offset moves
+    // from the middle of the view to the middle of the free part.
+    const centreY = height / 2 - shiftY;
+    const reach = Math.tan(Math.asin(Math.min(1, FIT_RADIUS / camera.position.length())));
+    container.dataset['globeTop'] = String(
+      Math.round(centreY - (reach / Math.tan((FOV / 2) * DEG)) * (height / 2)),
+    );
     schedule();
   }
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
+  for (const el of o.refitWhen ?? []) resizeObserver.observe(el);
 
   const visibility = (): void => {
     pageVisible = !document.hidden;

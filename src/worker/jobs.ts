@@ -343,6 +343,14 @@ export async function refreshApod(env: Env, deps: Deps): Promise<string> {
 }
 
 /**
+ * How long the station job waits for CelesTrak. From Cloudflare's network it
+ * took longer than the usual 12 s on every run from 2026-12-13 to 12-15, so the
+ * live site never stored an orbit. A cron run may wait this long: waiting for
+ * an answer uses no CPU time.
+ */
+export const CELESTRAK_TIMEOUT_MS = 60_000;
+
+/**
  * The space station's orbit, from CelesTrak. One small request. A refusal
  * (CelesTrak answers HTTP 403 to a repeat inside one of its 2-hour updates)
  * is an ordinary failed refresh: the last good orbit stays, and is still
@@ -353,6 +361,7 @@ export async function refreshIss(env: Env, deps: Deps): Promise<string> {
   const raw = await fetchJson(
     deps,
     `${env.CELESTRAK_BASE}/NORAD/elements/gp.php?CATNR=${ISS_CATALOG_NUMBER}&FORMAT=JSON`,
+    CELESTRAK_TIMEOUT_MS,
   );
   const data = normalizeIssElements(raw, now);
   const envelope = IssEnvelopeSchema.parse({

@@ -82,7 +82,7 @@ export function buildEarthTour(
     const days = daysBetween(storm.startedAt, Date.parse(storm.updatedAt));
     const travelled =
       storm.travelledKm !== null && storm.travelledKm > 100
-        ? ` In ${days} ${days === 1 ? 'day' : 'days'} it has travelled ${fmt.distance(storm.travelledKm)}, ${journeyComparison(storm.travelledKm).text}.`
+        ? ` In ${days} ${days === 1 ? 'day' : 'days'} it has traveled ${fmt.distance(storm.travelledKm)}, ${journeyComparison(storm.travelledKm).text}.`
         : '';
     const scale = stormClass(storm.windKmh);
     stops.push({

@@ -377,3 +377,23 @@ test('never shows a blank page or a raw error when there is no data at all', asy
   await expect(page.locator('.timeline')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('on a wide screen the globe sits below the headline, so cloud never runs behind it', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the phone layout keeps its own inset');
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 768],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page, '/earth');
+    await expectSceneRendered(page);
+    const { globeTop, headlineBottom } = await page.evaluate(() => ({
+      globeTop: Number(document.getElementById('scene')!.dataset['globeTop']),
+      headlineBottom: document.getElementById('headline')!.getBoundingClientRect().bottom,
+    }));
+    expect(globeTop, `${width}x${height}`).toBeGreaterThanOrEqual(headlineBottom);
+  }
+});

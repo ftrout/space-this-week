@@ -156,7 +156,7 @@ test('explains hazardous objects and hypothetical impacts calmly', async ({ page
   await expect(detail.locator('.tag--hazard')).toHaveText('Potentially hazardous');
 
   await detail.getByText('What does “potentially hazardous” mean?').click();
-  await expect(detail).toContainText('A catalogue label, not a forecast.');
+  await expect(detail).toContainText('A catalog label, not a forecast.');
 
   await detail.getByText('What if it did hit?').click();
   await expect(detail).toContainText('It will not. This pass stays');

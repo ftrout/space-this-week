@@ -46,7 +46,7 @@ describe('sizeComparison', () => {
     [24, 'about twice as long as a city bus'],
     [30, 'about 3 times as long as a city bus'],
     [40, 'about half as long as a Boeing 747'],
-    [100, 'about the size of a football pitch'],
+    [100, 'about the size of a soccer field'],
     [330, 'about the size of the Eiffel Tower'],
     [600, 'about one and a half times as tall as the Empire State Building'],
     [912, 'about the size of the Burj Khalifa'],
@@ -160,7 +160,7 @@ describe('Earth comparisons', () => {
   });
 
   it('compares an area with the place nearest to it in size', () => {
-    expect(areaComparison(0.02).text).toBe('about 3 times the size of a football pitch');
+    expect(areaComparison(0.02).text).toBe('about 3 times the size of a soccer field');
     expect(areaComparison(1.2).text).toBe('about a third the size of Central Park in New York');
     expect(areaComparison(4.4).text).toBe(
       'about one and a half times the size of Central Park in New York',

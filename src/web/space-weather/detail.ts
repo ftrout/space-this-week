@@ -106,7 +106,7 @@ function stats(e: Eruption, ctx: DetailContext): HTMLElement[] {
       stat(
         'Width',
         { value: `${Math.round(e.halfAngleDeg * 2)}\u00b0`, unit: 'cone' },
-        `${Math.round(e.halfAngleDeg)}\u00b0 either side of its centre`,
+        `${Math.round(e.halfAngleDeg)}\u00b0 either side of its center`,
         `At Earth\u2019s distance that is ${cmeWidthAtEarth(e.halfAngleDeg).text}.`,
       ),
     );

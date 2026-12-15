@@ -56,6 +56,8 @@ import type { EarthSceneApi } from './scene.ts';
 
 const FEATURE = 'earth';
 const WIDE = matchMedia('(min-width: 960px)');
+/** Clear space between the headline and the top of the globe, in CSS pixels. */
+const HEADLINE_GAP = 12;
 /** The view's name while it shows the photo; it is described by the photo's own text. */
 const PHOTO_LABEL = 'The latest photo of Earth from NASA’s EPIC camera';
 type View = 'globe' | 'photo';
@@ -370,6 +372,7 @@ async function start(): Promise<void> {
 
   const sceneEl = byId('scene');
   const hero = document.querySelector<HTMLElement>('.hero')!;
+  const headlineEl = byId('headline');
 
   // --- Guided tour ------------------------------------------------------------------------
   const tourButton = byId<HTMLButtonElement>('tour-start');
@@ -460,15 +463,20 @@ async function start(): Promise<void> {
         reducedMotion,
         // On wide screens the panel floats over the right edge of the scene.
         insetRight: () => (WIDE.matches ? byId('events').closest('.panel')!.clientWidth + 16 : 0),
-        // On a phone the headline (or tour card) overlays the top of the scene
-        // and the legend the bottom.
-        // The globe is centred in what the headline and the controls leave free.
-        // On a wide screen the headline may overlap its edge; on a phone it may not.
-        insetTop: () => (WIDE.matches ? hero.offsetHeight * 0.55 : sceneEl.clientHeight * 0.4),
+        // The globe is fitted to what the headline and the controls leave free, so
+        // bright cloud never sits behind the headline. On a wide screen the small
+        // print under the headline may overlap the globe: it sits on its own plate.
+        insetTop: () =>
+          WIDE.matches
+            ? headlineEl.getBoundingClientRect().bottom -
+              sceneEl.getBoundingClientRect().top +
+              HEADLINE_GAP
+            : sceneEl.clientHeight * 0.4,
         insetBottom: () =>
           WIDE.matches
             ? window.innerHeight - viewEl.getBoundingClientRect().top
             : byId('legend').offsetHeight + 16,
+        refitWhen: [headlineEl],
         onPick: (id) => select(id, 'scene'),
       });
       scene.setSelected(state.selectedId);

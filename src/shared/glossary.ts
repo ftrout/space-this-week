@@ -16,7 +16,7 @@ export const GLOSSARY = {
   },
   potentiallyHazardous: {
     term: 'Potentially hazardous',
-    body: 'A catalogue label, not a forecast. It means the asteroid is larger than about 140 metres and its orbit comes within 7.5 million km (about 19.5 Moon distances) of Earth\u2019s orbit at some point, so astronomers keep tracking it closely. It is not a prediction of an impact, and it says nothing about this week\u2019s pass.',
+    body: 'A catalog label, not a forecast. It means the asteroid is larger than about 140 meters and its orbit comes within 7.5 million km (about 19.5 Moon distances) of Earth\u2019s orbit at some point, so astronomers keep tracking it closely. It is not a prediction of an impact, and it says nothing about this week\u2019s pass.',
     source: 'https://cneos.jpl.nasa.gov/about/neo_groups.html',
   },
   sentry: {
@@ -101,7 +101,7 @@ export const GLOSSARY = {
   },
   auroraRule: {
     term: 'How the aurora chance is worked out',
-    body: 'NOAA\u2019s rule of thumb: the edge of the aurora zone sits near 66\u00b0 magnetic latitude when Kp is 0 and moves about 2\u00b0 towards the equator for each step of Kp. This page says \u201cgood chance\u201d when that edge reaches your place and \u201cpossible\u201d when it is within 500 km, half the 1,000 km NOAA gives for a perfect view. Only hours with the Sun at least 12\u00b0 below the horizon count, and clouds, moonlight and city lights are not known to this page.',
+    body: 'NOAA\u2019s rule of thumb: the edge of the aurora zone sits near 66\u00b0 magnetic latitude when Kp is 0 and moves about 2\u00b0 toward the equator for each step of Kp. This page says \u201cgood chance\u201d when that edge reaches your place and \u201cpossible\u201d when it is within 500 km, half the 1,000 km NOAA gives for a perfect view. Only hours with the Sun at least 12\u00b0 below the horizon count, and clouds, moonlight and city lights are not known to this page.',
     source: 'https://www.swpc.noaa.gov/content/tips-viewing-aurora',
   },
   arrivalForecast: {
@@ -121,7 +121,7 @@ export const GLOSSARY = {
   },
   auroraViewReal: {
     term: 'What is real in the aurora view',
-    body: 'The bright band is where NOAA\u2019s rule of thumb puts the aurora zone for the Kp at the time on the timeline, following Earth\u2019s real magnetic field; the thin line outside it is how far away it may be seen low on the horizon. The band\u2019s width is illustrative, and the real aurora is patchier and leans towards the night side: NOAA\u2019s 30-minute forecast maps it properly. Day and night on this globe follow the timeline.',
+    body: 'The bright band is where NOAA\u2019s rule of thumb puts the aurora zone for the Kp at the time on the timeline, following Earth\u2019s real magnetic field; the thin line outside it is how far away it may be seen low on the horizon. The band\u2019s width is illustrative, and the real aurora is patchier and leans toward the night side: NOAA\u2019s 30-minute forecast maps it properly. Day and night on this globe follow the timeline.',
     source: 'https://www.swpc.noaa.gov/products/aurora-30-minute-forecast',
   },
   apod: {

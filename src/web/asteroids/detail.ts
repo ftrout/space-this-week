@@ -122,7 +122,7 @@ function whatIf(f: Flyby, units: UnitSystem): HTMLDetailsElement {
       h(
         'p',
         null,
-        `An object this small (${sizeText(f, units)}) would most likely break apart and burn up high in the atmosphere, causing little or no damage on the ground. NASA says that is the usual fate of space rocks under about 25 metres.`,
+        `An object this small (${sizeText(f, units)}) would most likely break apart and burn up high in the atmosphere, causing little or no damage on the ground. NASA says that is the usual fate of space rocks under about 25 meters.`,
       ),
     );
   } else {

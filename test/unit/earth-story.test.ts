@@ -176,7 +176,7 @@ describe('buildEarthTour', () => {
     });
     expect(stop('storm').caption).toBe(
       'Tropical Cyclone Bertrand has winds of 232 km/h, which would make it a Category 4 hurricane. ' +
-        'In 9 days it has travelled 2,340 km, about half the distance from New York to Los Angeles.',
+        'In 9 days it has traveled 2,340 km, about half the distance from New York to Los Angeles.',
     );
     expect(stop('iceberg').caption).toBe(
       'Iceberg A81 covers 2,400 km\u00b2, about the size of Luxembourg. ' +
