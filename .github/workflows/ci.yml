@@ -116,7 +116,7 @@ jobs:
   # The first success creates the Worker. See "Deploy" in the README.
   deploy:
     name: Deploy to Cloudflare
-    needs: [check, e2e]
+    needs: [check, e2e, gitleaks]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
     permissions:
