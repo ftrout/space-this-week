@@ -19,13 +19,12 @@ concurrency:
 jobs:
   check:
     name: Lint, typecheck, test, build
-    # Every job runs on the self-hosted runner on legion-workstation (labels
-    # self-hosted, legion), so CI stops using paid GitHub-hosted minutes. To
-    # send CI back to GitHub-hosted runners while the Legion is offline, set the
-    # repository variable CI_RUNNER to the JSON string "ubuntu-latest"
-    # (Settings > Secrets and variables > Actions > Variables), and delete the
-    # variable to switch back.
-    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
+    # A pull request runs on a GitHub-hosted runner, so a fork never runs on
+    # the self-hosted machine. A push to main keeps the self-hosted runner, or
+    # whatever CI_RUNNER names. Set that variable to the JSON string
+    # "ubuntu-latest" to send those pushes to GitHub-hosted runners, and delete
+    # it to switch back.
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || (vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]')) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,7 +40,9 @@ jobs:
 
   e2e:
     name: Browser smoke tests
-    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
+    # Same runner choice as check. On a GitHub-hosted runner, install Chromium
+    # with its system libraries.
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || (vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]')) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -64,7 +65,8 @@ jobs:
   # finding fails the job, and secret values are redacted in the log.
   gitleaks:
     name: gitleaks
-    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
+    # Same runner choice as check.
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || (vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]')) }}
     permissions:
       contents: read
     steps:

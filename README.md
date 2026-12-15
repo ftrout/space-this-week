@@ -18,8 +18,6 @@ the deploy on `main`. <https://space-this-week.arcade-web.workers.dev> stays up 
 There is no screenshot of the picture page here on purpose: most pictures of the day belong to
 their photographers, and this repository does not copy them.
 
-<!-- TODO: replace the screenshots with a short GIF of the guided tour (docs/demo.gif). -->
-
 ## What it shows
 
 | Page             | Status  | What you get                                                                                                                            |
