@@ -9,7 +9,7 @@ import { IssDataSchema, IssElementsSchema, type IssData, type Source } from '../
 import { UpstreamShapeError } from './errors.ts';
 
 export const CELESTRAK_SOURCE: Source = {
-  name: 'CelesTrak orbit data (from the US Space Force satellite catalogue)',
+  name: 'CelesTrak orbit data (from the US Space Force satellite catalog)',
   url: 'https://celestrak.org/NORAD/elements/',
   credit: 'CelesTrak, Dr. T.S. Kelso',
 };

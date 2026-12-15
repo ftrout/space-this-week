@@ -172,7 +172,7 @@ describe('orbit refresh', () => {
     expect(envelope.staleAfter).toBe('2026-12-13T02:10:00.000Z'); // 2 x 3 h + 30 min later
     expect(envelope.source).toEqual([
       {
-        name: 'CelesTrak orbit data (from the US Space Force satellite catalogue)',
+        name: 'CelesTrak orbit data (from the US Space Force satellite catalog)',
         url: 'https://celestrak.org/NORAD/elements/',
         credit: 'CelesTrak, Dr. T.S. Kelso',
       },
