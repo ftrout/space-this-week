@@ -58,13 +58,65 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  # Secret scan of the full git history. A pinned MIT gitleaks release is
+  # downloaded and its sha256 is checked against that release's checksums
+  # file. This does not use gitleaks-action and needs no license key. Any
+  # finding fails the job, and secret values are redacted in the log.
+  gitleaks:
+    name: gitleaks
+    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+          # From gitleaks_8.30.1_checksums.txt. The install step requires the
+          # release checksums file to list this hash, then checks the tarball.
+          GITLEAKS_SHA256_LINUX_X64: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+          GITLEAKS_SHA256_LINUX_ARM64: 'e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080'
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            x86_64) platform="linux_x64"; expected="${GITLEAKS_SHA256_LINUX_X64}" ;;
+            aarch64|arm64) platform="linux_arm64"; expected="${GITLEAKS_SHA256_LINUX_ARM64}" ;;
+            *) echo "::error::Unsupported architecture: $(uname -m)"; exit 1 ;;
+          esac
+          tarball="gitleaks_${GITLEAKS_VERSION}_${platform}.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          work="${RUNNER_TEMP}/gitleaks"
+          mkdir -p "${work}"
+          curl --fail --silent --show-error --location --max-time 120 \
+            --output "${work}/${tarball}" "${base}/${tarball}"
+          curl --fail --silent --show-error --location --max-time 120 \
+            --output "${work}/${checksums}" "${base}/${checksums}"
+          if ! grep -q -F -x "${expected}  ${tarball}" "${work}/${checksums}"; then
+            echo "::error::Release checksums file does not list the pinned sha256 for ${tarball}."
+            exit 1
+          fi
+          (
+            cd "${work}"
+            grep -F -x "${expected}  ${tarball}" "${checksums}" | sha256sum --check --strict -
+            tar --extract --gzip --file "${tarball}" gitleaks
+            chmod 0755 gitleaks
+            ./gitleaks version
+          )
+      - name: Scan git history
+        run: |
+          test -x "${RUNNER_TEMP}/gitleaks/gitleaks"
+          "${RUNNER_TEMP}/gitleaks/gitleaks" git --redact --exit-code 1 .
+
   # Publishes once lint, typecheck, unit tests, build, size (the check job)
   # and the browser smoke tests have passed. A push to main deploys, and so
   # does a manual run of this workflow from main. Pull requests never deploy.
   # The first success creates the Worker. See "Deploy" in the README.
   deploy:
     name: Deploy to Cloudflare
-    needs: [check, e2e]
+    needs: [check, e2e, gitleaks]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
     permissions:
