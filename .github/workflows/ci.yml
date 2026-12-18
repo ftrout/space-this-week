@@ -19,15 +19,15 @@ concurrency:
 jobs:
   check:
     name: Lint, typecheck, test, build
-    # A pull request runs on a GitHub-hosted runner, so a fork never runs on
-    # the self-hosted machine. A push to main keeps the self-hosted runner, or
-    # whatever CI_RUNNER names. Set that variable to the JSON string
-    # "ubuntu-latest" to send those pushes to GitHub-hosted runners, and delete
-    # it to switch back.
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || (vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]')) }}
+    # GitHub-hosted only. This repository is public, so no job may run on a
+    # self-hosted machine, where a fork's code could reach it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -40,19 +40,21 @@ jobs:
 
   e2e:
     name: Browser smoke tests
-    # Same runner choice as check. On a GitHub-hosted runner, install Chromium
-    # with its system libraries.
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || (vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]')) }}
+    # GitHub-hosted only, like check.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
+      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
@@ -65,13 +67,15 @@ jobs:
   # finding fails the job, and secret values are redacted in the log.
   gitleaks:
     name: gitleaks
-    # Same runner choice as check.
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || (vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]')) }}
+    # GitHub-hosted only, like check.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Install gitleaks
         env:
@@ -120,7 +124,9 @@ jobs:
     name: Deploy to Cloudflare
     needs: [check, e2e, gitleaks]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ${{ vars.CI_RUNNER != '' && fromJSON(vars.CI_RUNNER) || fromJSON('["self-hosted","legion"]') }}
+    # GitHub-hosted only, like check.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -136,8 +142,10 @@ jobs:
             echo "::error::Not deployed. Missing repository secret(s):$missing. See Deploy in the README."
             exit 1
           fi
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
