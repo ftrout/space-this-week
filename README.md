@@ -268,8 +268,12 @@ A pull request runs the checks, including the secret scan.
 Publishing happens when that commit is on `main`. The site is
 served at <https://spacethisweek.live> and at <https://www.spacethisweek.live>. Both names
 serve the same Worker, and a visit to `www` stays on `www`. `workers_dev` stays on, so
-<https://space-this-week.arcade-web.workers.dev> keeps working too. To publish again without a new
-commit, run the CI workflow by hand from the Actions tab (choose `main`).
+<https://space-this-week.arcade-web.workers.dev> keeps working too. Every page names its address on
+<https://spacethisweek.live> as its canonical address, and `robots.txt` points to `sitemap.xml`, so
+search engines index the bare domain and treat the other two as copies. Sending `www` visitors to
+the bare domain needs a redirect rule in the Cloudflare dashboard: the pages are static assets and
+never run the Worker. To publish again without a new commit, run the CI workflow by hand from the
+Actions tab (choose `main`).
 
 The job reads three repository secrets (Settings → Secrets and variables → Actions):
 

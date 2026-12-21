@@ -26,7 +26,8 @@ function cleanUrls(): Plugin {
 }
 
 // Multi-page build: one HTML entry per route, no client-side router.
-// Add a route by adding its index.html here.
+// Add a route by adding its index.html here, with its canonical address in the page's head and
+// in public/sitemap.xml (test/unit/web.test.ts checks both).
 export default defineConfig({
   root,
   // Unknown addresses are a 404, not the home page.

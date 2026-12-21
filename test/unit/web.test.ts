@@ -199,3 +199,42 @@ describe('sortFlybys', () => {
     expect(bySize).toHaveLength(flybys.length);
   });
 });
+
+describe('search engine addresses', () => {
+  // www.spacethisweek.live and the workers.dev address serve the same pages, so every page names
+  // the bare domain as its canonical address. Without it, Google picks one copy itself and reports
+  // the others as "Duplicate without user-selected canonical".
+  const root = new URL('../../src/web/', import.meta.url);
+  const read = (file: string): string => readFileSync(new URL(file, root), 'utf8');
+  const pages: Record<string, string> = {
+    'index.html': '/',
+    'asteroids/index.html': '/asteroids',
+    'earth/index.html': '/earth',
+    'space-weather/index.html': '/space-weather',
+    'apod/index.html': '/apod',
+    'iss/index.html': '/iss',
+  };
+
+  it('lists every page, and only pages, here', () => {
+    const entries = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .map((file) => file.replaceAll('\\', '/'))
+      .filter((file) => file.endsWith('index.html'));
+    expect(entries.sort()).toEqual(Object.keys(pages).sort());
+  });
+
+  it('gives each page its bare-domain address, with no trailing slash', () => {
+    for (const [file, path] of Object.entries(pages)) {
+      const canonical = /<link rel="canonical" href="([^"]+)"/.exec(read(file))?.[1];
+      expect(canonical, file).toBe(`https://spacethisweek.live${path}`);
+    }
+  });
+
+  it('puts the same addresses in the sitemap that robots.txt names', () => {
+    const sitemap = read('public/sitemap.xml');
+    const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+    const expected = Object.values(pages).map((path) => `https://spacethisweek.live${path}`);
+    expect(listed).toEqual(expected);
+    const robots = read('public/robots.txt');
+    expect(robots).toContain('Sitemap: https://spacethisweek.live/sitemap.xml');
+  });
+});
