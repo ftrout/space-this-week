@@ -382,12 +382,18 @@ const driveAsteroids = async (page, evidenceDir) => {
 
   await page.goto(`${BASE}/asteroids?id=${encodeURIComponent('2010 VQ')}`);
   await page.locator('#detail-name').waitFor();
+  await page.waitForFunction(
+    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
+  );
   const sharedName = await page.locator('#detail-name').innerText();
   if (sharedName !== '2010 VQ') throw new Error(`shared link detail name ${sharedName}`);
   const shared = await capture(page, evidenceDir, 'asteroids', '03-shared-link');
 
   await page.goto(`${BASE}/asteroids?id=not-this-week`);
   await page.locator('#flyby-list .entry').first().waitFor();
+  await page.waitForFunction(
+    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
+  );
   const unknownHeadline = await page.locator('h1').innerText();
   if (!HEADLINE.test(unknownHeadline)) throw new Error(`unknown id headline: ${unknownHeadline}`);
   const emptyDetail = await page.locator('#detail').innerText();
