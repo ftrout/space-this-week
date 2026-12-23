@@ -11,6 +11,7 @@ export default tseslint.config(
       'reference',
       'playwright-report',
       'test-results',
+      '.cursor',
     ],
   },
   js.configs.recommended,
