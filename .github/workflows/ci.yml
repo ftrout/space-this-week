@@ -191,35 +191,8 @@ jobs:
           echo "Custom domain: https://spacethisweek.live"
           echo "Custom domain: https://www.spacethisweek.live"
           # budget is seconds. A new custom domain can take a few minutes to get its certificate.
-          smoke() {
-            local base="$1"
-            local budget="$2"
-            shift 2
-            local start now elapsed attempt code path pending
-            start="$(date +%s)"
-            attempt=1
-            while true; do
-              pending=0
-              for path in "$@"; do
-                code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 "${base}${path}" || true)"
-                echo "GET ${base}${path} -> ${code} (attempt ${attempt})"
-                if [ "$code" != "200" ]; then
-                  pending=1
-                fi
-              done
-              if [ "$pending" -eq 0 ]; then
-                return 0
-              fi
-              now="$(date +%s)"
-              elapsed=$((now - start))
-              if [ "$elapsed" -ge "$budget" ]; then
-                echo "::error::Smoke check failed for ${base} after ${elapsed}s (last status ${code})."
-                return 1
-              fi
-              attempt=$((attempt + 1))
-              sleep 10
-            done
-          }
-          smoke "$url" 120 "/" "/api/summary"
-          smoke "https://spacethisweek.live" 300 "/" "/api/summary"
-          smoke "https://www.spacethisweek.live" 300 "/" "/api/summary"
+          # www may 301 to the bare domain; that counts as healthy only when the apex then returns 200.
+          node scripts/smoke-deploy.ts --base "$url" --budget 120 / /api/summary
+          node scripts/smoke-deploy.ts --base "https://spacethisweek.live" --budget 300 / /api/summary
+          node scripts/smoke-deploy.ts --base "https://www.spacethisweek.live" --budget 300 \
+            --redirect-to "https://spacethisweek.live" / /api/summary
