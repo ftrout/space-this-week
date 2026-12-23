@@ -104,6 +104,7 @@ test('keyboard: pick an asteroid from the list, read it, close it', async ({ pag
   await expect(name).toHaveText('2010 VQ');
   await expect(name).toBeFocused();
   await expect(row).toHaveAttribute('aria-pressed', 'true');
+  expect(new URL(page.url()).searchParams.get('id')).toBe('2010 VQ');
   const detail = page.locator('#detail');
   await expect(detail).toContainText('Will not hit Earth.');
   await expect(detail.locator('.stat').first()).toContainText('4.6 LD');
@@ -113,6 +114,7 @@ test('keyboard: pick an asteroid from the list, read it, close it', async ({ pag
   await page.getByRole('button', { name: 'Close details' }).press('Enter');
   await expect(row).toBeFocused();
   await expect(row).toHaveAttribute('aria-pressed', 'false');
+  expect(new URL(page.url()).searchParams.has('id')).toBe(false);
 });
 
 test('units switch between miles and km and are remembered', async ({ page }) => {
@@ -162,6 +164,57 @@ test('explains hazardous objects and hypothetical impacts calmly', async ({ page
   await expect(detail).toContainText('It will not. This pass stays');
   await expect(detail).toContainText('Assumptions: a solid sphere');
   await expect(detail).not.toContainText(/catastroph|devastat|doom|killer/i);
+});
+
+test('a link with ?id= opens that asteroid, and selecting one writes the address', async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await open(page, `/asteroids?id=${encodeURIComponent('2010 VQ')}`);
+  await expect(page.locator('h1')).toHaveText(HEADLINE);
+  await expect(page.locator('#detail-name')).toHaveText('2010 VQ');
+  await expect(page.locator('#detail')).toContainText('Will not hit Earth.');
+  await expect(page.getByRole('button', { name: /^2010 VQ/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(new URL(page.url()).searchParams.get('id')).toBe('2010 VQ');
+
+  await page.getByRole('button', { name: 'Close details' }).click();
+  await expect(page.locator('#detail')).toContainText('Pick an asteroid');
+  expect(new URL(page.url()).searchParams.has('id')).toBe(false);
+
+  await page.getByRole('button', { name: /^2010 VQ/ }).click();
+  await expect(page.locator('#detail-name')).toHaveText('2010 VQ');
+  expect(new URL(page.url()).searchParams.get('id')).toBe('2010 VQ');
+  expect(errors).toEqual([]);
+});
+
+test('a shared link on a first visit keeps that asteroid selected and does not start the tour', async ({
+  page,
+}) => {
+  await open(page, `/asteroids?id=${encodeURIComponent('2010 VQ')}`, { tourSeen: false });
+  await expect(page.locator('#detail-name')).toHaveText('2010 VQ');
+  await expect(page.locator('#tour')).toBeHidden();
+  await expect(page.locator('#tour-start')).toHaveText('Take the tour');
+});
+
+test('an unknown ?id= is ignored and the week still loads', async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page, '/asteroids?id=not-this-week');
+  await expect(page.locator('h1')).toHaveText(HEADLINE);
+  await expect(page.locator('#flyby-list .entry')).toHaveCount(73);
+  await expect(page.locator('#detail')).toContainText('Pick an asteroid');
+  await expect(page.locator('#detail-name')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a shared id still opens in the 2D view', async ({ page }) => {
+  await open(page, `/asteroids?no3d&id=${encodeURIComponent('2010 VQ')}`);
+  await expect(page.locator('#detail-name')).toHaveText('2010 VQ');
+  await expect(page.locator('#scene-fallback .strip__dot--select')).toHaveCount(1);
+  expect(new URL(page.url()).searchParams.get('id')).toBe('2010 VQ');
+  expect(new URL(page.url()).searchParams.has('no3d')).toBe(true);
 });
 
 test('shows the same data as a 2D view without WebGL', async ({ page }) => {
