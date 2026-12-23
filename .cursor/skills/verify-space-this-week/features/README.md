@@ -46,5 +46,5 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Asteroids](./asteroids.md) covers the flyby list, 3D scene, timeline, units, tour, 2D fallback, and links to one asteroid.
 - [Earth](./earth.md) covers the globe, event list, filters, latest photo, and 2D fallback.
 - [Space weather](./space-weather.md) covers eruptions, the Kp index, aurora tonight, and the place picker.
-- [Picture of the day](./apod.md) covers the 3D gallery, archive list, video days, and NASA picture loading.
+- [Picture of the day](./apod.md) covers the 3D gallery, gallery keyboard stepping, archive list, video days, and NASA picture loading.
 - [Space station](./iss.md) covers the live globe, passes, place picker, and timeline.

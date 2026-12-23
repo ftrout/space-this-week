@@ -8,6 +8,7 @@ Picture of the day lets a visitor walk the newest seven NASA pictures as a 3D ga
 - `apod-select` brings a picture close, then opens the full-size viewer on a second tap.
 - `apod-archive` opens an older day from the list, including a day that is not in the 3D gallery.
 - `apod-timeline` walks the week and returns with `Latest`. `See the whole week` steps back to the fan.
+- `apod-gallery-keys` walks the week from the focused gallery with Page Up / `[` and Page Down / `]`, and opens the picture in front with Enter. Arrow keys still turn the view.
 - `apod-video` shows a still frame; the video file is requested only after `Play video`.
 - `apod-missing` keeps NASA's words and a link when a picture fails to load.
 - `apod-tour` walks picture to picture and hands over.
@@ -34,9 +35,10 @@ Preconditions:
 - **Open an older day.** Choose the archive row `Asteroids Didymos and Dimorphos After Impact`. `#detail-name` is that title. The eyebrow is `Picture for Tue, Dec 1`.
 - **Open the viewer.** Choose `View this picture larger`. `#viewer` is visible. Escape closes it and focus returns.
 - **Walk the week.** Focus the slider named `Day` and press `Home`. `#clock` is `Sun, Dec 6 · 1 of 7` and the title is `Parker: Sounds of the Solar Wind`. Choose `Latest` to return.
+- **Walk the week from the gallery.** Focus `#scene`. Press `PageDown` or `]`. `#detail-name` is `Galaxies in the Furnace` and `#clock` is `Fri, Dec 11 · 6 of 7`. `#scene` stays focused. `PageUp` or `[` returns to a newer picture. `Enter` opens `#viewer` for the picture in front. Escape closes it and focus returns to the gallery. Arrow keys still turn the view and do not change the picture. `#scene-description` names these keys.
 - **Video day.** Choose `Gaia Discovers Thousands of Potential Exoplanets`. The panel shows a still and `Play video`. No `<video>` exists until play is pressed. Never autoplay.
 - **2D fallback.** Open `/apod?no3d`. `.strip__item` has 7 pictures. Choosing one updates the panel.
-- **Proof.** Capture the gallery with today's picture, then the older archive day. The helper writes `apod/01-gallery.png` and `apod/02-archive.png`.
+- **Proof.** Capture the gallery with today's picture, then the older archive day. The helper writes `apod/01-gallery.png` and `apod/02-archive.png`. For gallery keys, capture the gallery before stepping, after stepping, and the picture opened full size, on desktop and phone widths.
 
 ## Gotchas
 
