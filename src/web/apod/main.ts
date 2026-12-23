@@ -133,7 +133,7 @@ async function start(): Promise<void> {
     week
       .map((e) => `${formatCalendarMonthDay(e.date)}, ${e.title}${isVideo(e) ? ' (a video)' : ''}`)
       .join('; ') +
-    '. Each is described in the list of days below.';
+    '. Each is described in the list of days below. With this gallery focused, the arrow keys turn the view and plus and minus zoom. Page Up or [ brings a newer picture close, Page Down or ] brings an older one, and Enter opens the picture in front full size.';
   byId('glossary').replaceChildren(
     explainer(GLOSSARY.apod, 'What is the Astronomy Picture of the Day?'),
     explainer(GLOSSARY.apodRights),
@@ -328,6 +328,23 @@ async function start(): Promise<void> {
           // A second tap on the picture already in front opens it full size.
           if (date === state.selected && state.close) enlarge(selected());
           else select(date, 'scene');
+        },
+        onStep: (to) => {
+          timeline.pause();
+          const here = placeInWeek.get(state.selected);
+          // An archive day is not in the gallery: any step brings the newest close.
+          if (here === undefined) {
+            select(week[0]!.date, 'scene');
+            return;
+          }
+          const next = week[to === 'older' ? here + 1 : here - 1];
+          if (next) select(next.date, 'scene');
+        },
+        onOpen: () => {
+          timeline.pause();
+          // The one in front is the selected gallery picture, or the newest
+          // when an older archive day is showing in the panel.
+          enlarge(placeInWeek.has(state.selected) ? selected() : (week[0] ?? first));
         },
       });
       scene.setSelected(state.selected);

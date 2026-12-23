@@ -114,6 +114,9 @@ test('loads with a real headline, a rendered gallery, today’s picture and no c
     "Dec 12, Phaethon's Brood; Dec 11, Galaxies in the Furnace",
   );
   await expect(page.locator('#scene-description')).toContainText('(a video)');
+  await expect(page.locator('#scene-description')).toContainText(
+    'Page Up or [ brings a newer picture close, Page Down or ] brings an older one, and Enter opens the picture in front full size',
+  );
   await expect(page.getByRole('link', { name: 'NASA’s archive' })).toHaveAttribute(
     'href',
     'https://science.nasa.gov/apod/archive/',
@@ -298,6 +301,89 @@ test('opening a picture larger stops the week playing, so focus has somewhere to
   await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('Escape');
   await expect(larger).toBeFocused();
+});
+
+test('keyboard: walk the week from the gallery and open the picture in front', async ({ page }) => {
+  await openPage(page);
+  await expectSceneRendered(page, GALLERY_DRAW_CALLS);
+  await expect(scene(page)).toHaveAttribute('data-view', 'week');
+
+  await scene(page).focus();
+  await expect(scene(page)).toBeFocused();
+
+  // Arrow keys still turn the view; they do not change the picture.
+  await page.keyboard.press('ArrowLeft');
+  await expect(title(page)).toHaveText("Phaethon's Brood");
+  await expect(scene(page)).toBeFocused();
+
+  // Newest is already in front: Page Up stays there.
+  await page.keyboard.press('PageUp');
+  await expect(title(page)).toHaveText("Phaethon's Brood");
+  await expect(scene(page)).toBeFocused();
+
+  const week = [
+    {
+      key: 'PageDown',
+      title: 'Galaxies in the Furnace',
+      date: '2026-12-11',
+      clock: 'Fri, Dec 11 · 6 of 7',
+    },
+    {
+      key: ']',
+      title: 'Toward the Galactic Center with Roman',
+      date: '2026-12-10',
+      clock: 'Thu, Dec 10 · 5 of 7',
+    },
+    {
+      key: 'PageDown',
+      title: 'Gaia Discovers Thousands of Potential Exoplanets',
+      date: '2026-12-09',
+      clock: 'Wed, Dec 9 · 4 of 7',
+    },
+    {
+      key: ']',
+      title: 'Carina Nebula Complex from Roman Space Telescope',
+      date: '2026-12-08',
+      clock: 'Tue, Dec 8 · 3 of 7',
+    },
+    { key: 'PageDown', title: 'Deep Andromeda', date: '2026-12-07', clock: 'Mon, Dec 7 · 2 of 7' },
+    {
+      key: ']',
+      title: 'Parker: Sounds of the Solar Wind',
+      date: '2026-12-06',
+      clock: 'Sun, Dec 6 · 1 of 7',
+    },
+  ] as const;
+
+  for (const day of week) {
+    await page.keyboard.press(day.key);
+    await expect(title(page)).toHaveText(day.title);
+    await expect(page.locator('#clock')).toHaveText(day.clock);
+    await expect(scene(page)).toHaveAttribute('data-view', day.date);
+    await expect(scene(page)).toBeFocused();
+  }
+
+  // Oldest is at the back: Page Down stays there.
+  await page.keyboard.press('PageDown');
+  await expect(title(page)).toHaveText('Parker: Sounds of the Solar Wind');
+  await expect(scene(page)).toBeFocused();
+
+  await page.keyboard.press('[');
+  await expect(title(page)).toHaveText('Deep Andromeda');
+  await expect(scene(page)).toHaveAttribute('data-view', '2026-12-07');
+  await page.keyboard.press('PageUp');
+  await expect(title(page)).toHaveText('Carina Nebula Complex from Roman Space Telescope');
+  await expect(scene(page)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  const viewer = page.locator('#viewer');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator('#viewer-title')).toHaveText(
+    'Carina Nebula Complex from Roman Space Telescope',
+  );
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  await expect(scene(page)).toBeFocused();
 });
 
 test('keyboard: pick an older day from the list, read it, open it larger and close it', async ({

@@ -53,6 +53,10 @@ export interface GalleryOptions {
   /** A box (the headline) that no label may sit on, in window coordinates. */
   keepClear: () => DOMRect | null;
   onPick: (date: string) => void;
+  /** Page Up or `[` asks for a newer picture; Page Down or `]` an older one. */
+  onStep: (to: 'newer' | 'older') => void;
+  /** Enter opens the picture in front full size. */
+  onOpen: () => void;
 }
 
 export interface GalleryApi {
@@ -579,9 +583,29 @@ export function createGalleryScene(o: GalleryOptions): GalleryApi {
   const onLeave = (): void => setHovered(-1);
 
   // Keyboard: arrows turn the view, plus and minus move nearer and farther.
+  // Page Up / [ and Page Down / ] step through the week; Enter opens the
+  // picture in front. Those four work during a camera flight, so walking the
+  // week is not held up by the move from one picture to the next.
   const offset = new Spherical();
   const onKey = (e: KeyboardEvent): void => {
-    if (e.target !== container || flight) return;
+    if (e.target !== container) return;
+    switch (e.key) {
+      case 'PageUp':
+      case '[':
+        e.preventDefault();
+        o.onStep('newer');
+        return;
+      case 'PageDown':
+      case ']':
+        e.preventDefault();
+        o.onStep('older');
+        return;
+      case 'Enter':
+        e.preventDefault();
+        o.onOpen();
+        return;
+    }
+    if (flight) return;
     offset.setFromVector3(toCorner.copy(camera.position).sub(controls.target));
     switch (e.key) {
       case 'ArrowLeft':
