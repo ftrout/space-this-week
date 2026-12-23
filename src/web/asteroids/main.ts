@@ -35,6 +35,26 @@ import { renderStrip } from './strip.ts';
 const FEATURE = 'asteroids';
 const WIDE = matchMedia('(min-width: 960px)');
 
+/** The `id` query, or null when it is missing or empty. */
+function idFromAddress(): string | null {
+  const id = new URLSearchParams(location.search).get('id');
+  return id ? id : null;
+}
+
+/**
+ * Keep the selected asteroid in the address so the visit can be shared.
+ * Other query flags such as `no3d` stay as they are. `replaceState` avoids
+ * filling the back button with every click.
+ */
+function writeIdToAddress(id: string | null): void {
+  const url = new URL(location.href);
+  if (id) url.searchParams.set('id', id);
+  else url.searchParams.delete('id');
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${location.pathname}${location.search}${location.hash}`;
+  if (next !== current) history.replaceState(history.state, '', next);
+}
+
 function showNoData(): void {
   document.documentElement.classList.add('no-data');
   byId('headline').textContent = 'This week’s flyby data has not arrived yet.';
@@ -120,8 +140,9 @@ async function start(): Promise<void> {
     if (!scene) renderStrip(byId('scene-fallback'), flybys, state.selectedId);
   };
 
-  function select(id: string | null, from: 'list' | 'scene' | 'tour' | 'close'): void {
+  function select(id: string | null, from: 'list' | 'scene' | 'tour' | 'close' | 'load'): void {
     state.selectedId = id;
+    writeIdToAddress(id);
     markSelected(listEl, id);
     drawDetail();
     scene?.setSelected(id);
@@ -137,7 +158,7 @@ async function start(): Promise<void> {
       if (WIDE.matches) {
         detailEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
       }
-    } else if (from === 'scene' && !WIDE.matches) {
+    } else if ((from === 'scene' || from === 'load') && !WIDE.matches) {
       // On a phone the detail sits below the scene: bring it into view.
       detailEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
     }
@@ -181,6 +202,12 @@ async function start(): Promise<void> {
   drawList();
   drawDetail();
 
+  // A shared link names one flyby. Unknown ids are ignored: this week's list
+  // is the only set we can show, and a stale share should still open the page.
+  const linkedId = idFromAddress();
+  const linked = linkedId !== null && byFlybyId.has(linkedId) ? linkedId : null;
+  if (linked) select(linked, 'load');
+
   // --- Guided tour ------------------------------------------------------------
   const tourButton = byId<HTMLButtonElement>('tour-start');
   const makeTour = () =>
@@ -221,9 +248,10 @@ async function start(): Promise<void> {
     tourButton.addEventListener('click', () => startTour(true));
   }
 
-  // First visit: open the tour, unless the visitor asked for reduced motion.
-  // It starts before the 3D view has loaded: words first, picture right behind.
-  if (flybys.length > 0 && !tourSeen(FEATURE) && !reducedMotion) startTour(false);
+  // First visit: open the tour, unless the visitor asked for reduced motion
+  // or arrived on a link to one asteroid. It starts before the 3D view has
+  // loaded: words first, picture right behind.
+  if (flybys.length > 0 && !tourSeen(FEATURE) && !reducedMotion && !linked) startTour(false);
 
   // --- 3D scene, or the 2D view when WebGL is missing -------------------------
   const sceneEl = byId('scene');

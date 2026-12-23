@@ -376,8 +376,39 @@ const driveAsteroids = async (page, evidenceDir) => {
   if (name !== '2010 VQ') throw new Error(`detail name ${name}`);
   const detail = await page.locator('#detail').innerText();
   if (!detail.includes('Will not hit Earth.')) throw new Error('detail missing calm impact copy');
+  const selectedId = new URL(page.url()).searchParams.get('id');
+  if (selectedId !== '2010 VQ') throw new Error(`address id after select: ${selectedId}`);
   const selected = await capture(page, evidenceDir, 'asteroids', '02-detail');
-  return { feature: 'asteroids', list, selected, headline, name };
+
+  await page.goto(`${BASE}/asteroids?id=${encodeURIComponent('2010 VQ')}`);
+  await page.locator('#detail-name').waitFor();
+  const sharedName = await page.locator('#detail-name').innerText();
+  if (sharedName !== '2010 VQ') throw new Error(`shared link detail name ${sharedName}`);
+  const shared = await capture(page, evidenceDir, 'asteroids', '03-shared-link');
+
+  await page.goto(`${BASE}/asteroids?id=not-this-week`);
+  await page.locator('#flyby-list .entry').first().waitFor();
+  const unknownHeadline = await page.locator('h1').innerText();
+  if (!HEADLINE.test(unknownHeadline)) throw new Error(`unknown id headline: ${unknownHeadline}`);
+  const emptyDetail = await page.locator('#detail').innerText();
+  if (!emptyDetail.includes('Pick an asteroid')) {
+    throw new Error(`unknown id opened a detail: ${emptyDetail}`);
+  }
+  if ((await page.locator('#detail-name').count()) !== 0) {
+    throw new Error('unknown id selected an asteroid');
+  }
+  const unknown = await capture(page, evidenceDir, 'asteroids', '04-unknown-id');
+  return {
+    feature: 'asteroids',
+    list,
+    selected,
+    shared,
+    unknown,
+    headline,
+    name,
+    selectedId,
+    sharedName,
+  };
 };
 
 const driveEarth = async (page, evidenceDir) => {
