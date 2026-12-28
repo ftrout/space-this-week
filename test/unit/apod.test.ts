@@ -244,7 +244,7 @@ describe('a feed that is wrong', () => {
         item(),
         item(),
         item(),
-      ).replace('</channel>', '</channel>'),
+      ),
     );
     // The item that points away from NASA's site is dropped; the ten good ones share a day.
     expect(page.entries).toHaveLength(1);
