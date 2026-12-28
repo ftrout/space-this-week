@@ -178,7 +178,10 @@ const manifest: Manifest = existsSync(manifestPath)
   : {};
 let recorded = 0;
 let failed = 0;
-if (selected.some((t) => String(t.url).includes('api.nasa.gov'))) {
+// A function url reads a fixture this run may rewrite, so it is not resolved early.
+const callsNasaApi = (t: Target): boolean =>
+  typeof t.url === 'string' && new URL(t.url).hostname === 'api.nasa.gov';
+if (selected.some(callsNasaApi)) {
   console.log(`NASA key from ${keyFrom}`);
 }
 
