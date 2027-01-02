@@ -289,7 +289,9 @@ and names the missing secret. The KV namespace already exists; its id is the `ST
 
 The cron trigger starts by itself. The first run that finds an empty cache fills it, so allow up to
 half an hour for the first data to appear; until then the site says the data has not arrived yet.
-The space station's orbit comes with its own slot, up to three hours after the deploy.
+Idle slots also retry a job whose stored data is past its stale time, still one job per slot and
+still never the space station. The space station's orbit comes with its own slot, up to three hours
+after the deploy.
 
 Publishing from your own machine still works. Export `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`, then:

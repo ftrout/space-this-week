@@ -10,10 +10,12 @@ import {
   type Envelope,
   type SummaryData,
 } from '../../src/shared/types.ts';
-import { runScheduled } from '../../src/worker/jobs.ts';
+import type { Deps } from '../../src/worker/env.ts';
+import { EONET_TIMEOUT_MS, refreshEonet, runJob, runScheduled } from '../../src/worker/jobs.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import { handleApi } from '../../src/worker/routes.ts';
 import { EPIC_PHOTOS_PER_RUN } from '../../src/worker/schedule.ts';
+import { UpstreamHttpError } from '../../src/worker/upstream.ts';
 import { CRON, EONET, EPIC, fakeDeps, fakeEnv, get, type Reply } from './fake-worker.ts';
 import { FIXTURE_NOW, fixtureBytes, fixtureJson, fixtureText } from './fixtures.ts';
 
@@ -86,6 +88,128 @@ describe('natural events refresh', () => {
     expect(store).toEqual(before);
     const { body } = await get<ApiResponse<EarthEventsData>>(env, '/api/earth/events');
     expect(body.ok && body.payload.fetchedAt).toBe(FIXTURE_NOW);
+  });
+});
+
+const EONET_URL = `${EONET}/api/v3/events?status=open&days=30&limit=200`;
+const EONET_BODY = fixtureText('eonet/events-open-30d.json');
+const LATER = '2026-12-12T11:00:00.000Z';
+
+type Attempt =
+  { status: number; retryAfter?: string; body?: string } | { timeout: true } | { ok: true };
+
+/** A fetch that answers EONET with a scripted sequence, and records sleeps. */
+function eonetAttempts(attempts: Attempt[], now = LATER) {
+  const calls: string[] = [];
+  const slept: number[] = [];
+  let i = 0;
+  const deps: Deps = {
+    now: () => new Date(now),
+    sleep: async (ms) => {
+      slept.push(ms);
+    },
+    fetch: async (input) => {
+      const url = String(input);
+      calls.push(url);
+      const attempt = attempts[i] ?? attempts.at(-1)!;
+      i += 1;
+      if ('timeout' in attempt) throw new DOMException('timed out', 'TimeoutError');
+      if ('ok' in attempt) return new Response(EONET_BODY, { status: 200 });
+      const headers = new Headers();
+      if (attempt.retryAfter !== undefined) headers.set('Retry-After', attempt.retryAfter);
+      return new Response(attempt.body ?? 'Too Many Requests', {
+        status: attempt.status,
+        headers,
+      });
+    },
+  };
+  return { deps, calls, slept };
+}
+
+async function seedEvents(env: ReturnType<typeof fakeEnv>['env']): Promise<void> {
+  await runScheduled(env, fakeDeps(good).deps, EONET_SLOT, CRON);
+  clearMemo();
+}
+
+describe('EONET retry on HTTP 429 and timeout', () => {
+  it('waits 20 s on each EONET attempt', async () => {
+    const { env } = fakeEnv();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      const result = await runJob('eonet', env, fakeDeps(good).deps);
+      expect(result).toMatchObject({ job: 'eonet', ok: true });
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(EONET_TIMEOUT_MS);
+      expect(EONET_TIMEOUT_MS).toBe(20_000);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it('retries HTTP 429 after the Retry-After wait and stores fresh events (AC-1)', async () => {
+    const { env, store } = fakeEnv();
+    const { deps, calls, slept } = eonetAttempts([{ status: 429, retryAfter: '8' }, { ok: true }]);
+    expect(await runJob('eonet', env, deps)).toMatchObject({ job: 'eonet', ok: true });
+    expect(slept).toEqual([8000]);
+    expect(calls).toEqual([EONET_URL, EONET_URL]);
+
+    const envelope = EarthEventsEnvelopeSchema.parse(JSON.parse(store.get(KV_KEYS.earthEvents)!));
+    expect(envelope.fetchedAt).toBe(LATER);
+    expect(envelope.staleAfter).toBe('2026-12-12T15:30:00.000Z'); // 2 x 2 h + 30 min later
+    const summary = JSON.parse(store.get(KV_KEYS.summary)!) as SummaryData;
+    expect(summary.earth?.fetchedAt).toBe(LATER);
+    expect(summary.earth?.staleAfter).toBe(envelope.staleAfter);
+  });
+
+  it.each([
+    ['no Retry-After header', undefined, 6000],
+    ['Retry-After: 120', '120', 20_000],
+    ['Retry-After: 0', '0', 2000],
+    ['an unreadable Retry-After', 'soon', 6000],
+  ] as const)(
+    'retries HTTP 429 with %s, clamped to 2–20 s (AC-2)',
+    async (_label, retryAfter, wait) => {
+      const { env, store } = fakeEnv();
+      const first: Attempt =
+        retryAfter === undefined ? { status: 429 } : { status: 429, retryAfter };
+      const { deps, calls, slept } = eonetAttempts([first, { ok: true }]);
+      expect(await runJob('eonet', env, deps)).toMatchObject({ ok: true });
+      expect(slept).toEqual([wait]);
+      expect(calls).toHaveLength(2);
+      expect(store.has(KV_KEYS.earthEvents)).toBe(true);
+    },
+  );
+
+  it('retries a timeout once, then succeeds (AC-3)', async () => {
+    const { env, store } = fakeEnv();
+    const { deps, calls, slept } = eonetAttempts([{ timeout: true }, { ok: true }]);
+    expect(await runJob('eonet', env, deps)).toMatchObject({ ok: true });
+    expect(slept).toEqual([6000]);
+    expect(calls).toHaveLength(2);
+    expect(JSON.parse(store.get(KV_KEYS.earthEvents)!)).toMatchObject({ fetchedAt: LATER });
+  });
+
+  it('stops after two HTTP 429 answers and leaves stored events untouched (AC-3)', async () => {
+    const { env, store } = fakeEnv();
+    await seedEvents(env);
+    const before = new Map(store);
+    const { deps, calls, slept } = eonetAttempts([{ status: 429 }, { status: 429 }]);
+    await expect(refreshEonet(env, deps)).rejects.toSatisfy(
+      (err: unknown) => err instanceof UpstreamHttpError && err.message.includes('429'),
+    );
+    expect(calls).toHaveLength(2);
+    expect(slept).toEqual([6000]);
+    expect(store).toEqual(before);
+  });
+
+  it.each([404, 400])('fails fast on HTTP %s without retrying (AC-4)', async (status) => {
+    const { env, store } = fakeEnv();
+    await seedEvents(env);
+    const before = new Map(store);
+    const { deps, calls, slept } = eonetAttempts([{ status, body: 'No' }]);
+    await expect(refreshEonet(env, deps)).rejects.toBeInstanceOf(UpstreamHttpError);
+    expect(calls).toHaveLength(1);
+    expect(slept).toEqual([]);
+    expect(store).toEqual(before);
   });
 });
 

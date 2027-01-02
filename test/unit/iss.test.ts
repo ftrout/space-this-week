@@ -19,7 +19,7 @@ import {
 } from '../../src/shared/types.ts';
 import { CELESTRAK_TIMEOUT_MS, runScheduled } from '../../src/worker/jobs.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
-import { jobForSlot, slotOf } from '../../src/worker/schedule.ts';
+import { IDLE_SLOTS, jobForSlot, slotOf } from '../../src/worker/schedule.ts';
 import { normalizeIssElements } from '../../src/worker/sources/celestrak.ts';
 import { UpstreamShapeError } from '../../src/worker/sources/errors.ts';
 import { CELESTRAK, CRON, fakeDeps, fakeEnv, get } from './fake-worker.ts';
@@ -273,6 +273,29 @@ describe('orbit refresh', () => {
       ok: true,
       detail: 'idle slot',
     });
+    expect(calls).toEqual([]);
+  });
+
+  it('is not retried on idle slots when the stored orbit is stale', async () => {
+    const { env } = fakeEnv();
+    for (const key of Object.values(KV_KEYS)) {
+      await env.STW_CACHE.put(
+        key,
+        JSON.stringify({
+          staleAfter: key === KV_KEYS.iss ? '2026-12-12T00:00:00.000Z' : '2026-12-13T00:00:00.000Z',
+        }),
+      );
+    }
+    const { deps, calls } = fakeDeps({ [CELESTRAK]: { body } }, SPACE_NOW);
+    for (const slot of IDLE_SLOTS) {
+      const at = Date.parse('2026-12-12T00:00:00Z') + slot * 10 * 60_000;
+      expect(await runScheduled(env, deps, at, CRON)).toEqual({
+        job: null,
+        ok: true,
+        detail: 'idle slot',
+      });
+      clearMemo();
+    }
     expect(calls).toEqual([]);
   });
 });

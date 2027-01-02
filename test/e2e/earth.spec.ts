@@ -316,6 +316,41 @@ test('calls out stale data instead of hiding it', async ({ page }) => {
   await expect(page.locator('#photo-freshness')).toContainText('newer ones may exist');
 });
 
+const overflowPx = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const screen = Math.round(window.visualViewport?.width ?? window.innerWidth);
+    return Math.max(document.documentElement.scrollWidth, window.innerWidth) - screen;
+  });
+
+test('Earth events freshness at 1280 px and 390 px, with photos still loading (AC-6)', async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+
+    await open(page, '/earth', { now: '2026-12-13T12:00:00Z' });
+    const stale = page.locator('#freshness');
+    await expect(stale).toHaveAttribute('data-state', 'stale');
+    await expect(stale).toContainText('The latest refresh from NASA has not come through');
+    if (viewport.width === 390) expect(await overflowPx(page)).toBeLessThanOrEqual(0);
+
+    await open(page, '/earth');
+    const fresh = page.locator('#freshness');
+    await expect(fresh).toHaveAttribute('data-state', 'fresh');
+    await expect(fresh).toContainText('Data as of Sat, Dec 12, 3:10 AM EST');
+    await expect(fresh).not.toContainText('has not come through');
+    if (viewport.width === 390) expect(await overflowPx(page)).toBeLessThanOrEqual(0);
+
+    await page.getByText('Latest photo', { exact: true }).click();
+    await expectPhotoShown(page);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('falls back to the copy saved on this device when the API is unreachable', async ({
   page,
 }) => {
