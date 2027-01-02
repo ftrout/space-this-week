@@ -1,3 +1,4 @@
+import { issStaleAfter } from '../shared/iss.ts';
 import {
   EarthPhotoSchema,
   KV_KEYS,
@@ -35,6 +36,24 @@ async function envelopeRoute<T>(env: Env, key: string): Promise<Response> {
     ? { ok: true, payload }
     : { ok: false, reason: 'no-data-yet' };
   return json(body, 200, payload ? CACHE_OK : 'no-store');
+}
+
+/**
+ * Serve the 24-hour ISS window even when KV still holds the old 6.5-hour
+ * value. A copy is returned: the in-isolate memo must keep the stored object.
+ */
+const withIssWindow = <T extends { fetchedAt: string; staleAfter: string }>(value: T): T => ({
+  ...value,
+  staleAfter: issStaleAfter(value.fetchedAt),
+});
+
+async function issRoute(env: Env): Promise<Response> {
+  const payload = await readJson<Envelope<IssData>>(env, KV_KEYS.iss);
+  const served = payload ? withIssWindow(payload) : null;
+  const body: ApiResponse<IssData> = served
+    ? { ok: true, payload: served }
+    : { ok: false, reason: 'no-data-yet' };
+  return json(body, 200, served ? CACHE_OK : 'no-store');
 }
 
 const PHOTO_PATH = /^\/api\/earth\/photo\/([^/]+)\.jpg$/;
@@ -80,9 +99,11 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       case '/api/apod':
         return await envelopeRoute<ApodData>(env, KV_KEYS.apod);
       case '/api/iss':
-        return await envelopeRoute<IssData>(env, KV_KEYS.iss);
+        return await issRoute(env);
       case '/api/summary': {
-        const summary = (await readJson<SummaryData>(env, KV_KEYS.summary)) ?? {};
+        const stored = (await readJson<SummaryData>(env, KV_KEYS.summary)) ?? {};
+        const summary =
+          stored.iss === undefined ? stored : { ...stored, iss: withIssWindow(stored.iss) };
         const empty = Object.keys(summary).length === 0;
         return json({ ok: true, summary }, 200, empty ? 'no-store' : CACHE_OK);
       }

@@ -30,6 +30,20 @@ export const elementsAreOld = (data: IssData, nowMs: number): boolean =>
   elementsAgeHours(data, nowMs) > ISS_ELEMENTS_OLD_AFTER_HOURS;
 
 /**
+ * Hours after the last successful CelesTrak refresh before the pages call
+ * the orbit stale. A saved orbit stays useful for tracking and sightings
+ * through a day-long outage; the separate 72-hour warning still covers an
+ * orbit that itself is getting old.
+ */
+export const ISS_STALE_AFTER_HOURS = 24;
+
+/** `staleAfter` for an ISS fetch at `fetchedAt`. */
+export function issStaleAfter(fetchedAt: Date | string): string {
+  const ms = typeof fetchedAt === 'string' ? Date.parse(fetchedAt) : fetchedAt.getTime();
+  return new Date(ms + ISS_STALE_AFTER_HOURS * 3_600_000).toISOString();
+}
+
+/**
  * The home page's sentence. Written by the Worker, which does not track
  * where the station is from second to second, so it gives the rhythm of the
  * orbit and leaves "where is it now" to the page.

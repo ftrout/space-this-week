@@ -254,8 +254,9 @@ rest do nothing. See [`src/worker/schedule.ts`](src/worker/schedule.ts).
 3. Run `npm run cron -- asteroids` (or `eonet`, `epic`, `kp`, `cme`, `apod`, `iss`). The `[api]` output shows
    `{"event":"refresh","job":"asteroids","ok":false,...}`.
 4. Reload the page. The numbers are still there, with the time they were fetched. Once that time is
-   more than two missed refreshes old (six and a half hours for asteroids, photos and the space station's orbit, four and a
-   half for Earth events, eruptions and the picture of the day, two and a half for the Kp index),
+   more than two missed refreshes old (six and a half hours for asteroids and photos, four and a
+   half for Earth events, eruptions and the picture of the day, two and a half for the Kp index,
+   24 hours for the space station's orbit),
    the line becomes a notice that the numbers may be out of date.
 
 ## Deploy
