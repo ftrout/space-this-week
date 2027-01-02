@@ -23,6 +23,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { createConnection } from 'node:net';
@@ -686,13 +687,27 @@ const contextOptions = (viewport, videoDir, baseURL = BASE) => {
   return { ...common, viewport: size };
 };
 
+const resetVideoDir = (videoDir) => {
+  rmSync(videoDir, { recursive: true, force: true });
+  mkdirSync(videoDir, { recursive: true });
+};
+
 const collectVideo = (videoDir, dest) => {
   if (!existsSync(videoDir)) return null;
-  const files = readdirSync(videoDir).filter((name) => name.endsWith('.webm'));
+  const files = readdirSync(videoDir)
+    .filter((name) => name.endsWith('.webm'))
+    .map((name) => ({ name, mtime: statSync(join(videoDir, name)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
   if (files.length === 0) return null;
-  renameSync(join(videoDir, files[0]), dest);
+  renameSync(join(videoDir, files[0].name), dest);
   rmSync(videoDir, { recursive: true, force: true });
   return dest;
+};
+
+const isHandledNasaPictureError = (message) => {
+  const text = message.text();
+  const url = message.location()?.url ?? '';
+  return text.includes('Failed to load resource') && url.includes('assets.science.nasa.gov');
 };
 
 const drive = async (argv) => {
@@ -707,7 +722,7 @@ const drive = async (argv) => {
   const shotDir = join(state.evidenceDir, feature, viewport);
   mkdirSync(shotDir, { recursive: true });
   const videoTmp = join(shotDir, 'video-tmp');
-  mkdirSync(videoTmp, { recursive: true });
+  resetVideoDir(videoTmp);
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext(contextOptions(viewport, videoTmp));
@@ -835,13 +850,38 @@ const LIVE_LIST = {
   iss: '#pass-list .entry',
 };
 
+const isLoadingCopy = (text) => /^(Checking|Finding|Fetching)\b/i.test(text.trim());
+
 const waitForLiveHeadline = async (page) => {
   await page.locator('h1').waitFor();
   await page.waitForFunction(() => {
     const text = document.querySelector('h1')?.textContent?.trim() ?? '';
-    return text.length > 0 && !/^Checking\b/i.test(text);
+    return text.length > 0 && !/^(Checking|Finding|Fetching)\b/i.test(text);
   });
-  return page.locator('h1').innerText();
+  const headline = await page.locator('h1').innerText();
+  if (isLoadingCopy(headline)) throw new Error(`headline still loading: ${headline}`);
+  return headline;
+};
+
+const waitForLiveHomeCards = async (page) => {
+  await page.waitForFunction(() => {
+    const cards = [...document.querySelectorAll('[data-headline]')];
+    return (
+      cards.length === 5 &&
+      cards.every((card) => {
+        const text = card.textContent?.trim() ?? '';
+        return text.length > 0 && !/^(Checking|Finding|Fetching)\b/i.test(text);
+      })
+    );
+  });
+};
+
+const waitForLiveScene = async (page) => {
+  await page.waitForFunction(
+    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
+    null,
+    { timeout: 20_000 },
+  );
 };
 
 const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
@@ -849,14 +889,17 @@ const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
   const route = LIVE_ROUTES[feature];
   await page.goto(`${LIVE_BASE}${route}`);
   const headline = await waitForLiveHeadline(page);
-  if (feature !== 'home') {
-    await page
-      .waitForFunction(
-        () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-        null,
-        { timeout: 20_000 },
-      )
-      .catch(() => {});
+  if (feature === 'home') {
+    await waitForLiveHomeCards(page);
+    await waitForLiveScene(page);
+  } else {
+    await waitForLiveScene(page);
+  }
+  if (feature === 'iss') {
+    await page.waitForFunction(() => {
+      const text = document.querySelector('#sightings-title')?.textContent?.trim() ?? '';
+      return text.length > 0 && text !== 'Working it out…';
+    });
   }
   await assertFitsScreen(page, viewport);
   const opened = await capture(page, evidenceDir, feature, viewport, '01-open');
@@ -865,21 +908,49 @@ const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
   const list = LIVE_LIST[feature];
   if (list && (await page.locator(list).count()) > 0) {
     await sleep(LIVE_GAP_MS);
-    const row = page.locator(list).first();
-    if (
-      await row.evaluate((el) => el.tagName === 'BUTTON' || Boolean(el.querySelector('button')))
-    ) {
-      const clickable = (await row.evaluate((el) => el.tagName === 'BUTTON'))
-        ? row
-        : row.locator('button').first();
-      await clickable.click();
-      await page
-        .locator('#detail-name, #station-title')
-        .first()
-        .waitFor({ timeout: 10_000 })
-        .catch(() => {});
-      selected = await capture(page, evidenceDir, feature, viewport, '02-select');
+    const rows = page.locator(list);
+    const count = await rows.count();
+    const index = feature === 'apod' && count > 1 ? 1 : 0;
+    const row = rows.nth(index);
+    const clickable =
+      feature === 'iss'
+        ? page.locator('#pass-list button.entry').first()
+        : (await row.evaluate((el) => el.tagName === 'BUTTON'))
+          ? row
+          : row.locator('button').first();
+    if ((await clickable.count()) === 0) {
+      throw new Error(`no clickable live row for ${feature}`);
     }
+    const before =
+      feature === 'iss'
+        ? await page.locator('#station-title').innerText()
+        : (await page.locator('#detail-name').count()) > 0
+          ? await page.locator('#detail-name').innerText()
+          : '';
+    await clickable.click();
+    if (feature === 'iss') {
+      await page.waitForFunction(
+        (previous) => {
+          const text = document.querySelector('#station-title')?.textContent?.trim() ?? '';
+          return text.length > 0 && text !== previous && text !== 'Working it out…';
+        },
+        before,
+        { timeout: 10_000 },
+      );
+    } else {
+      await page.locator('#detail-name').waitFor({ timeout: 10_000 });
+      if (before) {
+        await page.waitForFunction(
+          (previous) => {
+            const text = document.querySelector('#detail-name')?.textContent?.trim() ?? '';
+            return text.length > 0 && text !== previous;
+          },
+          before,
+          { timeout: 10_000 },
+        );
+      }
+    }
+    selected = await capture(page, evidenceDir, feature, viewport, '02-select');
   } else if (feature === 'home') {
     await sleep(LIVE_GAP_MS);
     await page.locator('#card-asteroids').click();
@@ -904,7 +975,7 @@ const liveDrive = async (argv) => {
   const shotDir = join(evidenceDir, feature, viewport);
   mkdirSync(shotDir, { recursive: true });
   const videoTmp = join(shotDir, 'video-tmp');
-  mkdirSync(videoTmp, { recursive: true });
+  resetVideoDir(videoTmp);
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext(contextOptions(viewport, videoTmp, LIVE_BASE));
@@ -912,7 +983,9 @@ const liveDrive = async (argv) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() !== 'error') return;
+    if (feature === 'apod' && isHandledNasaPictureError(message)) return;
+    errors.push(message.text());
   });
 
   try {
@@ -962,22 +1035,25 @@ const cleanup = async () => {
   await waitFor(`port ${PORT} to close`, async () => !(await portOpen(PORT)), 15_000).catch(
     () => {},
   );
-  if (state.persistTo && existsSync(state.persistTo)) {
-    rmSync(state.persistTo, { recursive: true, force: true });
-  }
-  rmSync(STATE_FILE, { force: true });
   const evidenceStillThere = Boolean(state.evidenceDir && existsSync(state.evidenceDir));
   const portClosed = !(await portOpen(PORT));
+  if (portClosed) {
+    if (state.persistTo && existsSync(state.persistTo)) {
+      rmSync(state.persistTo, { recursive: true, force: true });
+    }
+    rmSync(STATE_FILE, { force: true });
+  }
   console.log(
     JSON.stringify(
       {
         ok: evidenceStillThere && portClosed,
-        cleaned: true,
+        cleaned: portClosed,
         pid: state.pid,
-        persistRemoved: state.persistTo,
+        persistRemoved: portClosed ? state.persistTo : null,
         evidenceDir: state.evidenceDir,
         evidenceStillThere,
         portClosed,
+        stateKept: !portClosed,
       },
       null,
       2,
