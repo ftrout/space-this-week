@@ -20,7 +20,7 @@ Space weather lets a visitor see this week's eruptions leaving the Sun, read the
 - Choose `Space weather` in the masthead (`Weather` on a narrow screen).
 - Choose the `Space weather` card on `/`.
 
-## Driving it with the harness
+## Driving it with Playwright
 
 Preconditions:
 
@@ -36,7 +36,8 @@ Preconditions:
 - **Change place.** Fill `#place-input` with `Reykjavík, Iceland` and press Enter. `#aurora-title` becomes `Good chance`. Reload: the place is still Reykjavík. Choose `Back to the guess` to restore New York.
 - **Open an eruption.** Choose the first eruption row. `#detail` contains `NASA’s model has this cloud missing Earth.` Close with `Close details`.
 - **2D fallback.** Open `/space-weather?no3d`. `#scene-fallback svg` is a diagram from above. Switching to `Aurora tonight` draws a world map with the aurora zone.
-- **Proof.** Capture the Sun view, then the aurora view. The helper writes `space-weather/01-sun.png` and `space-weather/02-aurora.png`.
+- **Phone layout.** Run `node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive space-weather --viewport phone`. The masthead link is named `Space weather` and shows `Weather`. Both views still switch. The page is no wider than `visualViewport.width`.
+- **Proof.** Capture the Sun view, then the aurora view. The helper writes `space-weather/desktop/01-sun.png` and `space-weather/desktop/02-aurora.png`, plus `space-weather/phone/` when driven at Pixel 7.
 
 ## Gotchas
 

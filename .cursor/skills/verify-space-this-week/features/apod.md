@@ -20,7 +20,7 @@ Picture of the day lets a visitor walk the newest seven NASA pictures as a 3D ga
 - Choose `Picture of the day` in the masthead (`Picture` on a narrow screen).
 - Choose the `Picture of the day` card on `/`.
 
-## Driving it with the harness
+## Driving it with Playwright
 
 Preconditions:
 
@@ -38,7 +38,8 @@ Preconditions:
 - **Walk the week from the gallery.** Focus `#scene`. Press `PageDown` or `]`. `#detail-name` is `Galaxies in the Furnace` and `#clock` is `Fri, Dec 11 · 6 of 7`. `#scene` stays focused. `PageUp` or `[` returns to a newer picture. `Enter` opens `#viewer` for the picture in front. Escape closes it and focus returns to the gallery. Arrow keys still turn the view and do not change the picture. `#scene-description` names these keys.
 - **Video day.** Choose `Gaia Discovers Thousands of Potential Exoplanets`. The panel shows a still and `Play video`. No `<video>` exists until play is pressed. Never autoplay.
 - **2D fallback.** Open `/apod?no3d`. `.strip__item` has 7 pictures. Choosing one updates the panel.
-- **Proof.** Capture the gallery with today's picture, then the older archive day. The helper writes `apod/01-gallery.png` and `apod/02-archive.png`. For gallery keys, capture the gallery before stepping, after stepping, and the picture opened full size, on desktop and phone widths.
+- **Phone layout.** Run `node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive apod --viewport phone`. The masthead link is named `Picture of the day` and shows `Picture`. Every section link is reachable from the top of the page. The page is no wider than `visualViewport.width`.
+- **Proof.** Capture the gallery with today's picture, then the older archive day. The helper writes `apod/desktop/01-gallery.png` and `apod/desktop/02-archive.png`, plus `apod/phone/` when driven at Pixel 7. For gallery keys, capture the gallery before stepping, after stepping, and the picture opened full size, on desktop and phone widths.
 
 ## Gotchas
 

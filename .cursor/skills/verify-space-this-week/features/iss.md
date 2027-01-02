@@ -20,7 +20,7 @@ The space station page lets a visitor see where the ISS is this second, follow i
 - Choose `ISS, the International Space Station` in the masthead.
 - Choose the `Space station` card on `/`.
 
-## Driving it with the harness
+## Driving it with Playwright
 
 Preconditions:
 
@@ -36,7 +36,8 @@ Preconditions:
 - **Change place.** Fill `#place-input` with `Tokyo, Japan` and press Enter. Sightings switch to Tokyo time. Open `/space-weather`: the aurora place is Tokyo too, because both pages share `stw.place`.
 - **Turn the globe.** Focus `#scene` and press `ArrowLeft` until `data-follow` is `off`. Choose `Center on the station` to bring it back.
 - **2D fallback.** Open `/iss?no3d`. `#scene-fallback svg` is a world map with night shaded. `Center on the station` is hidden.
-- **Proof.** Capture the live globe, then the pass over New York. The helper writes `iss/01-live.png` and `iss/02-pass.png`.
+- **Phone layout.** Run `node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive iss --viewport phone`. The live headline, globe, and New York pass still work. The page is no wider than `visualViewport.width`.
+- **Proof.** Capture the live globe, then the pass over New York. The helper writes `iss/desktop/01-live.png` and `iss/desktop/02-pass.png`, plus `iss/phone/` when driven at Pixel 7.
 
 ## Gotchas
 

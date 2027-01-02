@@ -16,7 +16,7 @@ Home shows this week's headline for each shipped feature, a live asteroid scene 
 - Choose `Space This Week, home` in the masthead from any feature page.
 - Choose `See what's happening this week` on the 404 page.
 
-## Driving it with the harness
+## Driving it with Playwright
 
 Preconditions:
 
@@ -28,11 +28,13 @@ Preconditions:
 - **Read the other cards.** The Earth card `#card-earth` carries the fixture Earth headline. `#card-space-weather` names 15 eruptions and does not name a weekday. `#card-apod` names Phaethon's Brood. `#card-iss` says the station circles once every 93 minutes.
 - **Open asteroids from the card.** Choose the asteroid card. The helper clicks `#card-asteroids`. The address is `/asteroids` and `h1` is the same asteroid headline.
 - **Open a section from the masthead.** Choose `Earth` in the `Sections` navigation. Playwright: `page.getByRole('link', { name: 'Earth', exact: true }).click()`. The address is `/earth`.
-- **Proof.** Capture home with the five headlines, then the asteroids page after the card click. The helper writes `home/01-headlines.png` and `home/02-asteroids.png` under the evidence directory.
+- **Phone layout.** Run `node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive home --viewport phone`. The five masthead links stay on one line, `.masthead__mark` is visible, and the page is no wider than `visualViewport.width`.
+- **Proof.** Capture home with the five headlines, then the asteroids page after the card click. The helper writes `home/desktop/01-headlines.png` and `home/desktop/02-asteroids.png` under the evidence directory, plus `home/phone/` when driven at Pixel 7.
 
 ## Gotchas
 
 - The home space-weather headline is written by the Worker and says "in the next few days". The space-weather page itself names a weekday in the browser. Do not expect those two strings to match.
 - Home loads nothing from NASA's picture server. Only `/apod` does.
 - A phone widens its layout to fit a page that spills. Compare overflow with `visualViewport.width`, not `innerWidth`.
+- Under 480 px the masthead site name is the mark. Do not require the words `Space This Week` to be visible on Pixel 7.
 - Freshness on the asteroid and Earth cards reads `Data as of Sat, Dec 12, 3:10 AM EST` at `FIXTURE_NOW`. Space weather, picture, and ISS cards read `2:40 PM EST` because those fixtures were recorded later.

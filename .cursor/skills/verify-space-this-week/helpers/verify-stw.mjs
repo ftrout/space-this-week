@@ -4,10 +4,14 @@
  *
  *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs launch
  *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs doctor
- *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive <feature>
+ *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive <feature> [--viewport desktop|phone]
  *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs cleanup
+ *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs live-doctor
+ *   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs live-drive <feature> [--viewport desktop|phone]
  *
  * Features: home, asteroids, earth, space-weather, apod, iss
+ * Viewports: desktop (1280x800, default) and phone (Playwright Pixel 7)
+ * Local fixture commands are the default. live-* is read-only against https://spacethisweek.live.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -15,7 +19,9 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -23,18 +29,23 @@ import { createConnection } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { chromium, devices } from '@playwright/test';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const PORT = 8789;
 const BASE = `http://127.0.0.1:${PORT}`;
+const LIVE_BASE = 'https://spacethisweek.live';
+const LIVE_GAP_MS = 750;
 const STATE_DIR = join(tmpdir(), 'space-this-week-verify');
 const STATE_FILE = join(STATE_DIR, 'current.json');
+const LIVE_STATE_FILE = join(STATE_DIR, 'live-current.json');
 const FIXTURE_NOW = '2026-12-12T09:00:00Z';
 const SPACE_NOW = '2026-12-12T20:00:00Z';
 const NASA_PICTURE_HOST = 'assets.science.nasa.gov';
 const SAMPLE_PICTURE = readFileSync(join(ROOT, 'test/fixtures/epic/sample-thumb.jpg'));
 const FEATURES = ['home', 'asteroids', 'earth', 'space-weather', 'apod', 'iss'];
+const VIEWPORTS = ['desktop', 'phone'];
+const PIXEL_7 = devices['Pixel 7'];
 const API_PATHS = [
   '/api/asteroids',
   '/api/earth/events',
@@ -67,8 +78,10 @@ const usage = () => {
   console.error(`Usage:
   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs launch
   node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs doctor
-  node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive <${FEATURES.join('|')}>
-  node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs cleanup`);
+  node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive <${FEATURES.join('|')}> [--viewport desktop|phone]
+  node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs cleanup
+  node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs live-doctor
+  node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs live-drive <${FEATURES.join('|')}> [--viewport desktop|phone]`);
   process.exit(2);
 };
 
@@ -125,10 +138,17 @@ const run = (command, args, extra = {}) => {
   }
 };
 
-const fetchJson = async (path) => {
-  const response = await fetch(`${BASE}${path}`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const fetchJson = async (path, base = BASE) => {
+  const response = await fetch(`${base}${path}`);
   const body = await response.json();
-  return { status: response.status, body };
+  return { status: response.status, body, headers: response.headers };
+};
+
+const headerCommit = (headers) => {
+  const value = headers?.get?.('x-commit') ?? headers?.get?.('X-Commit') ?? null;
+  return value && value.trim() ? value.trim() : null;
 };
 
 const usable = async () => {
@@ -148,6 +168,55 @@ const usable = async () => {
   } catch {
     return false;
   }
+};
+
+const descendantPids = (rootPid) => {
+  const result = spawnSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8' });
+  if (result.status !== 0) return new Set([rootPid]);
+  const children = new Map();
+  for (const line of result.stdout.split('\n')) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 2) continue;
+    const pid = Number(parts[0]);
+    const ppid = Number(parts[1]);
+    if (!children.has(ppid)) children.set(ppid, []);
+    children.get(ppid).push(pid);
+  }
+  const found = new Set();
+  const stack = [rootPid];
+  while (stack.length) {
+    const pid = stack.pop();
+    if (found.has(pid)) continue;
+    found.add(pid);
+    for (const child of children.get(pid) ?? []) stack.push(child);
+  }
+  return found;
+};
+
+const listenPids = (port) => {
+  const result = spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], {
+    encoding: 'utf8',
+  });
+  if (result.status !== 0 && !result.stdout) return [];
+  return result.stdout
+    .split('\n')
+    .map((line) => Number(line.trim()))
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+};
+
+const portOwnedBy = (rootPid, port) => {
+  const owners = listenPids(port);
+  if (owners.length === 0)
+    return { owned: false, owners, reason: `nothing is listening on ${port}` };
+  const tree = descendantPids(rootPid);
+  const owned = owners.some((pid) => tree.has(pid));
+  return {
+    owned,
+    owners,
+    reason: owned
+      ? null
+      : `port ${port} is owned by pid ${owners.join(', ')}, not by verification pid ${rootPid}`,
+  };
 };
 
 const killTree = (pid) => {
@@ -257,6 +326,8 @@ const doctor = async () => {
     pid: state?.pid ?? null,
     pidAlive: Boolean(state?.pid && pidAlive(state.pid)),
     portOpen: await portOpen(PORT),
+    portOwnedByUs: false,
+    listenPids: [],
     persistTo: state?.persistTo ?? null,
     evidenceDir: state?.evidenceDir ?? null,
     apis: {},
@@ -276,6 +347,15 @@ const doctor = async () => {
   }
   if (!report.portOpen) {
     report.reason = `nothing is listening on ${PORT}`;
+    console.log(JSON.stringify(report, null, 2));
+    process.exit(1);
+  }
+
+  const ownership = portOwnedBy(state.pid, PORT);
+  report.listenPids = ownership.owners;
+  report.portOwnedByUs = ownership.owned;
+  if (!ownership.owned) {
+    report.reason = ownership.reason;
     console.log(JSON.stringify(report, null, 2));
     process.exit(1);
   }
@@ -302,7 +382,7 @@ const doctor = async () => {
       title: html.includes('<title>Space This Week</title>'),
     };
     const apisOk = Object.values(report.apis).every((entry) => entry.ok);
-    report.ok = apisOk && report.home.status === 200 && report.home.title;
+    report.ok = apisOk && report.home.status === 200 && report.home.title && report.portOwnedByUs;
     if (!report.ok) report.reason = 'the instance is up but the fixture cache is not usable';
   } catch (error) {
     report.reason = String(error);
@@ -329,47 +409,83 @@ const stubNasaPictures = async (page) => {
   });
 };
 
-const capture = async (page, evidenceDir, feature, name) => {
-  const dir = join(evidenceDir, feature);
+const waitForScene = async (page, minDrawCalls = 1) => {
+  await page.locator('#scene').waitFor({ state: 'attached' });
+  await page.waitForFunction(
+    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
+  );
+  const drawCalls = Number(await page.locator('#scene').getAttribute('data-draw-calls'));
+  if (!(drawCalls >= minDrawCalls)) {
+    throw new Error(`scene draw calls ${drawCalls}, expected at least ${minDrawCalls}`);
+  }
+};
+
+const assertFitsScreen = async (page, viewport) => {
+  const overflow = await page.evaluate(() => {
+    const screen = Math.round(window.visualViewport?.width ?? window.innerWidth);
+    return Math.max(document.documentElement.scrollWidth, window.innerWidth) - screen;
+  });
+  if (overflow > 0) throw new Error(`page is ${overflow}px wider than the screen`);
+  const links = page.locator('.masthead nav a');
+  if ((await links.count()) !== 5) throw new Error('masthead does not have five section links');
+  if (viewport === 'phone') {
+    const mark = page.locator('.masthead__mark');
+    if (!(await mark.isVisible())) throw new Error('phone masthead mark is not visible');
+  }
+};
+
+const capture = async (page, evidenceDir, feature, viewport, name) => {
+  const dir = join(evidenceDir, feature, viewport);
   mkdirSync(dir, { recursive: true });
   const screenshot = join(dir, `${name}.png`);
   const aria = join(dir, `${name}.aria.txt`);
-  await page.screenshot({ path: screenshot, fullPage: true });
+  await page.screenshot({ path: screenshot, fullPage: false });
   writeFileSync(aria, await page.locator('body').ariaSnapshot());
   return { screenshot, aria };
 };
 
-const driveHome = async (page, evidenceDir) => {
+const driveHome = async (page, evidenceDir, viewport) => {
   await page.clock.setFixedTime(new Date(FIXTURE_NOW));
   await skipTours(page);
   await page.goto(`${BASE}/`);
   await page.locator('#card-asteroids [data-headline]').waitFor();
   const headline = await page.locator('#card-asteroids [data-headline]').innerText();
   if (!HEADLINE.test(headline)) throw new Error(`unexpected asteroids headline: ${headline}`);
-  const before = await capture(page, evidenceDir, 'home', '01-headlines');
+  const earth = await page.locator('#card-earth [data-headline]').innerText();
+  if (earth !== EARTH_HEADLINE) throw new Error(`unexpected earth headline: ${earth}`);
+  await waitForScene(page);
+  await assertFitsScreen(page, viewport);
+  const before = await capture(page, evidenceDir, 'home', viewport, '01-headlines');
   await page.locator('#card-asteroids').click();
   await page.waitForURL(/\/asteroids$/);
   await page.locator('h1').waitFor();
   const afterHeadline = await page.locator('h1').innerText();
   if (!HEADLINE.test(afterHeadline)) throw new Error(`asteroids page headline: ${afterHeadline}`);
-  const after = await capture(page, evidenceDir, 'home', '02-asteroids');
-  return { feature: 'home', before, after, headline };
+  await assertFitsScreen(page, viewport);
+  const after = await capture(page, evidenceDir, 'home', viewport, '02-asteroids');
+  return { feature: 'home', viewport, before, after, headline };
 };
 
-const driveAsteroids = async (page, evidenceDir) => {
+const driveAsteroids = async (page, evidenceDir, viewport) => {
   await page.clock.setFixedTime(new Date(FIXTURE_NOW));
   await skipTours(page);
   await page.goto(`${BASE}/asteroids`);
   await page.locator('h1').waitFor();
   const headline = await page.locator('h1').innerText();
   if (!HEADLINE.test(headline)) throw new Error(`unexpected headline: ${headline}`);
-  await page.locator('#scene').waitFor({ state: 'attached' });
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
+  const freshness = page.locator('#freshness');
+  if ((await freshness.getAttribute('data-state')) !== 'fresh') {
+    throw new Error(`freshness state ${await freshness.getAttribute('data-state')}`);
+  }
+  const freshnessText = await freshness.innerText();
+  if (!freshnessText.includes('Data as of Sat, Dec 12, 3:10 AM EST')) {
+    throw new Error(`freshness copy ${freshnessText}`);
+  }
+  await waitForScene(page, 6);
   const rows = page.locator('#flyby-list .entry');
   if ((await rows.count()) !== 73) throw new Error(`expected 73 flybys, got ${await rows.count()}`);
-  const list = await capture(page, evidenceDir, 'asteroids', '01-list');
+  await assertFitsScreen(page, viewport);
+  const list = await capture(page, evidenceDir, 'asteroids', viewport, '01-list');
   await page.getByRole('button', { name: /^2010 VQ/ }).click();
   await page.locator('#detail-name').waitFor();
   const name = await page.locator('#detail-name').innerText();
@@ -378,22 +494,24 @@ const driveAsteroids = async (page, evidenceDir) => {
   if (!detail.includes('Will not hit Earth.')) throw new Error('detail missing calm impact copy');
   const selectedId = new URL(page.url()).searchParams.get('id');
   if (selectedId !== '2010 VQ') throw new Error(`address id after select: ${selectedId}`);
-  const selected = await capture(page, evidenceDir, 'asteroids', '02-detail');
+  const selected = await capture(page, evidenceDir, 'asteroids', viewport, '02-detail');
+
+  await page.getByRole('button', { name: 'Close details' }).click();
+  await page.locator('#detail-name').waitFor({ state: 'detached' });
+  if (new URL(page.url()).searchParams.has('id'))
+    throw new Error('id stayed in the address after close');
+  const closed = await capture(page, evidenceDir, 'asteroids', viewport, '03-closed');
 
   await page.goto(`${BASE}/asteroids?id=${encodeURIComponent('2010 VQ')}`);
   await page.locator('#detail-name').waitFor();
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
+  await waitForScene(page, 6);
   const sharedName = await page.locator('#detail-name').innerText();
   if (sharedName !== '2010 VQ') throw new Error(`shared link detail name ${sharedName}`);
-  const shared = await capture(page, evidenceDir, 'asteroids', '03-shared-link');
+  const shared = await capture(page, evidenceDir, 'asteroids', viewport, '04-shared-link');
 
   await page.goto(`${BASE}/asteroids?id=not-this-week`);
   await page.locator('#flyby-list .entry').first().waitFor();
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
+  await waitForScene(page, 6);
   const unknownHeadline = await page.locator('h1').innerText();
   if (!HEADLINE.test(unknownHeadline)) throw new Error(`unknown id headline: ${unknownHeadline}`);
   const emptyDetail = await page.locator('#detail').innerText();
@@ -403,11 +521,13 @@ const driveAsteroids = async (page, evidenceDir) => {
   if ((await page.locator('#detail-name').count()) !== 0) {
     throw new Error('unknown id selected an asteroid');
   }
-  const unknown = await capture(page, evidenceDir, 'asteroids', '04-unknown-id');
+  const unknown = await capture(page, evidenceDir, 'asteroids', viewport, '05-unknown-id');
   return {
     feature: 'asteroids',
+    viewport,
     list,
     selected,
+    closed,
     shared,
     unknown,
     headline,
@@ -417,50 +537,56 @@ const driveAsteroids = async (page, evidenceDir) => {
   };
 };
 
-const driveEarth = async (page, evidenceDir) => {
+const driveEarth = async (page, evidenceDir, viewport) => {
   await page.clock.setFixedTime(new Date(FIXTURE_NOW));
   await skipTours(page);
   await page.goto(`${BASE}/earth`);
   await page.locator('h1').waitFor();
   const headline = await page.locator('h1').innerText();
   if (headline !== EARTH_HEADLINE) throw new Error(`unexpected headline: ${headline}`);
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
-  const globe = await capture(page, evidenceDir, 'earth', '01-globe');
+  await waitForScene(page, 4);
+  if ((await page.locator('#event-list .entry').count()) !== 42) {
+    throw new Error(`expected 42 events, got ${await page.locator('#event-list .entry').count()}`);
+  }
+  await assertFitsScreen(page, viewport);
+  const globe = await capture(page, evidenceDir, 'earth', viewport, '01-globe');
   await page.getByRole('button', { name: /^Tropical Cyclone Bertrand/ }).click();
   await page.locator('#detail-name').waitFor();
   const name = await page.locator('#detail-name').innerText();
   if (name !== 'Tropical Cyclone Bertrand') throw new Error(`detail name ${name}`);
-  const selected = await capture(page, evidenceDir, 'earth', '02-storm');
+  const selected = await capture(page, evidenceDir, 'earth', viewport, '02-storm');
   await page.getByText('Latest photo', { exact: true }).click();
   await page.locator('#photo-img').waitFor();
-  const photo = await capture(page, evidenceDir, 'earth', '03-photo');
-  return { feature: 'earth', globe, selected, photo, headline, name };
+  const photo = await capture(page, evidenceDir, 'earth', viewport, '03-photo');
+  return { feature: 'earth', viewport, globe, selected, photo, headline, name };
 };
 
-const driveSpaceWeather = async (page, evidenceDir) => {
+const driveSpaceWeather = async (page, evidenceDir, viewport) => {
   await page.clock.setFixedTime(new Date(SPACE_NOW));
   await skipTours(page);
   await page.goto(`${BASE}/space-weather`);
   await page.locator('h1').waitFor();
   const headline = await page.locator('h1').innerText();
   if (headline !== SPACE_HEADLINE) throw new Error(`unexpected headline: ${headline}`);
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
-  const sun = await capture(page, evidenceDir, 'space-weather', '01-sun');
+  await waitForScene(page);
+  if ((await page.locator('#eruption-list .entry').count()) !== 15) {
+    throw new Error(
+      `expected 15 eruptions, got ${await page.locator('#eruption-list .entry').count()}`,
+    );
+  }
+  await assertFitsScreen(page, viewport);
+  const sun = await capture(page, evidenceDir, 'space-weather', viewport, '01-sun');
   await page.getByText('Aurora tonight', { exact: true }).click();
   await page.waitForFunction(
     () => document.querySelector('#scene')?.getAttribute('data-view') === 'aurora',
   );
   const aurora = await page.locator('#aurora-title').innerText();
   if (aurora !== 'Unlikely') throw new Error(`aurora answer ${aurora}`);
-  const auroraShot = await capture(page, evidenceDir, 'space-weather', '02-aurora');
-  return { feature: 'space-weather', sun, auroraShot, headline, aurora };
+  const auroraShot = await capture(page, evidenceDir, 'space-weather', viewport, '02-aurora');
+  return { feature: 'space-weather', viewport, sun, auroraShot, headline, aurora };
 };
 
-const driveApod = async (page, evidenceDir) => {
+const driveApod = async (page, evidenceDir, viewport) => {
   await stubNasaPictures(page);
   await page.clock.setFixedTime(new Date(SPACE_NOW));
   await skipTours(page);
@@ -468,13 +594,17 @@ const driveApod = async (page, evidenceDir) => {
   await page.locator('h1').waitFor();
   const headline = await page.locator('h1').innerText();
   if (headline !== PICTURE_HEADLINE) throw new Error(`unexpected headline: ${headline}`);
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
+  await waitForScene(page);
   await page.locator('#detail-name').waitFor();
   const title = await page.locator('#detail-name').innerText();
   if (title !== "Phaethon's Brood") throw new Error(`picture title ${title}`);
-  const gallery = await capture(page, evidenceDir, 'apod', '01-gallery');
+  if ((await page.locator('#archive-list .entry').count()) !== 30) {
+    throw new Error(
+      `expected 30 archive rows, got ${await page.locator('#archive-list .entry').count()}`,
+    );
+  }
+  await assertFitsScreen(page, viewport);
+  const gallery = await capture(page, evidenceDir, 'apod', viewport, '01-gallery');
   await page
     .locator('#archive-list .entry')
     .filter({ hasText: 'Asteroids Didymos and Dimorphos After Impact' })
@@ -484,27 +614,30 @@ const driveApod = async (page, evidenceDir) => {
   if (older !== 'Asteroids Didymos and Dimorphos After Impact') {
     throw new Error(`older picture ${older}`);
   }
-  const archive = await capture(page, evidenceDir, 'apod', '02-archive');
-  return { feature: 'apod', gallery, archive, headline, title, older };
+  const archive = await capture(page, evidenceDir, 'apod', viewport, '02-archive');
+  return { feature: 'apod', viewport, gallery, archive, headline, title, older };
 };
 
-const driveIss = async (page, evidenceDir) => {
+const driveIss = async (page, evidenceDir, viewport) => {
   await page.clock.setFixedTime(new Date(SPACE_NOW));
   await skipTours(page);
   await page.goto(`${BASE}/iss`);
   await page.locator('h1').waitFor();
   const headline = await page.locator('h1').innerText();
   if (headline !== ISS_HEADLINE) throw new Error(`unexpected headline: ${headline}`);
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-  );
-  const live = await capture(page, evidenceDir, 'iss', '01-live');
+  await waitForScene(page, 6);
+  const station = await page.locator('#scene').getAttribute('data-station');
+  const follow = await page.locator('#scene').getAttribute('data-follow');
+  if (station !== 'in-view') throw new Error(`station ${station}`);
+  if (follow !== 'on') throw new Error(`follow ${follow}`);
+  await assertFitsScreen(page, viewport);
+  const live = await capture(page, evidenceDir, 'iss', viewport, '01-live');
   await page.locator('#pass-list button.entry').click();
   await page.locator('#station-title').waitFor();
   const where = await page.locator('#station-title').innerText();
   if (where !== 'Over New York') throw new Error(`pass view ${where}`);
-  const pass = await capture(page, evidenceDir, 'iss', '02-pass');
-  return { feature: 'iss', live, pass, headline, where };
+  const pass = await capture(page, evidenceDir, 'iss', viewport, '02-pass');
+  return { feature: 'iss', viewport, live, pass, headline, where };
 };
 
 const DRIVERS = {
@@ -516,20 +649,68 @@ const DRIVERS = {
   iss: driveIss,
 };
 
-const drive = async (feature) => {
-  if (!DRIVERS[feature]) usage();
+const parseDriveArgs = (argv) => {
+  const feature = argv[0];
+  let viewport = 'desktop';
+  for (let i = 1; i < argv.length; i += 1) {
+    if (argv[i] === '--viewport') {
+      viewport = argv[i + 1];
+      i += 1;
+      continue;
+    }
+    usage();
+  }
+  if (!DRIVERS[feature] || !VIEWPORTS.includes(viewport)) usage();
+  return { feature, viewport };
+};
+
+const contextOptions = (viewport, videoDir, baseURL = BASE) => {
+  const size = viewport === 'phone' ? PIXEL_7.viewport : { width: 1280, height: 800 };
+  const common = {
+    locale: 'en-US',
+    timezoneId: 'America/New_York',
+    baseURL,
+    recordVideo: { dir: videoDir, size },
+  };
+  if (viewport === 'phone') {
+    return {
+      ...common,
+      userAgent: PIXEL_7.userAgent,
+      viewport: PIXEL_7.viewport,
+      deviceScaleFactor: PIXEL_7.deviceScaleFactor,
+      isMobile: PIXEL_7.isMobile,
+      hasTouch: PIXEL_7.hasTouch,
+      screen: PIXEL_7.screen,
+    };
+  }
+  return { ...common, viewport: size };
+};
+
+const collectVideo = (videoDir, dest) => {
+  if (!existsSync(videoDir)) return null;
+  const files = readdirSync(videoDir).filter((name) => name.endsWith('.webm'));
+  if (files.length === 0) return null;
+  renameSync(join(videoDir, files[0]), dest);
+  rmSync(videoDir, { recursive: true, force: true });
+  return dest;
+};
+
+const drive = async (argv) => {
+  const { feature, viewport } = parseDriveArgs(argv);
   const state = readState();
   if (!state) throw new Error('no verification instance is recorded. Run launch first.');
   if (!(await usable())) throw new Error('doctor would fail: the instance is not usable');
+  const ownership = portOwnedBy(state.pid, PORT);
+  if (!ownership.owned) throw new Error(ownership.reason);
 
   mkdirSync(state.evidenceDir, { recursive: true });
+  const shotDir = join(state.evidenceDir, feature, viewport);
+  mkdirSync(shotDir, { recursive: true });
+  const videoTmp = join(shotDir, 'video-tmp');
+  mkdirSync(videoTmp, { recursive: true });
+
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    locale: 'en-US',
-    timezoneId: 'America/New_York',
-    viewport: { width: 1280, height: 800 },
-    baseURL: BASE,
-  });
+  const context = await browser.newContext(contextOptions(viewport, videoTmp));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -538,13 +719,217 @@ const drive = async (feature) => {
   });
 
   try {
-    const result = await DRIVERS[feature](page, state.evidenceDir);
+    const result = await DRIVERS[feature](page, state.evidenceDir, viewport);
     if (errors.length) throw new Error(`console errors: ${errors.join(' | ')}`);
-    const reportPath = join(state.evidenceDir, feature, 'result.json');
-    writeFileSync(reportPath, `${JSON.stringify({ ...result, errors, base: BASE }, null, 2)}\n`);
-    console.log(
-      JSON.stringify({ ok: true, evidenceDir: state.evidenceDir, reportPath, result }, null, 2),
+    await context.close();
+    const video = collectVideo(videoTmp, join(shotDir, 'drive.webm'));
+    const reportPath = join(shotDir, 'result.json');
+    writeFileSync(
+      reportPath,
+      `${JSON.stringify({ ...result, errors, base: BASE, viewport, video }, null, 2)}\n`,
     );
+    console.log(
+      JSON.stringify(
+        { ok: true, evidenceDir: state.evidenceDir, reportPath, video, result },
+        null,
+        2,
+      ),
+    );
+  } catch (error) {
+    await context.close().catch(() => {});
+    collectVideo(videoTmp, join(shotDir, 'drive-failed.webm'));
+    throw error;
+  } finally {
+    await browser.close();
+  }
+};
+
+const liveGet = async (path) => {
+  const response = await fetch(`${LIVE_BASE}${path}`, { method: 'GET', redirect: 'follow' });
+  const commit = headerCommit(response.headers);
+  const contentType = response.headers.get('content-type') ?? '';
+  let body = null;
+  if (contentType.includes('application/json')) {
+    body = await response.json();
+  } else {
+    body = await response.text();
+  }
+  return { status: response.status, body, commit, url: response.url };
+};
+
+const liveDoctor = async () => {
+  const report = {
+    ok: false,
+    mode: 'live-read-only',
+    base: LIVE_BASE,
+    commit: null,
+    commitHeader: 'absent',
+    home: null,
+    apis: {},
+    reason: null,
+  };
+
+  try {
+    const home = await liveGet('/');
+    report.home = {
+      status: home.status,
+      title: typeof home.body === 'string' && home.body.includes('<title>Space This Week</title>'),
+    };
+    if (home.commit) {
+      report.commit = home.commit;
+      report.commitHeader = 'present';
+    }
+    await sleep(LIVE_GAP_MS);
+
+    const summary = await liveGet('/api/summary');
+    report.apis['/api/summary'] = {
+      status: summary.status,
+      ok: summary.body?.ok === true,
+      features: Object.keys(summary.body?.summary ?? {}),
+    };
+    if (summary.commit && !report.commit) {
+      report.commit = summary.commit;
+      report.commitHeader = 'present';
+    }
+
+    for (const path of API_PATHS) {
+      await sleep(LIVE_GAP_MS);
+      const answer = await liveGet(path);
+      report.apis[path] = {
+        status: answer.status,
+        ok: answer.body?.ok === true,
+        fetchedAt: answer.body?.payload?.fetchedAt ?? null,
+        reason: answer.body?.ok === true ? null : (answer.body?.reason ?? null),
+      };
+      if (answer.commit && !report.commit) {
+        report.commit = answer.commit;
+        report.commitHeader = 'present';
+      }
+    }
+
+    const apisOk = Object.values(report.apis).every((entry) => entry.ok);
+    report.ok = report.home.status === 200 && report.home.title && apisOk;
+    if (!report.ok) report.reason = 'the live site responded but a page or API was not usable';
+  } catch (error) {
+    report.reason = String(error);
+  }
+
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(report.ok ? 0 : 1);
+};
+
+const LIVE_ROUTES = {
+  home: '/',
+  asteroids: '/asteroids',
+  earth: '/earth',
+  'space-weather': '/space-weather',
+  apod: '/apod',
+  iss: '/iss',
+};
+
+const LIVE_LIST = {
+  asteroids: '#flyby-list .entry',
+  earth: '#event-list .entry',
+  'space-weather': '#eruption-list .entry',
+  apod: '#archive-list .entry',
+  iss: '#pass-list .entry',
+};
+
+const waitForLiveHeadline = async (page) => {
+  await page.locator('h1').waitFor();
+  await page.waitForFunction(() => {
+    const text = document.querySelector('h1')?.textContent?.trim() ?? '';
+    return text.length > 0 && !/^Checking\b/i.test(text);
+  });
+  return page.locator('h1').innerText();
+};
+
+const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
+  await skipTours(page);
+  const route = LIVE_ROUTES[feature];
+  await page.goto(`${LIVE_BASE}${route}`);
+  const headline = await waitForLiveHeadline(page);
+  if (feature !== 'home') {
+    await page
+      .waitForFunction(
+        () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
+        null,
+        { timeout: 20_000 },
+      )
+      .catch(() => {});
+  }
+  await assertFitsScreen(page, viewport);
+  const opened = await capture(page, evidenceDir, feature, viewport, '01-open');
+
+  let selected = null;
+  const list = LIVE_LIST[feature];
+  if (list && (await page.locator(list).count()) > 0) {
+    await sleep(LIVE_GAP_MS);
+    const row = page.locator(list).first();
+    if (
+      await row.evaluate((el) => el.tagName === 'BUTTON' || Boolean(el.querySelector('button')))
+    ) {
+      const clickable = (await row.evaluate((el) => el.tagName === 'BUTTON'))
+        ? row
+        : row.locator('button').first();
+      await clickable.click();
+      await page
+        .locator('#detail-name, #station-title')
+        .first()
+        .waitFor({ timeout: 10_000 })
+        .catch(() => {});
+      selected = await capture(page, evidenceDir, feature, viewport, '02-select');
+    }
+  } else if (feature === 'home') {
+    await sleep(LIVE_GAP_MS);
+    await page.locator('#card-asteroids').click();
+    await page.waitForURL(/\/asteroids\/?$/);
+    await waitForLiveHeadline(page);
+    selected = await capture(page, evidenceDir, feature, viewport, '02-asteroids');
+  }
+
+  return { feature, viewport, mode: 'live-read-only', route, headline, opened, selected };
+};
+
+const liveDrive = async (argv) => {
+  const { feature, viewport } = parseDriveArgs(argv);
+  const runId = `live-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  const evidenceDir = join(STATE_DIR, runId);
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(
+    LIVE_STATE_FILE,
+    `${JSON.stringify({ runId, evidenceDir, base: LIVE_BASE, startedAt: new Date().toISOString() }, null, 2)}\n`,
+  );
+
+  const shotDir = join(evidenceDir, feature, viewport);
+  mkdirSync(shotDir, { recursive: true });
+  const videoTmp = join(shotDir, 'video-tmp');
+  mkdirSync(videoTmp, { recursive: true });
+
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext(contextOptions(viewport, videoTmp, LIVE_BASE));
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  try {
+    const result = await liveDriveFeature(page, evidenceDir, feature, viewport);
+    if (errors.length) throw new Error(`console errors: ${errors.join(' | ')}`);
+    await context.close();
+    const video = collectVideo(videoTmp, join(shotDir, 'drive.webm'));
+    const reportPath = join(shotDir, 'result.json');
+    writeFileSync(
+      reportPath,
+      `${JSON.stringify({ ...result, errors, base: LIVE_BASE, viewport, video }, null, 2)}\n`,
+    );
+    console.log(JSON.stringify({ ok: true, evidenceDir, reportPath, video, result }, null, 2));
+  } catch (error) {
+    await context.close().catch(() => {});
+    collectVideo(videoTmp, join(shotDir, 'drive-failed.webm'));
+    throw error;
   } finally {
     await browser.close();
   }
@@ -582,29 +967,33 @@ const cleanup = async () => {
   }
   rmSync(STATE_FILE, { force: true });
   const evidenceStillThere = Boolean(state.evidenceDir && existsSync(state.evidenceDir));
+  const portClosed = !(await portOpen(PORT));
   console.log(
     JSON.stringify(
       {
-        ok: true,
+        ok: evidenceStillThere && portClosed,
         cleaned: true,
         pid: state.pid,
         persistRemoved: state.persistTo,
         evidenceDir: state.evidenceDir,
         evidenceStillThere,
+        portClosed,
       },
       null,
       2,
     ),
   );
-  if (!evidenceStillThere) process.exit(1);
+  if (!evidenceStillThere || !portClosed) process.exit(1);
 };
 
 const main = async () => {
-  const [command, arg] = process.argv.slice(2);
+  const [command, ...rest] = process.argv.slice(2);
   if (command === 'launch') return launch();
   if (command === 'doctor') return doctor();
-  if (command === 'drive') return drive(arg);
+  if (command === 'drive') return drive(rest);
   if (command === 'cleanup') return cleanup();
+  if (command === 'live-doctor') return liveDoctor();
+  if (command === 'live-drive') return liveDrive(rest);
   usage();
 };
 

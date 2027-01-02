@@ -19,7 +19,7 @@ Earth lets a visitor see open storms, volcanoes, icebergs, and fires on a globe 
 - Choose `Earth` in the masthead.
 - Choose the `Earth right now` card on `/`.
 
-## Driving it with the harness
+## Driving it with Playwright
 
 Preconditions:
 
@@ -35,7 +35,8 @@ Preconditions:
 - **Open the latest photo.** Choose `Latest photo`. `html` gets class `view-photo`. `#photo-img` loads from `/api/earth/photo/epic_1b_….jpg`. The caption is `Real photo · NASA EPIC · taken about 35 hours ago`.
 - **Return to the globe.** Choose an event such as `Iceberg A81`. The photo view closes and `#detail-name` is `Iceberg A81`.
 - **2D fallback.** Open `/earth?no3d`. There is no canvas. `#scene-fallback .flatmap__mark` has 42 marks. The globe timeline is hidden until the photo view.
-- **Proof.** Capture the globe, the open storm, and the photo view. The helper writes `earth/01-globe.png`, `earth/02-storm.png`, and `earth/03-photo.png`.
+- **Phone layout.** Run `node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive earth --viewport phone`. The globe, storm card, and latest photo still work. The page is no wider than `visualViewport.width`.
+- **Proof.** Capture the globe, the open storm, and the photo view. The helper writes `earth/desktop/01-globe.png`, `earth/desktop/02-storm.png`, and `earth/desktop/03-photo.png`, plus `earth/phone/` when driven at Pixel 7.
 
 ## Gotchas
 

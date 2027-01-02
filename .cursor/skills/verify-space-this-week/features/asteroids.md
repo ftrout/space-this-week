@@ -21,7 +21,7 @@ Asteroids lets a visitor see every object passing within 0.5 AU of Earth in the 
 - Choose `Asteroids` in the masthead.
 - Choose the `Asteroid flybys` card on `/`.
 
-## Driving it with the harness
+## Driving it with Playwright
 
 Preconditions:
 
@@ -35,11 +35,12 @@ Preconditions:
 - **Open one flyby.** Choose the row `2010 VQ`. The helper clicks `getByRole('button', { name: /^2010 VQ/ })`. `#detail-name` is `2010 VQ` and `#detail` contains `Will not hit Earth.` The address query `id` is `2010 VQ`.
 - **Open a shared link.** Go to `/asteroids?id=2010%20VQ`. `#detail-name` is `2010 VQ`.
 - **Ignore an unknown id.** Go to `/asteroids?id=not-this-week`. The headline still loads, `#detail` says `Pick an asteroid`, and there is no error.
-- **Close details.** Choose `Close details`. The `2010 VQ` row is focused again and `aria-pressed` is `false`. The `id` query is gone.
+- **Close details.** Choose `Close details`. The helper clicks `Close details`. `#detail-name` is gone and the `id` query is gone. Playwright: the `2010 VQ` row is focused again and `aria-pressed` is `false`.
 - **Sort by distance.** Choose the `Distance` radio. The first row contains `2026 XT4` and `Closest this week`.
 - **Scrub the week.** Focus the slider named `Time`, press `End`, then `Now`. `#clock` moves to `Fri, Dec 18, 7:00 PM` and back to `Sat, Dec 12, 4:00 AM`.
 - **2D fallback.** Open `/asteroids?no3d`. There is no canvas. `#scene-fallback svg` is visible with 73 circles.
-- **Proof.** Capture the list, then the open `2010 VQ` card, then the shared link, then the unknown-id page. The helper writes `asteroids/01-list.png`, `asteroids/02-detail.png`, `asteroids/03-shared-link.png`, and `asteroids/04-unknown-id.png`.
+- **Phone layout.** Run `node .cursor/skills/verify-space-this-week/helpers/verify-stw.mjs drive asteroids --viewport phone`. The same headline, 73 rows, and `2010 VQ` detail appear. The page is no wider than `visualViewport.width`. `.masthead__mark` is visible.
+- **Proof.** Capture the list, then the open `2010 VQ` card, then the closed list, then the shared link, then the unknown-id page. The helper writes `asteroids/desktop/01-list.png`, `02-detail.png`, `03-closed.png`, `04-shared-link.png`, and `05-unknown-id.png`, plus `drive.webm`. Repeat under `asteroids/phone/` for Pixel 7.
 
 ## Gotchas
 
@@ -50,4 +51,5 @@ Preconditions:
 - Wait for `#scene[data-ready]`, not a fixed sleep. Startup is split on purpose.
 - Hazardous-object copy must stay calm. The fixture object `481457` is the one the smoke tests open.
 - Flyby ids can contain spaces (`2010 VQ`). Encode them in the address. Keep `no3d` when both flags are present.
+- On Pixel 7 the list sits below the scene. Scroll the `2010 VQ` row into view before clicking if it is off screen. The helper uses Playwright's click, which scrolls.
 - A first visit that arrives on a known `?id=` does not auto-start the tour, so the shared flyby stays selected.
