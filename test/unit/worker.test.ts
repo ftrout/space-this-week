@@ -7,7 +7,7 @@ import {
   type SummaryData,
 } from '../../src/shared/types.ts';
 import { runScheduled } from '../../src/worker/jobs.ts';
-import { IDLE_SLOTS } from '../../src/worker/schedule.ts';
+import { IDLE_SLOTS, idleIndex } from '../../src/worker/schedule.ts';
 import { clearMemo } from '../../src/worker/kv.ts';
 import { handleApi } from '../../src/worker/routes.ts';
 import {
@@ -194,6 +194,78 @@ describe('scheduling', () => {
     expect(donki).toBeGreaterThan(0);
     expect(donki).toBeLessThanOrEqual(Math.ceil(IDLE_SLOTS.length / 7));
     expect(ran).toBe(6 + donki);
+  });
+
+  it('recovers stale eonet data on its idle-slot turn, and skips it while fresh (AC-5)', async () => {
+    const eonetIdle = IDLE_SLOTS.find((slot) => (idleIndex(slot) ?? 0) % 7 === 2)!;
+    const at = Date.parse('2026-12-12T00:00:00Z') + eonetIdle * 10 * 60_000;
+
+    const stale = fakeEnv();
+    await runScheduled(stale.env, fakeDeps(good).deps, Date.parse('2026-12-12T02:20:00Z'), CRON);
+    const stored = JSON.parse(stale.store.get(KV_KEYS.earthEvents)!) as { staleAfter: string };
+    stored.staleAfter = new Date(at).toISOString();
+    stale.store.set(KV_KEYS.earthEvents, JSON.stringify(stored));
+    clearMemo();
+    const recovering = fakeDeps(good, new Date(at).toISOString());
+    expect(await runScheduled(stale.env, recovering.deps, at, CRON)).toMatchObject({
+      job: 'eonet',
+      ok: true,
+    });
+    expect(recovering.calls).toHaveLength(1);
+    expect(JSON.parse(stale.store.get(KV_KEYS.earthEvents)!)).toMatchObject({
+      fetchedAt: new Date(at).toISOString(),
+    });
+
+    const fresh = fakeEnv();
+    await runScheduled(fresh.env, fakeDeps(good).deps, Date.parse('2026-12-12T02:20:00Z'), CRON);
+    const held = JSON.parse(fresh.store.get(KV_KEYS.earthEvents)!) as { staleAfter: string };
+    held.staleAfter = new Date(at + 60_000).toISOString();
+    fresh.store.set(KV_KEYS.earthEvents, JSON.stringify(held));
+    clearMemo();
+    const idle = fakeDeps(good, new Date(at).toISOString());
+    expect(await runScheduled(fresh.env, idle.deps, at, CRON)).toEqual({
+      job: null,
+      ok: true,
+      detail: 'idle slot',
+    });
+    expect(idle.calls).toEqual([]);
+  });
+
+  it('never runs the space station on an idle slot, even when its orbit is stale (AC-5)', async () => {
+    const { env } = fakeEnv();
+    const past = '2026-12-12T00:00:00.000Z';
+    const later = '2026-12-13T00:00:00.000Z';
+    for (const key of Object.values(KV_KEYS)) {
+      await env.STW_CACHE.put(
+        key,
+        JSON.stringify({ staleAfter: key === KV_KEYS.iss ? past : later }),
+      );
+    }
+    const { deps, calls } = fakeDeps(good, '2026-12-12T12:00:00.000Z');
+    for (const slot of IDLE_SLOTS) {
+      const at = Date.parse('2026-12-12T00:00:00Z') + slot * 10 * 60_000;
+      const result = await runScheduled(env, deps, at, CRON);
+      expect(result.job, `slot ${slot}`).not.toBe('iss');
+      clearMemo();
+    }
+    expect(calls.filter((url) => url.includes('celestrak') || url.includes('gp.php'))).toEqual([]);
+  });
+
+  it('does not retry HTTP 429 for jobs other than eonet', async () => {
+    const { env } = fakeEnv();
+    const { deps, calls } = fakeDeps({ ...good, 'cad.api': { status: 429, body: '' } });
+    const slept: number[] = [];
+    deps.sleep = async (ms) => {
+      slept.push(ms);
+    };
+    expect(await runScheduled(env, deps, ASTEROID_SLOT, CRON)).toMatchObject({
+      job: 'asteroids',
+      ok: false,
+    });
+    expect(
+      calls.filter((url) => url.includes('cad.api') && !url.includes('pha=true')),
+    ).toHaveLength(1);
+    expect(slept).toEqual([]);
   });
 
   it('runs a named job through the local test hook, and rejects unknown names', async () => {

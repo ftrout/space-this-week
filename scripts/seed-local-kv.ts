@@ -56,6 +56,7 @@ const env: Env = {
 };
 const deps: Deps = {
   now: () => new Date(clock),
+  sleep: async () => {},
   fetch: async (input) => {
     const url = String(input);
     // Every stored photo is the same small recorded thumbnail.

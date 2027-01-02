@@ -56,6 +56,35 @@ test('home carries the Earth headline and links to the globe', async ({ page }) 
   await expect(page.locator('h1')).toHaveText(EARTH_HEADLINE);
 });
 
+test('Earth card freshness at 1280 px and 390 px (AC-6)', async ({ page }) => {
+  const errors = trackErrors(page);
+  const overflowPx = (): Promise<number> =>
+    page.evaluate(() => {
+      const screen = Math.round(window.visualViewport?.width ?? window.innerWidth);
+      return Math.max(document.documentElement.scrollWidth, window.innerWidth) - screen;
+    });
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+
+    await open(page, '/', { now: '2026-12-13T12:00:00Z' });
+    const stale = page.locator('#card-earth [data-freshness]');
+    await expect(stale).toHaveAttribute('data-state', 'stale');
+    await expect(stale).toContainText('The latest refresh from NASA has not come through');
+    if (viewport.width === 390) expect(await overflowPx()).toBeLessThanOrEqual(0);
+
+    await open(page, '/');
+    const fresh = page.locator('#card-earth [data-freshness]');
+    await expect(fresh).toHaveAttribute('data-state', 'fresh');
+    await expect(fresh).toContainText('Data as of Sat, Dec 12, 3:10 AM EST');
+    await expect(fresh).not.toContainText('has not come through');
+    if (viewport.width === 390) expect(await overflowPx()).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('home carries the space weather headline and links to the page', async ({ page }) => {
   await open(page, '/');
   const card = page.locator('#card-space-weather');

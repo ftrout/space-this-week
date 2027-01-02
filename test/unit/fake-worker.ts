@@ -56,6 +56,7 @@ export function fakeDeps(replies: Record<string, Reply>, now = FIXTURE_NOW) {
   const calls: string[] = [];
   const deps: Deps = {
     now: () => new Date(now),
+    sleep: async () => {},
     fetch: async (input) => {
       const url = String(input);
       calls.push(url);

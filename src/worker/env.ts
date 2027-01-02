@@ -34,9 +34,12 @@ export interface Env {
 export interface Deps {
   fetch: typeof fetch;
   now: () => Date;
+  /** Wait, without using CPU. Tests replace this so retries finish at once. */
+  sleep: (ms: number) => Promise<void>;
 }
 
 export const realDeps: Deps = {
   fetch: (input, init) => fetch(input, init),
   now: () => new Date(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
