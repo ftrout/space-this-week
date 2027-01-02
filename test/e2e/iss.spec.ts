@@ -467,16 +467,68 @@ test('shows a flat map with the same things on it without WebGL', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('calls out stale data, and an orbit that is getting old', async ({ page }) => {
-  // The day after the last successful refresh.
-  await open(page, '/iss', { now: '2026-12-13T12:00:00Z' });
+const ISS_FETCHED = 'Data as of Sat, Dec 12, 2:40 PM EST';
+const ISS_STALE =
+  'The latest refresh from CelesTrak has not come through, so these numbers may be out of date.';
+
+async function expectIssContent(page: Page): Promise<void> {
   await expect(page.locator('h1')).toContainText('The International Space Station is');
+  await expect(page.locator('#station-stats')).toBeVisible();
+  await expect(page.locator('#sightings-title')).not.toHaveText('Working it out…');
+}
+
+async function expectPhoneFits(page: Page): Promise<void> {
+  const extra = await page.evaluate(() => {
+    const screen = window.visualViewport?.width ?? window.innerWidth;
+    return document.documentElement.scrollWidth - screen;
+  });
+  expect(extra).toBeLessThanOrEqual(0);
+}
+
+test('calls out stale data, and an orbit that is getting old', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'phone') {
+    await page.setViewportSize({ width: 375, height: 667 });
+  }
+
+  // 16 hours 20 minutes after the last successful refresh: still inside the 24-hour window.
+  await open(page, '/iss', { now: '2026-12-13T12:00:00Z' });
+  await expectIssContent(page);
   const freshness = page.locator('#freshness');
-  await expect(freshness).toHaveAttribute('data-state', 'stale');
-  await expect(freshness).toContainText('The latest refresh from CelesTrak has not come through');
-  await expect(freshness).toContainText('Data as of Sat, Dec 12, 2:40 PM EST');
-  await expect(freshness).toBeInViewport();
+  await expect(freshness).toBeVisible();
+  await expect(freshness).toHaveAttribute('data-state', 'fresh');
+  await expect(freshness).toHaveText(ISS_FETCHED + '.');
+  await expect(freshness).not.toHaveClass(/freshness--stale/);
   await expect(page.locator('#orbit-age')).toHaveAttribute('data-state', 'recent');
+
+  // Through 24 hours the refresh warning stays off.
+  for (const now of ['2026-12-13T07:40:00Z', '2026-12-13T19:40:00Z']) {
+    await open(page, '/iss', { now });
+    await expectIssContent(page);
+    await expect(freshness).toBeVisible();
+    await expect(freshness).toHaveAttribute('data-state', 'fresh');
+    await expect(freshness).toHaveText(ISS_FETCHED + '.');
+    await expect(freshness).not.toHaveClass(/freshness--stale/);
+  }
+
+  // After 24 hours the warning appears and the cached orbit is still shown.
+  for (const now of ['2026-12-13T19:40:01Z', '2026-12-13T20:40:00Z']) {
+    await open(page, '/iss', { now });
+    await expectIssContent(page);
+    await expect(freshness).toHaveAttribute('data-state', 'stale');
+    await expect(freshness).toContainText(ISS_STALE);
+    await expect(freshness).toContainText(ISS_FETCHED);
+    await expect(freshness).toBeInViewport();
+    if (testInfo.project.name === 'phone') await expectPhoneFits(page);
+  }
+
+  // The orbit itself is still trusted at 72 hours, and called old at 73.
+  await open(page, '/iss', { now: '2026-12-15T10:05:20.064Z' });
+  await expect(page.locator('#orbit-age')).toHaveAttribute('data-state', 'recent');
+  await open(page, '/iss', { now: '2026-12-15T11:05:20.064Z' });
+  await expect(page.locator('#orbit-age')).toHaveAttribute('data-state', 'old');
+  await expect(page.locator('#orbit-age')).toContainText(
+    'so positions and times here may be off by more than usual.',
+  );
 
   // Four days on, the orbit itself is too old to trust to the minute.
   await open(page, '/iss', { now: '2026-12-16T12:00:00Z' });
@@ -498,6 +550,9 @@ test('falls back to the copy saved on this device when the API is unreachable', 
   await page.reload();
   await expect(page.locator('h1')).toHaveText(ISS_HEADLINE);
   await expect(page.locator('#freshness')).toHaveAttribute('data-state', 'device');
+  await expect(page.locator('#freshness')).toContainText(
+    'We could not reach our server just now, so this is the copy saved on your device.',
+  );
   await expect(page.locator('#freshness')).toContainText('Data as of');
   await expect(page.locator('#sightings-title')).toHaveText('Tomorrow at 6:01 AM');
 });

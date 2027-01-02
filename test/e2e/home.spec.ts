@@ -11,6 +11,10 @@ import {
   trackOutsideRequests,
 } from './helpers.ts';
 
+const ISS_HOME_HEADLINE =
+  'The International Space Station is circling the Earth once every 93 minutes. That is 15.5 laps a day.';
+const ISS_FETCHED = 'Data as of Sat, Dec 12, 2:40 PM EST';
+
 test('home shows this week’s headline over a live scene, with no console errors', async ({
   page,
 }) => {
@@ -41,6 +45,22 @@ test('home says so when it shows the copy saved on the device', async ({ page })
   await expect(page.locator('#card-asteroids [data-headline]')).toHaveText(HEADLINE);
   await expect(freshness).toHaveAttribute('data-state', 'device');
   await expect(freshness).toContainText('the copy saved on your device');
+});
+
+test('home keeps the space station copy saved on the device when the API is unreachable', async ({
+  page,
+}) => {
+  await open(page, '/', { now: SPACE_NOW });
+  const freshness = page.locator('#card-iss [data-freshness]');
+  await expect(freshness).toHaveAttribute('data-state', 'fresh');
+
+  await page.route('**/api/summary', (route) => route.abort());
+  await page.reload();
+  await expect(page.locator('#card-iss [data-headline]')).toHaveText(ISS_HOME_HEADLINE);
+  await expect(freshness).toHaveAttribute('data-state', 'device');
+  await expect(freshness).toContainText(
+    'We could not reach our server just now, so this is the copy saved on your device.',
+  );
 });
 
 test('home carries the Earth headline and links to the globe', async ({ page }) => {
@@ -99,9 +119,7 @@ test('home carries the space station headline and links to the globe', async ({ 
   await open(page, '/', { now: SPACE_NOW });
   const card = page.locator('#card-iss');
   await expect(card.locator('.eyebrow')).toHaveText('Space station');
-  await expect(card.locator('[data-headline]')).toHaveText(
-    'The International Space Station is circling the Earth once every 93 minutes. That is 15.5 laps a day.',
-  );
+  await expect(card.locator('[data-headline]')).toHaveText(ISS_HOME_HEADLINE);
   await expect(card.locator('[data-freshness]')).toContainText(
     'Data as of Sat, Dec 12, 2:40 PM EST',
   );
@@ -114,6 +132,52 @@ test('home carries the space station headline and links to the globe', async ({ 
   await card.click();
   await expect(page).toHaveURL(/\/iss$/);
   await expect(page.locator('h1')).toContainText('The International Space Station is 257 mi above');
+});
+
+test('home keeps the space station fresh for 24 hours, then calls it stale', async ({
+  page,
+}, testInfo) => {
+  if (testInfo.project.name === 'phone') {
+    await page.setViewportSize({ width: 375, height: 667 });
+  }
+  const card = page.locator('#card-iss');
+  const freshness = card.locator('[data-freshness]');
+
+  for (const now of ['2026-12-13T07:40:00Z', '2026-12-13T12:00:00Z', '2026-12-13T19:40:00Z']) {
+    await open(page, '/', { now });
+    await expect(card.locator('[data-headline]')).toHaveText(ISS_HOME_HEADLINE);
+    await expect(freshness).toBeVisible();
+    await expect(freshness).toHaveAttribute('data-state', 'fresh');
+    await expect(freshness).toHaveText(ISS_FETCHED + '.');
+    await expect(freshness).not.toHaveClass(/freshness--stale/);
+  }
+
+  // Asteroids use their own 6.5-hour window, so that card is already stale here.
+  await open(page, '/', { now: '2026-12-13T12:00:00Z' });
+  await expect(page.locator('#card-asteroids [data-freshness]')).toHaveAttribute(
+    'data-state',
+    'stale',
+  );
+  await expect(page.locator('#card-asteroids [data-freshness]')).toContainText(
+    'may be out of date',
+  );
+
+  for (const now of ['2026-12-13T19:40:01Z', '2026-12-13T20:40:00Z']) {
+    await open(page, '/', { now });
+    await expect(card.locator('[data-headline]')).toHaveText(ISS_HOME_HEADLINE);
+    await expect(freshness).toHaveAttribute('data-state', 'stale');
+    await expect(freshness).toContainText(
+      'The latest refresh from CelesTrak has not come through, so these numbers may be out of date.',
+    );
+    await expect(freshness).toContainText(ISS_FETCHED);
+    if (testInfo.project.name === 'phone') {
+      const extra = await page.evaluate(() => {
+        const screen = window.visualViewport?.width ?? window.innerWidth;
+        return document.documentElement.scrollWidth - screen;
+      });
+      expect(extra).toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 test('home explains itself when no data has arrived yet', async ({ page }) => {

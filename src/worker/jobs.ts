@@ -9,7 +9,7 @@ import {
   WINDOW_DAYS,
 } from '../shared/constants.ts';
 import { apodHeadline } from '../shared/apod.ts';
-import { ISS_CATALOG_NUMBER, issSummaryHeadline } from '../shared/iss.ts';
+import { ISS_CATALOG_NUMBER, issStaleAfter, issSummaryHeadline } from '../shared/iss.ts';
 import { earthHeadline } from '../shared/earth.ts';
 import { asteroidHeadline } from '../shared/headline.ts';
 import { spaceWeatherHeadline } from '../shared/space-weather.ts';
@@ -367,7 +367,7 @@ export async function refreshIss(env: Env, deps: Deps): Promise<string> {
   const envelope = IssEnvelopeSchema.parse({
     schemaVersion: 1,
     fetchedAt: now.toISOString(),
-    staleAfter: staleAfter('iss', now),
+    staleAfter: issStaleAfter(now),
     source: [CELESTRAK_SOURCE],
     data,
   });
