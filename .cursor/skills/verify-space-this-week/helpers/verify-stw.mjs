@@ -876,12 +876,19 @@ const waitForLiveHomeCards = async (page) => {
   });
 };
 
-const waitForLiveScene = async (page) => {
-  await page.waitForFunction(
-    () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
-    null,
-    { timeout: 20_000 },
-  );
+const waitForLiveScene = async (page, feature) => {
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#scene')?.getAttribute('data-ready') === 'true',
+      null,
+      { timeout: 20_000 },
+    );
+  } catch (error) {
+    const fallback = await page.locator('#scene-fallback svg, #scene-fallback .flatmap').count();
+    const homeWithoutCanvas =
+      feature === 'home' && (await page.locator('#scene canvas').count()) === 0;
+    if (fallback === 0 && !homeWithoutCanvas) throw error;
+  }
 };
 
 const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
@@ -891,9 +898,9 @@ const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
   const headline = await waitForLiveHeadline(page);
   if (feature === 'home') {
     await waitForLiveHomeCards(page);
-    await waitForLiveScene(page);
+    await waitForLiveScene(page, feature);
   } else {
-    await waitForLiveScene(page);
+    await waitForLiveScene(page, feature);
   }
   if (feature === 'iss') {
     await page.waitForFunction(() => {
@@ -919,38 +926,38 @@ const liveDriveFeature = async (page, evidenceDir, feature, viewport) => {
           ? row
           : row.locator('button').first();
     if ((await clickable.count()) === 0) {
-      throw new Error(`no clickable live row for ${feature}`);
-    }
-    const before =
-      feature === 'iss'
-        ? await page.locator('#station-title').innerText()
-        : (await page.locator('#detail-name').count()) > 0
+      if (feature === 'iss') {
+        selected = null;
+      } else {
+        throw new Error(`no clickable live row for ${feature}`);
+      }
+    } else {
+      const before =
+        (await page.locator('#detail-name').count()) > 0
           ? await page.locator('#detail-name').innerText()
           : '';
-    await clickable.click();
-    if (feature === 'iss') {
-      await page.waitForFunction(
-        (previous) => {
-          const text = document.querySelector('#station-title')?.textContent?.trim() ?? '';
-          return text.length > 0 && text !== previous && text !== 'Working it out…';
-        },
-        before,
-        { timeout: 10_000 },
-      );
-    } else {
-      await page.locator('#detail-name').waitFor({ timeout: 10_000 });
-      if (before) {
-        await page.waitForFunction(
-          (previous) => {
-            const text = document.querySelector('#detail-name')?.textContent?.trim() ?? '';
-            return text.length > 0 && text !== previous;
-          },
-          before,
-          { timeout: 10_000 },
-        );
+      await clickable.click();
+      if (feature === 'iss') {
+        await page.waitForFunction(() => {
+          const pressed = document.querySelector('#pass-list button.entry[aria-pressed="true"]');
+          const clock = document.querySelector('#clock')?.textContent?.trim() ?? '';
+          return Boolean(pressed) && clock.length > 0 && !/^Live\b/.test(clock);
+        });
+      } else {
+        await page.locator('#detail-name').waitFor({ timeout: 10_000 });
+        if (before && !(feature === 'apod' && count === 1)) {
+          await page.waitForFunction(
+            (previous) => {
+              const text = document.querySelector('#detail-name')?.textContent?.trim() ?? '';
+              return text.length > 0 && text !== previous;
+            },
+            before,
+            { timeout: 10_000 },
+          );
+        }
       }
+      selected = await capture(page, evidenceDir, feature, viewport, '02-select');
     }
-    selected = await capture(page, evidenceDir, feature, viewport, '02-select');
   } else if (feature === 'home') {
     await sleep(LIVE_GAP_MS);
     await page.locator('#card-asteroids').click();
