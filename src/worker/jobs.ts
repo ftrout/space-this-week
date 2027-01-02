@@ -52,7 +52,7 @@ import { EPIC_SOURCE, looksLikeJpeg, normalizeEpicList } from './sources/epic.ts
 import { UpstreamShapeError } from './sources/errors.ts';
 import { normalizeSentry, SENTRY_SOURCE } from './sources/sentry.ts';
 import { normalizeKp, SWPC_SOURCE } from './sources/swpc.ts';
-import { fetchBytes, fetchJson, fetchText } from './upstream.ts';
+import { fetchBytes, fetchJson, fetchText, type RetryOnce } from './upstream.ts';
 import { ascending } from '../shared/order.ts';
 
 /** Data is called stale after two missed refreshes, plus some slack. */
@@ -123,11 +123,17 @@ export async function refreshSentry(env: Env, deps: Deps): Promise<string> {
   return `${data.designations.length} objects on the watch list`;
 }
 
+/** EONET waits this long on each try. Shared Cloudflare IPs often see HTTP 429. */
+export const EONET_TIMEOUT_MS = 20_000;
+const EONET_RETRY: RetryOnce = { retryOnce: true };
+
 export async function refreshEonet(env: Env, deps: Deps): Promise<string> {
   const now = deps.now();
   const raw = await fetchJson(
     deps,
     `${env.EONET_BASE}/api/v3/events?status=open&days=${EVENT_WINDOW_DAYS}&limit=200`,
+    EONET_TIMEOUT_MS,
+    EONET_RETRY,
   );
   const data = normalizeEonet(raw, {
     windowStart: new Date(now.getTime() - EVENT_WINDOW_DAYS * MS_PER_DAY).toISOString(),
@@ -404,12 +410,14 @@ const KEY_OF: Record<JobName, string> = {
   iss: KV_KEYS.iss,
 };
 /**
- * Jobs that may run early, on an idle slot, while their key is missing. The
- * idle slots take them in turn, so an empty cache fills one job per idle slot
- * in this order, and a job that keeps failing is tried on every seventh idle
- * slot only (9 times a day at most), without holding up the others. The space
- * station's orbit is left out on purpose: CelesTrak blocks clients that repeat
- * refused requests. It arrives with its own slot, within three hours.
+ * Jobs that may run early, on an idle slot, while their key is missing or
+ * their stored data is past `staleAfter`. The idle slots take them in turn,
+ * so an empty cache fills one job per idle slot in this order, a missed
+ * refresh is tried again before the job's next own slot, and a job that keeps
+ * failing is tried on every seventh idle slot only (9 times a day at most),
+ * without holding up the others. The space station's orbit is left out on
+ * purpose: CelesTrak blocks clients that repeat refused requests. It arrives
+ * with its own slot, within three hours, even when the stored orbit is stale.
  */
 const BOOTSTRAP_ORDER: JobName[] = ['sentry', 'asteroids', 'eonet', 'epic', 'kp', 'cme', 'apod'];
 
@@ -444,9 +452,10 @@ export async function runJob(job: JobName, env: Env, deps: Deps): Promise<RunRes
  *     ever send the expression from wrangler.jsonc, so this is reachable only
  *     through the local test endpoint (see README).
  *   - on an idle slot, the job whose turn it is (see BOOTSTRAP_ORDER) runs if
- *     its key is missing from KV, so a fresh deploy fills itself in within
- *     about an hour and a half, and a job that keeps failing cannot eat the
- *     day's call budget.
+ *     its key is missing from KV or its stored `staleAfter` is at or before
+ *     this slot, so a fresh deploy fills itself in within about an hour and a
+ *     half, a missed refresh can recover before the job's next own slot, and
+ *     a job that keeps failing cannot eat the day's call budget.
  */
 export async function runScheduled(
   env: Env,
@@ -464,6 +473,13 @@ export async function runScheduled(
   if (due) return runJob(due, env, deps);
 
   const turn = BOOTSTRAP_ORDER[(idleIndex(slot) ?? 0) % BOOTSTRAP_ORDER.length]!;
-  if ((await readJson(env, KEY_OF[turn], scheduledTime)) === null) return runJob(turn, env, deps);
+  if (await idleSlotShouldRun(env, turn, scheduledTime)) return runJob(turn, env, deps);
   return { job: null, ok: true, detail: 'idle slot' };
+}
+
+/** True when this idle-slot job has never stored data, or that data is stale. */
+async function idleSlotShouldRun(env: Env, job: JobName, scheduledTime: number): Promise<boolean> {
+  const stored = await readJson<{ staleAfter?: unknown }>(env, KEY_OF[job], scheduledTime);
+  if (stored === null) return true;
+  return typeof stored.staleAfter === 'string' && Date.parse(stored.staleAfter) <= scheduledTime;
 }
