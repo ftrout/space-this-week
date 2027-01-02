@@ -26,6 +26,41 @@ npm run test:e2e     # browser smoke tests (first time: npx playwright install c
 CI runs the same two commands, plus a gitleaks secret scan of the full git history, on every pull
 request.
 
+## Specs (OpenSpec)
+
+New features, new screens, and changes that touch 3 or more files start as an
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) change, opened as a draft pull request.
+Specs in `openspec/specs/` describe the real, shipped app. Archive a change only after it has
+been released.
+
+This repository was initialized with OpenSpec 2.5.0 (`openspec init --scope project`). Project
+context lives in [`openspec/config.yaml`](openspec/config.yaml). `openspec/specs/` starts empty
+on purpose: OpenSpec is brownfield-first, and specs grow from archived changes.
+
+Install the CLI (see [OpenSpec installation](https://openspec.dev/docs/installation)):
+
+```sh
+# Standalone binary (macOS / Linux)
+curl -fsSL https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary/install.sh | sh
+
+# Or npm (Node.js 22.20.0 or newer)
+npm install -g @fission-ai/openspec@2.5.0
+```
+
+Then, from the repository root:
+
+```sh
+openspec list
+openspec validate --all
+```
+
+To create the first change, ask your coding assistant to propose a change (skill
+`/openspec-propose`). That writes `openspec/changes/<name>/` with `proposal.md`, delta specs,
+`design.md` when the change needs one, and `tasks.md`. Review those files before any product
+code is written. `openspec new change <kebab-case-name>` only creates the empty change folder;
+`openspec validate` then expects delta specs (or `skip_specs: true` for a tooling-only change).
+After the change ships, archive it so the main specs stay true.
+
 ## Ground rules
 
 These come from who the site is for: curious non-experts, students and teachers, mostly on phones.

@@ -1,0 +1,93 @@
+schema: spec-driven
+
+context: |
+  Language: English
+  All artifacts must be written in English.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Visible product copy is US English ("center", "meters", "a soccer field").
+
+  Space This Week is a public site that shows what is happening in space this
+  week from NASA, JPL, NOAA and CelesTrak public data. Audience: curious
+  non-experts, students and teachers, mostly on phones. Open source, MIT.
+  Live site: https://spacethisweek.live
+
+  Shipped pages: / (home headlines), /asteroids, /earth, /space-weather,
+  /apod, /iss. There is no UI framework and no client-side router. One HTML
+  entry per route lives under src/web/ and is listed in vite.config.ts.
+
+  Stack: TypeScript ~6.0 (strict), Vite frontend, one Cloudflare Worker with
+  static assets, Workers KV, zod, three.js (dynamic import), satellite.js via
+  src/shared/sgp4.ts, Vitest, Playwright. Node.js 24 or newer. Package manager:
+  npm.
+
+  Architecture: the browser never calls an upstream API and never sees a key.
+  Cron -> one job -> fetch -> zod-validate upstream -> normalize ->
+  zod-validate result -> KV. /api/* only reads KV. A failed refresh logs and
+  leaves KV untouched. One cron trigger (*/10 * * * *) and one job per
+  invocation. Stay inside Cloudflare's free plan.
+
+  Design: there is no DESIGN.md in this repository. Design tokens live in
+  src/web/styles/tokens.css. The look is "Cosmos". Only two colours carry
+  meaning: selection cyan and hazard coral. Durable design and architecture
+  rules are in CLAUDE.md, CONTRIBUTING.md, and README.md. The prototype
+  reference/asteroids.html named in the original brief was not in the repo
+  when feature 1 was built.
+
+  Conventions agents must keep: imports carry explicit .ts extensions; the
+  frontend imports src/shared/types.ts with import type only; comparison maths
+  live only in src/shared/compare.ts; units formatting lives in
+  src/shared/units.ts; design tokens only; tone is calm and accurate, never
+  alarmist; accessibility is a gate (keyboard, visible focus, reduced motion,
+  a text description for each 3D view, a 2D view with ?no3d). Before writing
+  client code for a data source, record a fixture under test/fixtures/ and
+  the fields used in test/fixtures/FIELDS.md. If a source is down or its
+  shape differs from the docs, stop and tell the owner. Do not guess.
+
+  OpenSpec workflow for this repo: new features, new screens, or changes
+  across 3 or more files are written as OpenSpec changes and opened as draft
+  pull requests. Specs in openspec/specs/ always describe the real, shipped
+  app. Archive a change only after it has been released, so the main specs
+  stay true. Do not back-fill specs for unchanged code; specs grow from
+  archived changes. openspec/specs/ starts empty on purpose.
+
+  When unsure about a product or design choice, ask. Never handle the owner's
+  API key. Pushing to GitHub and deploying to Cloudflare need the owner's
+  go-ahead each time.
+
+rules:
+  proposal:
+    - Use this workflow for a new feature, a new screen, or a change that
+      touches 3 or more files. Open that work as a draft pull request.
+    - State what is out of scope.
+    - Describe user-facing behavior. Put implementation detail in design.md
+      or tasks.md unless the mechanism is itself part of the product contract.
+  specs:
+    - Requirements describe observable behavior of the shipped site.
+    - Write scenarios a visitor, teacher, or contributor can check.
+    - Keep the tone calm and accurate. Label superlatives. Never alarmist.
+    - Visible copy in scenarios is US English.
+  design:
+    - Follow CLAUDE.md architecture and code conventions.
+    - Use design tokens from src/web/styles/tokens.css. Do not invent colours
+      or sizes.
+    - There is no DESIGN.md; do not assume one exists.
+  tasks:
+    - Include npm run check and, when a page or route changes, npm run test:e2e.
+    - If the change adds or changes a data source, record a fixture and update
+      test/fixtures/FIELDS.md before client code.
+    - Keep commits small, with a clear first line.
+
+operations:
+  apply:
+    guidance:
+      - Do not start apply until the change artifacts have been reviewed.
+      - Run npm run check before calling the work done. Run npm run test:e2e
+        when a page or route changed.
+      - Do not change product behavior that the change artifacts do not name.
+  archive:
+    guidance:
+      - Archive only after the change has shipped, so openspec/specs/ describes
+        the real app.
+      - After archive, confirm the main specs match what visitors can use.
+
+skillsScope: project

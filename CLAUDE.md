@@ -30,6 +30,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   `test/fixtures/`, and write the fields you depend on into `test/fixtures/FIELDS.md`. If a source
   is down or its shape differs from the docs, stop and tell the owner. Do not guess.
 - When unsure about a product or design choice, ask.
+- New features, new screens, or changes across 3 or more files are written as OpenSpec
+  changes (`openspec/`) and opened as draft PRs. Specs always describe the real, shipped
+  app; archive a change only after release. Project context is in `openspec/config.yaml`.
 - Small commits with clear messages.
 - Never handle the owner's API key. They put it in `.dev.vars` and run `wrangler secret put`.
 - Pushing to GitHub and deploying to Cloudflare need the owner's go-ahead each time.

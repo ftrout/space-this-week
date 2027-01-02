@@ -356,7 +356,9 @@ This project is not affiliated with or endorsed by NASA, JPL, NOAA or CelesTrak.
 ## Contributing
 
 New contributors are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[good first issues](docs/good-first-issues.md).
+[good first issues](docs/good-first-issues.md). New features, new screens, and changes
+across 3 or more files start as an OpenSpec change; see "Specs (OpenSpec)" in
+CONTRIBUTING.md.
 
 ## License
 
