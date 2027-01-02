@@ -119,7 +119,6 @@ flowchart LR
     SLOTS["schedule.ts picks this slot's one job"]
     JOB["Fetch, validate with zod, normalize, validate again"]
     KV[("Workers KV: last good data")]
-    FETCH["Every response gets X-Commit"]
     API["/api/* reads KV only"]
     ASSETS["Static assets: HTML, CSS, JS"]
   end
@@ -137,9 +136,8 @@ flowchart LR
   CELES --> JOB
   JOB -- "only if valid" --> KV
   KV --> API
-  BROWSER -- "pages and API" --> FETCH
-  FETCH -- "/api/*" --> API
-  FETCH -- "pages" --> ASSETS
+  BROWSER -- "pages" --> ASSETS
+  BROWSER -- "GET /api/asteroids, /api/earth/..., /api/space-weather/..., /api/apod, /api/iss" --> API
   BROWSER -. "pictures, on /apod only" .-> IMG
 ```
 
@@ -273,9 +271,10 @@ serve the same Worker, and a visit to `www` stays on `www`. `workers_dev` stays 
 <https://space-this-week.arcade-web.workers.dev> keeps working too. Every page names its address on
 <https://spacethisweek.live> as its canonical address, and `robots.txt` points to `sitemap.xml`, so
 search engines index the bare domain and treat the other two as copies. Sending `www` visitors to
-the bare domain needs a redirect rule in the Cloudflare dashboard. Every response carries an
-`X-Commit` header with the git commit of the deployed build (`dev` when run locally). To publish
-again without a new commit, run the CI workflow by hand from the Actions tab (choose `main`).
+the bare domain needs a redirect rule in the Cloudflare dashboard: the pages are static assets and
+never run the Worker. Every response still carries an `X-Commit` header with the git commit of the
+deployed build (`dev` when run locally). To publish again without a new commit, run the CI workflow
+by hand from the Actions tab (choose `main`).
 
 The job reads three repository secrets (Settings → Secrets and variables → Actions):
 
@@ -298,7 +297,7 @@ Publishing from your own machine still works. Export `CLOUDFLARE_API_TOKEN` and
 
 ```sh
 npm run check
-npm run build && npx wrangler deploy --var "COMMIT_SHA:$(git rev-parse HEAD)"
+SHA=$(git rev-parse HEAD) && COMMIT_SHA=$SHA npm run build && npx wrangler deploy --var "COMMIT_SHA:$SHA"
 ```
 
 ## Project layout

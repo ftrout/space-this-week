@@ -1,6 +1,6 @@
-// Request path for every URL: /api/* is answered here, everything else comes
-// from the static assets. X-Commit is added in one place so pages, assets and
-// API responses all carry the deployed commit.
+// Worker responses: /api/* from KV, anything else that reached this code from
+// the static assets. X-Commit is added here. Static files that never invoke
+// the Worker get the same header from dist/_headers.
 import { type Env } from './env.ts';
 import { handleApi } from './routes.ts';
 

@@ -10,15 +10,15 @@
     { "pattern": "www.spacethisweek.live", "custom_domain": true },
   ],
 
-  // The built frontend. The Worker runs first on every request so it can add
-  // the X-Commit header, then serves /api/* itself and passes every other
-  // path to the static assets binding.
+  // The built frontend. Requests for static files are free and never run the
+  // Worker; only /api/* does. Pages and assets get X-Commit from dist/_headers
+  // (written at build time). The Worker adds the same header on /api/*.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": true,
+    "run_worker_first": ["/api/*"],
   },
 
   // Normalized upstream data. Local dev uses a simulated namespace, so this id

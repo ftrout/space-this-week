@@ -151,6 +151,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build
+        env:
+          COMMIT_SHA: ${{ github.sha }}
         run: npm run build
       - name: Deploy and smoke check
         env:

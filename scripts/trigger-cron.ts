@@ -6,8 +6,8 @@
 //   npm run cron -- sentry --port 8787
 //
 // Uses Wrangler's local endpoint /cdn-cgi/handler/scheduled. A plain
-// /__scheduled does not work here because the Worker passes every path
-// outside /api/* to static assets.
+// /__scheduled does not work here because static assets answer every path
+// outside /api/*.
 export {}; // top-level await needs this file to be a module
 
 const args = process.argv.slice(2);

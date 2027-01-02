@@ -36,9 +36,9 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
 
 ## Architecture rules
 
-- One Cloudflare Worker with static assets. `run_worker_first` is true so every response can carry
-  `X-Commit` (the deployed git SHA, or `dev` locally). The Worker serves `/api/*` and passes every
-  other path to the static assets binding.
+- One Cloudflare Worker with static assets. `run_worker_first` is `/api/*` only; pages are static
+  and never invoke the Worker. Every response still carries `X-Commit` (the deployed git SHA, or
+  `dev` locally): the Worker adds it on `/api/*`, and `dist/_headers` adds it on pages and assets.
 - The browser never calls an upstream API and never sees a key. The one thing it loads from NASA
   is the pictures and videos on `/apod` (owner's choice; see the picture page notes).
 - Cron -> one job -> fetch -> zod-validate upstream -> normalize -> zod-validate result -> KV.
@@ -266,8 +266,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done. Both ru
   (`scripts/seed-local-kv.ts`), `wrangler dev` on :8788. Tests pin the clock to the fixture week
   with `page.clock.setFixedTime` (see `test/e2e/helpers.ts`).
 - Trigger the scheduled handler locally through `/cdn-cgi/handler/scheduled?cron=job:<name>`
-  (what `npm run cron` does). `/__scheduled` does not work here: the Worker passes that path to
-  static assets.
+  (what `npm run cron` does). `/__scheduled` does not work here: static assets answer it.
 - On Windows, stopping `wrangler dev` from a tool can leave `workerd.exe` (and wrangler's node
   processes, which restart it) running and holding the port. Check the port before starting another.
 - To prove the stale-data fallback without touching `.dev.vars`: `wrangler dev --port 8788
