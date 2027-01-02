@@ -37,6 +37,11 @@ This repository was initialized with OpenSpec 2.5.0 (`openspec init --scope proj
 context lives in [`openspec/config.yaml`](openspec/config.yaml). `openspec/specs/` starts empty
 on purpose: OpenSpec is brownfield-first, and specs grow from archived changes.
 
+The shared skills live in `.agents/skills/`. Claude Code and Grok Build read copies in
+`.claude/skills/` and `.grok/skills/`, so a Windows checkout still loads them without Git
+symlink support. After `openspec update`, keep those folders as copies if the update writes
+links.
+
 Install the CLI (see [OpenSpec installation](https://openspec.dev/docs/installation)):
 
 ```sh
