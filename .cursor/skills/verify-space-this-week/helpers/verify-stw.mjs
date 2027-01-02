@@ -884,10 +884,13 @@ const waitForLiveScene = async (page, feature) => {
       { timeout: 20_000 },
     );
   } catch (error) {
-    const fallback = await page.locator('#scene-fallback').evaluate((el) => el.childElementCount);
     const homeWithoutCanvas =
       feature === 'home' && (await page.locator('#scene canvas').count()) === 0;
-    if (fallback === 0 && !homeWithoutCanvas) throw error;
+    if (homeWithoutCanvas) return;
+    const fallback = page.locator('#scene-fallback');
+    const fallbackKids =
+      (await fallback.count()) > 0 ? await fallback.evaluate((el) => el.childElementCount) : 0;
+    if (fallbackKids === 0) throw error;
   }
 };
 
