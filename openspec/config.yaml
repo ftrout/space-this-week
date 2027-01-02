@@ -26,12 +26,16 @@ context: |
   leaves KV untouched. One cron trigger (*/10 * * * *) and one job per
   invocation. Stay inside Cloudflare's free plan.
 
-  Design: there is no DESIGN.md in this repository. Design tokens live in
-  src/web/styles/tokens.css. The look is "Cosmos". Only two colours carry
-  meaning: selection cyan and hazard coral. Durable design and architecture
-  rules are in CLAUDE.md, CONTRIBUTING.md, and README.md. The prototype
-  reference/asteroids.html named in the original brief was not in the repo
-  when feature 1 was built.
+  Design: DESIGN.md at the repository root is the approved design baseline.
+  Design tokens live in src/web/styles/tokens.css. The look is "Cosmos". Only
+  two colours carry meaning: selection cyan and hazard coral. Durable design
+  and architecture rules are in DESIGN.md, CLAUDE.md, CONTRIBUTING.md, and
+  README.md. The prototype reference/asteroids.html named in the original
+  brief was not in the repo when feature 1 was built.
+  Baseline acceptance checks for the live site are in
+  openspec/baseline-acceptance-checks.md and as OpenSpec specs under
+  openspec/specs/ (home, asteroids, earth-events, location,
+  picture-of-the-day).
 
   Conventions agents must keep: imports carry explicit .ts extensions; the
   frontend imports src/shared/types.ts with import type only; comparison maths
@@ -48,7 +52,8 @@ context: |
   pull requests. Specs in openspec/specs/ always describe the real, shipped
   app. Archive a change only after it has been released, so the main specs
   stay true. Do not back-fill specs for unchanged code; specs grow from
-  archived changes. openspec/specs/ starts empty on purpose.
+  archived changes. The current baseline specs describe the live site's
+  approved acceptance checks.
 
   When unsure about a product or design choice, ask. Never handle the owner's
   API key. Pushing to GitHub and deploying to Cloudflare need the owner's
@@ -70,7 +75,7 @@ rules:
     - Follow CLAUDE.md architecture and code conventions.
     - Use design tokens from src/web/styles/tokens.css. Do not invent colours
       or sizes.
-    - There is no DESIGN.md; do not assume one exists.
+    - Follow DESIGN.md at the repository root.
   tasks:
     - Include npm run check and, when a page or route changes, npm run test:e2e.
     - If the change adds or changes a data source, record a fixture and update

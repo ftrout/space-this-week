@@ -10,3 +10,6 @@ package-lock.json
 .agents
 .claude
 .grok
+# Approved baselines: keep the owner's wording unchanged.
+DESIGN.md
+openspec/baseline-acceptance-checks.md
