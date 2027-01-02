@@ -1,13 +1,13 @@
-// One Worker: static assets are served by Cloudflare before this code runs,
-// so `fetch` only ever sees /api/* (see `run_worker_first` in wrangler.jsonc),
-// and `scheduled` refreshes the cache.
+// One Worker: it runs first on every request (see `run_worker_first` in
+// wrangler.jsonc), adds X-Commit, then serves /api/* itself and passes every
+// other path to the static assets. `scheduled` refreshes the cache.
 import { realDeps, type Env } from './env.ts';
+import { handleFetch } from './fetch.ts';
 import { runScheduled } from './jobs.ts';
-import { handleApi } from './routes.ts';
 
 export default {
   fetch(request, env): Promise<Response> {
-    return handleApi(request, env);
+    return handleFetch(request, env);
   },
 
   scheduled(controller, env, ctx): void {

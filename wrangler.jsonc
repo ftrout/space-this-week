@@ -10,13 +10,15 @@
     { "pattern": "www.spacethisweek.live", "custom_domain": true },
   ],
 
-  // The built frontend. Requests for static files are free and never run the
-  // Worker; only /api/* does.
+  // The built frontend. The Worker runs first on every request so it can add
+  // the X-Commit header, then serves /api/* itself and passes every other
+  // path to the static assets binding.
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": true,
   },
 
   // Normalized upstream data. Local dev uses a simulated namespace, so this id
@@ -37,6 +39,8 @@
     "NASA_API_BASE": "https://api.nasa.gov",
     "NASA_SCIENCE_BASE": "https://science.nasa.gov",
     "CELESTRAK_BASE": "https://celestrak.org",
+    // Overridden at deploy with --var COMMIT_SHA:<git sha>. Local runs use "dev".
+    "COMMIT_SHA": "dev",
   },
 
   "observability": { "enabled": true },

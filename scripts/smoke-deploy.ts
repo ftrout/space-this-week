@@ -7,8 +7,9 @@
 //
 // A 200 is healthy. When --redirect-to is set, a 301/302/303/307/308 is also
 // healthy if Location is that origin plus the same path, and that URL returns
-// 200. Any other status, a redirect somewhere else, or a destination that is
-// not 200, is retried until the budget ends.
+// 200. When --commit is set, every 200 must also carry X-Commit equal to that
+// value. Any other status, a missing or wrong X-Commit, a redirect somewhere
+// else, or a destination that is not 200, is retried until the budget ends.
 import { resolve } from 'node:path';
 
 export {};
@@ -21,6 +22,8 @@ export type SmokeOptions = {
   budgetSeconds: number;
   paths: string[];
   redirectTo?: string;
+  /** When set, a healthy 200 must carry this value in X-Commit. */
+  commit?: string;
   retryMs?: number;
   fetchImpl?: typeof fetch;
   now?: () => number;
@@ -45,7 +48,7 @@ function joinUrl(base: string, path: string): string {
 async function getManual(
   url: string,
   fetchImpl: typeof fetch,
-): Promise<{ status: number; location: string | null } | { error: string }> {
+): Promise<{ status: number; location: string | null; commit: string | null } | { error: string }> {
   try {
     const response = await fetchImpl(url, {
       method: 'GET',
@@ -53,10 +56,25 @@ async function getManual(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     await response.body?.cancel();
-    return { status: response.status, location: response.headers.get('location') };
+    return {
+      status: response.status,
+      location: response.headers.get('location'),
+      commit: response.headers.get('x-commit'),
+    };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+function commitProblem(
+  url: string,
+  commit: string | null,
+  expected: string | undefined,
+): string | null {
+  if (expected === undefined) return null;
+  if (commit === expected) return null;
+  const got = commit === null ? '(missing)' : commit;
+  return `GET ${url} -> 200 X-Commit: ${got} (expected ${expected})`;
 }
 
 function expectedDestination(redirectTo: string, path: string): string {
@@ -76,6 +94,7 @@ export async function probePath(
   path: string,
   redirectTo: string | undefined,
   fetchImpl: typeof fetch,
+  commit?: string,
 ): Promise<ProbeResult> {
   const url = joinUrl(base, path);
   const first = await getManual(url, fetchImpl);
@@ -84,6 +103,8 @@ export async function probePath(
   }
 
   if (first.status === 200) {
+    const mismatch = commitProblem(url, first.commit, commit);
+    if (mismatch) return { ok: false, status: '200', detail: mismatch };
     return { ok: true, status: '200', detail: `GET ${url} -> 200` };
   }
 
@@ -119,6 +140,14 @@ export async function probePath(
   }
 
   if (second.status === 200) {
+    const mismatch = commitProblem(destination, second.commit, commit);
+    if (mismatch) {
+      return {
+        ok: false,
+        status: '200',
+        detail: `GET ${url} -> ${first.status} Location: ${destination}; ${mismatch}`,
+      };
+    }
     return {
       ok: true,
       status: '200',
@@ -149,7 +178,13 @@ export async function smokeDeploy(options: SmokeOptions): Promise<boolean> {
   while (true) {
     let pending = false;
     for (const path of options.paths) {
-      const result = await probePath(options.base, path, options.redirectTo, fetchImpl);
+      const result = await probePath(
+        options.base,
+        path,
+        options.redirectTo,
+        fetchImpl,
+        options.commit,
+      );
       log(`${result.detail} (attempt ${attempt})`);
       lastStatus = result.status;
       if (!result.ok) pending = true;
@@ -180,8 +215,9 @@ async function main(): Promise<void> {
   const budgetRaw = readFlag(args, '--budget');
   const redirectTo = readFlag(args, '--redirect-to');
   const retryRaw = readFlag(args, '--retry-ms');
+  const commit = readFlag(args, '--commit');
   const flagValues = new Set(
-    ['--base', '--budget', '--redirect-to', '--retry-ms']
+    ['--base', '--budget', '--redirect-to', '--retry-ms', '--commit']
       .map((flag) => readFlag(args, flag))
       .filter((value): value is string => value !== undefined),
   );
@@ -189,7 +225,7 @@ async function main(): Promise<void> {
 
   if (!base || !budgetRaw || paths.length === 0) {
     console.error(
-      'Usage: node scripts/smoke-deploy.ts --base URL --budget SECONDS [--redirect-to URL] [--retry-ms MS] PATH [PATH...]',
+      'Usage: node scripts/smoke-deploy.ts --base URL --budget SECONDS [--redirect-to URL] [--retry-ms MS] [--commit SHA] PATH [PATH...]',
     );
     process.exit(1);
   }
@@ -211,6 +247,7 @@ async function main(): Promise<void> {
     budgetSeconds,
     paths,
     ...(redirectTo ? { redirectTo } : {}),
+    ...(commit ? { commit } : {}),
     retryMs,
   });
   process.exit(ok ? 0 : 1);

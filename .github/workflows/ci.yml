@@ -169,10 +169,10 @@ jobs:
           if [ -n "${NASA_API_KEY}" ]; then
             SECRETS_FILE="$secrets_file" node --input-type=module -e 'import { writeFile } from "node:fs/promises"; const file = process.env.SECRETS_FILE; if (!file) throw new Error("SECRETS_FILE is missing"); await writeFile(file, JSON.stringify({ NASA_API_KEY: process.env.NASA_API_KEY }), { mode: 0o600 });'
             chmod 600 "$secrets_file"
-            npm exec wrangler -- deploy --secrets-file "$secrets_file" 2>&1 | tee "$deploy_log"
+            npm exec wrangler -- deploy --secrets-file "$secrets_file" --var "COMMIT_SHA:${{ github.sha }}" 2>&1 | tee "$deploy_log"
           else
             echo "::notice::NASA_API_KEY is empty, so it was not synced. The Worker falls back to DEMO_KEY."
-            npm exec wrangler -- deploy 2>&1 | tee "$deploy_log"
+            npm exec wrangler -- deploy --var "COMMIT_SHA:${{ github.sha }}" 2>&1 | tee "$deploy_log"
           fi
           expected="https://space-this-week.arcade-web.workers.dev"
           if grep -Fq "$expected" "$deploy_log"; then
@@ -192,7 +192,7 @@ jobs:
           echo "Custom domain: https://www.spacethisweek.live"
           # budget is seconds. A new custom domain can take a few minutes to get its certificate.
           # www may 301 to the bare domain; that counts as healthy only when the apex then returns 200.
-          node scripts/smoke-deploy.ts --base "$url" --budget 120 / /api/summary
-          node scripts/smoke-deploy.ts --base "https://spacethisweek.live" --budget 300 / /api/summary
+          node scripts/smoke-deploy.ts --base "$url" --budget 120 --commit "${{ github.sha }}" / /api/summary
+          node scripts/smoke-deploy.ts --base "https://spacethisweek.live" --budget 300 --commit "${{ github.sha }}" / /api/summary
           node scripts/smoke-deploy.ts --base "https://www.spacethisweek.live" --budget 300 \
-            --redirect-to "https://spacethisweek.live" / /api/summary
+            --redirect-to "https://spacethisweek.live" --commit "${{ github.sha }}" / /api/summary

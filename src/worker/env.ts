@@ -28,6 +28,13 @@ export interface Env {
    * Without one the job uses DEMO_KEY, which allows about 10 calls an hour.
    */
   NASA_API_KEY?: string;
+  /**
+   * Git commit of the deployed build, set with `wrangler deploy --var`.
+   * Local runs and a missing value fall back to `dev`.
+   */
+  COMMIT_SHA?: string;
+  /** Static frontend. Present when wrangler.jsonc binds assets as ASSETS. */
+  ASSETS?: { fetch: (request: Request) => Promise<Response> };
 }
 
 /** Things a job needs from the outside world, injectable for tests. */

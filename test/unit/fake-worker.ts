@@ -45,6 +45,9 @@ export function fakeEnv() {
     NASA_SCIENCE_BASE: NASA_SCIENCE,
     CELESTRAK_BASE: CELESTRAK,
     STW_CACHE: kv,
+    ASSETS: {
+      fetch: async () => new Response('asset', { headers: { 'content-type': 'text/plain' } }),
+    },
   };
   return { env, store, files, ops };
 }

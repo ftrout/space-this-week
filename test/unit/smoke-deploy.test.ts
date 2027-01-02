@@ -37,6 +37,7 @@ async function runSmoke(
   base: string,
   paths: string[],
   redirectTo?: string,
+  commit?: string,
 ): Promise<{ ok: boolean; lines: string[] }> {
   const lines: string[] = [];
   const ok = await smokeDeploy({
@@ -46,6 +47,7 @@ async function runSmoke(
     retryMs: 0,
     log: (line) => lines.push(line),
     ...(redirectTo ? { redirectTo } : {}),
+    ...(commit ? { commit } : {}),
   });
   return { ok, lines };
 }
@@ -118,5 +120,44 @@ describe('deploy smoke check', () => {
     const result = await runSmoke(apex, ['/']);
     expect(result.ok).toBe(false);
     expect(result.lines.join('\n')).toContain('-> 301');
+  });
+
+  it('passes when every 200 carries the expected X-Commit', async () => {
+    const sha = 'e4420a686f0a1a5251ca945da6329c4c7ae2548b';
+    const base = await listen((_req, res) => send(res, 200, { 'X-Commit': sha }));
+    const result = await runSmoke(base, ['/', '/api/summary'], undefined, sha);
+    expect(result.ok).toBe(true);
+  });
+
+  it('fails when X-Commit is missing or does not match the deployed commit', async () => {
+    const sha = 'e4420a686f0a1a5251ca945da6329c4c7ae2548b';
+    const missing = await listen((_req, res) => send(res, 200));
+    const missingResult = await runSmoke(missing, ['/'], undefined, sha);
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.lines.join('\n')).toContain('X-Commit: (missing)');
+    expect(missingResult.lines.join('\n')).toContain(`expected ${sha}`);
+
+    const wrong = await listen((_req, res) => send(res, 200, { 'X-Commit': 'dev' }));
+    const wrongResult = await runSmoke(wrong, ['/api/summary'], undefined, sha);
+    expect(wrongResult.ok).toBe(false);
+    expect(wrongResult.lines.join('\n')).toContain('X-Commit: dev');
+  });
+
+  it('checks X-Commit on the apex after a www redirect', async () => {
+    const sha = 'e4420a686f0a1a5251ca945da6329c4c7ae2548b';
+    const apex = await listen((_req, res) => send(res, 200, { 'X-Commit': sha }));
+    const www = await listen((req, res) => {
+      send(res, 301, { Location: `${apex}${req.url ?? '/'}` });
+    });
+    const result = await runSmoke(www, ['/'], apex, sha);
+    expect(result.ok).toBe(true);
+
+    const bare = await listen((_req, res) => send(res, 200));
+    const bareWww = await listen((req, res) => {
+      send(res, 301, { Location: `${bare}${req.url ?? '/'}` });
+    });
+    const failed = await runSmoke(bareWww, ['/'], bare, sha);
+    expect(failed.ok).toBe(false);
+    expect(failed.lines.join('\n')).toContain('X-Commit: (missing)');
   });
 });
